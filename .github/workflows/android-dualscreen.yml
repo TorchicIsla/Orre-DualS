@@ -1,0 +1,165 @@
+# Android dual-screen build (personal fork). Builds the game for arm64 with the NDK, packs the APK with Gradle
+# (android/), and publishes it as the pre-release "dual-screen-latest" on this repository's Releases page.
+#
+# Runs on every push to the dual-screen branch, or by hand (Actions > Android dual-screen build > Run workflow).
+# Every run also pushes its logs to the branch "ci-logs" (logs/<run number>/), so they can be read with plain git.
+# No game data is needed, used or uploaded: the game's code is built from the public decompilation.
+name: Android dual-screen build
+
+on:
+  push:
+    branches: [dual-screen]
+    paths-ignore: ['**.md']
+  workflow_dispatch:
+    inputs:
+      decomp_commit:
+        description: "Decompilation commit (must match the port's snapshot; 0.8.x: ce7d513fb7800b1347897ccdcadf433bc888d642)"
+        required: false
+        default: "ce7d513fb7800b1347897ccdcadf433bc888d642"
+
+permissions:
+  contents: write
+
+concurrency:
+  group: android-dualscreen
+  cancel-in-progress: true
+
+env:
+  NDK_VERSION: "28.2.13676358"
+  DECOMP_REPO: imyourhuckleberryponcho/Pokemon-XD-Decomp
+  DECOMP_COMMIT: ${{ inputs.decomp_commit || 'ce7d513fb7800b1347897ccdcadf433bc888d642' }}
+  BUILD: ${{ github.workspace }}/build/android/arm64
+
+jobs:
+  apk:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 340
+    steps:
+      - name: Room on the disk
+        run: |
+          sudo rm -rf /usr/share/dotnet /usr/local/lib/node_modules /opt/ghc /usr/local/.ghcup /usr/share/swift || true
+          df -h /
+
+      - name: The port's source
+        uses: actions/checkout@v4
+
+      - name: Aurora, SDL and Borealis at the versions third_party/README.md names
+        run: |
+          set -eu
+          mkdir -p logs
+          get() { # folder, repository, commit or tag
+            rm -rf "third_party/$1"
+            git clone --filter=blob:none "https://github.com/$2" "third_party/$1"
+            git -C "third_party/$1" checkout --detach "$3"
+            git -C "third_party/$1" submodule update --init --recursive --depth 1
+          }
+          get aurora encounter/aurora 5794daa2ccbd3d2ddf01af788e51a8612850ffd1
+          get SDL libsdl-org/SDL release-3.4.20
+          get borealis encounter/borealis 8e9427fab92c1935a5d6bacadc6053c687f10c1e
+          # (as build.sh: Aurora patched in its own CRLF clone; patch 0004 only applies to CRLF files)
+          git -c core.autocrlf=true clone -q --no-hardlinks third_party/aurora build/aurora
+          git -C build/aurora config core.autocrlf true
+          git -C build/aurora submodule update --init --recursive --depth 1 || true
+
+      - name: The game's source (the decompilation), read only
+        uses: actions/checkout@v4
+        with:
+          repository: ${{ env.DECOMP_REPO }}
+          path: decomp
+          fetch-depth: 0
+          persist-credentials: false
+
+      - name: Snapshot of the game's source
+        run: |
+          set -eu
+          python3 tools/sync_decomp.py --decomp "$PWD/decomp" --commit "$DECOMP_COMMIT"
+          cat snapshot/CURRENT.txt
+
+      - name: Tools (Ninja, ccache, libclang, Java 17, the NDK)
+        run: |
+          set -eu
+          sudo apt-get update -q && sudo apt-get install -y -q ninja-build ccache
+          python3 -m pip install --user --break-system-packages libclang
+          yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --install "ndk;$NDK_VERSION" "platforms;android-36" "build-tools;36.0.0" > /dev/null
+          echo "ANDROID_NDK_VERSION=$NDK_VERSION" >> "$GITHUB_ENV"
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+
+      - name: Compiled files of earlier runs
+        uses: actions/cache@v4
+        with:
+          path: ~/.cache/ccache
+          key: ccache-android-${{ github.run_id }}
+          restore-keys: ccache-android-
+
+      - name: Configure (CMake, NDK toolchain)
+        run: |
+          set -eu
+          NDK="$ANDROID_HOME/ndk/$NDK_VERSION"
+          export XD_DISC_TABLES_ALLOW_UNREAD=1
+          cmake -S . -B "$BUILD" -G Ninja \
+            -DCMAKE_TOOLCHAIN_FILE="$NDK/build/cmake/android.toolchain.cmake" \
+            -DANDROID_ABI=arm64-v8a -DANDROID_PLATFORM=android-28 -DANDROID_STL=c++_shared \
+            -DCMAKE_BUILD_TYPE=RelWithDebInfo \
+            -DCMAKE_C_COMPILER_LAUNCHER=ccache -DCMAKE_CXX_COMPILER_LAUNCHER=ccache \
+            -DPython3_EXECUTABLE="$(command -v python3)" \
+            -DXD_AURORA_DIR="$PWD/build/aurora" \
+            -DXD_UPDATE_FEED_URL= -DXD_UPDATE_PUBLIC_KEY= \
+            -DBOREALIS_APP_DESCRIBE="v0.8.3-dualscreen.${{ github.run_number }}" \
+            -DBOREALIS_APP_VERSION_CODE="$((803500 + ${{ github.run_number }}))" \
+            2>&1 | tee logs/configure.log
+
+      - name: Build the native libraries
+        run: |
+          set -o pipefail
+          export XD_DISC_TABLES_ALLOW_UNREAD=1
+          cmake --build "$BUILD" -j "$(nproc)" --target xd_android_main -- -k 0 2>&1 | tee logs/build.log
+          rc=${PIPESTATUS[0]}
+          grep -E "error:|FAILED:" logs/build.log | head -300 > logs/errors.txt || true
+          ccache -s > logs/ccache.txt || true
+          find "$BUILD" -name '*.so' -newer logs/configure.log -printf '%s %p\n' > logs/libraries.txt || true
+          exit $rc
+
+      - name: Pack the APK (Gradle)
+        uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: "8.14.3"
+      - env:
+          XD_KEYSTORE_B64: ${{ secrets.XD_KEYSTORE_B64 }}
+          XD_KEYSTORE_PASSWORD: ${{ secrets.XD_KEYSTORE_PASSWORD }}
+        run: |
+          set -o pipefail
+          export XD_ANDROID_BUILD="$BUILD"
+          gradle -p android assembleRelease --stacktrace 2>&1 | tee logs/gradle.log
+          ls -la android/app/build/outputs/apk/release/ | tee -a logs/gradle.log
+          cp android/app/build/outputs/apk/release/*arm64*.apk "Pokemon-XD-DualScreen-${{ github.run_number }}.apk"
+
+      - name: Publish to Releases (dual-screen-latest)
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -eu
+          APK="Pokemon-XD-DualScreen-${{ github.run_number }}.apk"
+          NOTES="Build ${{ github.run_number }} of branch dual-screen (commit ${GITHUB_SHA::10}). Personal build: export your saves before the first install."
+          gh release delete dual-screen-latest --yes --cleanup-tag 2>/dev/null || true
+          gh release create dual-screen-latest "$APK" --prerelease --target "$GITHUB_SHA" --title "XD Dual Screen (build ${{ github.run_number }})" --notes "$NOTES"
+
+      - name: Push the logs to the ci-logs branch (always)
+        if: always()
+        run: |
+          set +e
+          D="$RUNNER_TEMP/ci-logs"
+          git clone -q --depth 1 --branch ci-logs "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}" "$D" 2>/dev/null || {
+            mkdir -p "$D" && git -C "$D" init -q && git -C "$D" checkout -q --orphan ci-logs
+            git -C "$D" remote add origin "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}"; }
+          N="${{ github.run_number }}"
+          mkdir -p "$D/logs/$N"
+          cp -r logs/. "$D/logs/$N/" 2>/dev/null
+          # keep the logs small enough for git: the long ones only as their last 4000 lines
+          for f in "$D/logs/$N"/*.log; do [ -f "$f" ] && tail -n 4000 "$f" > "$f.t" && mv "$f.t" "$f"; done
+          echo "run $N, commit $GITHUB_SHA, outcome of the job: ${{ job.status }}" > "$D/logs/$N/RUN.txt"
+          echo "$N" > "$D/LATEST.txt"
+          git -C "$D" add -A && git -C "$D" -c user.name=ci -c user.email=ci@localhost commit -q -m "logs of run $N" && git -C "$D" push -q origin ci-logs

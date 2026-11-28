@@ -82,6 +82,7 @@ jobs:
           python3 -m pip install --user --break-system-packages libclang
           yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --install "ndk;$NDK_VERSION" "platforms;android-36" "build-tools;36.0.0" > /dev/null
           echo "ANDROID_NDK_VERSION=$NDK_VERSION" >> "$GITHUB_ENV"
+          rustup target add aarch64-linux-android   # Aurora's nod (Rust, through Corrosion)
 
       - uses: actions/setup-java@v4
         with:
@@ -97,7 +98,7 @@ jobs:
 
       - name: Configure (CMake, NDK toolchain)
         run: |
-          set -eu
+          set -euo pipefail
           NDK="$ANDROID_HOME/ndk/$NDK_VERSION"
           export XD_DISC_TABLES_ALLOW_UNREAD=1
           cmake -S . -B "$BUILD" -G Ninja \

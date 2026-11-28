@@ -191,7 +191,15 @@ bool Allowed() {
   return allowed != 0;
 }
 
+/* Dual-screen fork: the Android app sets XD_COMPANION=1 when the device has a second screen (XdActivity.java). The
+   bottom-screen companion reads the same files as the stream overlay pages, so the writer runs whatever the setting says. */
+bool CompanionOn() {
+  const char* c = std::getenv("XD_COMPANION");
+  return c != nullptr && c[0] == '1';
+}
+
 bool SettingOn() {
+  if (CompanionOn()) return true;
   const es::Registry& reg = es::Global();
   const size_t i = reg.Find("system.stream_overlay");
   return i != es::kNoSetting && reg.ValueOf(i).i != 0;
@@ -884,6 +892,9 @@ void Start() {
   if (const char* own = std::getenv("XD_STREAM_OVERLAY_DIR"); own != nullptr && own[0] != 0 && Explicit()) sFolder = fs::path(own);
   std::error_code ec;
   fs::create_directories(sFolder / "faces", ec);
+#ifndef _WIN32
+  if (CompanionOn()) setenv("XD_COMPANION_DIR", sFolder.string().c_str(), 1); // the app's Java side opens the companion from here
+#endif
   sLook = LookSetting();
   SyncPages();
   WriteReadme();

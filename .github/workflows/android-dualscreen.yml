@@ -90,7 +90,7 @@ jobs:
           java-version: "17"
 
       - name: Compiled files of earlier runs
-        uses: actions/cache@v4
+        uses: actions/cache/restore@v4
         with:
           path: ~/.cache/ccache
           key: ccache-android-${{ github.run_id }}
@@ -117,27 +117,45 @@ jobs:
 
       - name: Build the native libraries
         run: |
-          set -o pipefail
+          set +e
           export XD_DISC_TABLES_ALLOW_UNREAD=1
-          cmake --build "$BUILD" -j "$(nproc)" --target xd_android_main -- -k 0 2>&1 | tee logs/build.log
-          rc=${PIPESTATUS[0]}
-          grep -E "error:|FAILED:" logs/build.log | head -300 > logs/errors.txt || true
-          ccache -s > logs/ccache.txt || true
-          find "$BUILD" -name '*.so' -newer logs/configure.log -printf '%s %p\n' > logs/libraries.txt || true
+          cmake --build "$BUILD" -j "$(nproc)" --target xd_android_main -- -k 0 > logs/build.log 2>&1
+          rc=$?
+          echo "native build: exit $rc" >> logs/steps.txt
+          tail -n 60 logs/build.log
+          grep -E "error:|FAILED:" logs/build.log | head -300 > logs/errors.txt
+          ccache -s > logs/ccache.txt 2>&1
+          free -m >> logs/steps.txt; df -h / >> logs/steps.txt
+          find "$BUILD" -name 'lib*.so' -path '*games*' -printf '%s %p\n' > logs/libraries.txt
           exit $rc
 
-      - name: Pack the APK (Gradle)
+      - name: Keep the compiled files for the next run (also after a failure)
+        if: always()
+        uses: actions/cache/save@v4
+        with:
+          path: ~/.cache/ccache
+          key: ccache-android-${{ github.run_id }}
+
+      - name: Gradle
         uses: gradle/actions/setup-gradle@v4
         with:
           gradle-version: "8.14.3"
-      - env:
+
+      - name: Pack the APK
+        env:
           XD_KEYSTORE_B64: ${{ secrets.XD_KEYSTORE_B64 }}
           XD_KEYSTORE_PASSWORD: ${{ secrets.XD_KEYSTORE_PASSWORD }}
         run: |
-          set -o pipefail
+          set +e
           export XD_ANDROID_BUILD="$BUILD"
-          gradle -p android assembleRelease --stacktrace 2>&1 | tee logs/gradle.log
-          ls -la android/app/build/outputs/apk/release/ | tee -a logs/gradle.log
+          echo "gradle: $(command -v gradle)" > logs/gradle.log
+          [ -n "$XD_KEYSTORE_B64" ] || echo "THE SECRET XD_KEYSTORE_B64 IS EMPTY" >> logs/gradle.log
+          gradle -p android assembleRelease --stacktrace >> logs/gradle.log 2>&1
+          rc=$?
+          echo "gradle: exit $rc" >> logs/steps.txt
+          tail -n 80 logs/gradle.log
+          ls -la android/app/build/outputs/apk/release/ >> logs/gradle.log 2>&1
+          [ $rc = 0 ] || exit $rc
           cp android/app/build/outputs/apk/release/*arm64*.apk "Pokemon-XD-DualScreen-${{ github.run_number }}.apk"
 
       - name: Publish to Releases (dual-screen-latest)

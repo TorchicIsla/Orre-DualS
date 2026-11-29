@@ -8,6 +8,7 @@
 #include "xd_test_run.h"
 #include "ui_kit2.h"
 #include "xd_user_folder.h"
+#include <xd_save.h>
 
 #include <gs_formats.h>
 #include <hd_textures.h>
@@ -88,6 +89,13 @@ void* fightOutPokemon_GetMotoFightPokemonPtr(void* fop);
 void* fightTrainerGetFightPokemonPtrToFightOutPokemonPtr(void* trainer, void* fightPokemon);
 void* GSresGetResourceAllGroup(u32 id);
 s8 menuFaceSearchEnable(u16 id);
+/* dual-screen companion: moves, PP and nature of the party (decomp: pokemonBios.hpp, wazaData.h, pokemonSeikaku.h) */
+u16 pokemonBiosGetPokemonWazaDataId(void* pokemon, u32 slot);
+u8 pokemonBiosGetPokemonWazaPp(void* pokemon, u32 slot);
+u8 pokemonBiosGetPokemonWazaPpCount(void* pokemon, u32 slot);
+void* wazaDataBiosGetPtr(u16 id);
+u32 wazaDataBiosGetName(void* waza);
+void* pokemonSeikakuDataBiosGetPtr(u32 id);
 }
 
 namespace xd::stream {
@@ -124,6 +132,13 @@ struct Member {
   int stillW = 0, stillH = 0;
   std::string gender = "none";
   long exp = 0, expStart = 0, expNext = 0;
+  struct MoveSlot {
+    std::string name, type;
+    int pp = 0, maxPp = 0;
+  };
+  std::vector<MoveSlot> moves; // companion
+  std::vector<std::string> types;
+  std::string nature;
   struct Idle {
     std::string src;
     int frames = 0, w = 0, h = 0;
@@ -594,10 +609,11 @@ void SpeciesInfo(uint16_t row, int& national, std::string& name) {
   if (d.name != 0) name = Utf8Of(GSmsgGetGSchar(d.name));
 }
 
+int sDiscFaceState = 0; // 0 not tried, 1 poke_face.fsys open, 2 could not be read
 bool DiscFaceTexture(u32 texID, std::vector<uint8_t>& rgba, int& w, int& h) {
   static std::vector<uint8_t> bytes;
   static FsysArchive fsys{};
-  static int state = 0;
+  int& state = sDiscFaceState;
   if (state == 0) {
     bytes = xd::kit2::DiscFile("poke_face.fsys");
     state = !bytes.empty() && Fsys_Open(bytes.data(), bytes.size(), &fsys) ? 1 : 2;
@@ -796,6 +812,31 @@ bool ReadParty(std::vector<Member>& out, bool& battle, bool& any) {
       }
     }
     m.status = m.hp <= 0 && !m.egg ? "fainted" : StatusOf(pokemonGetJoutaiDataId(live));
+    if (!m.egg && CompanionOn()) {
+      for (u32 k = 0; k < 4; k++) {
+        const u16 id = pokemonBiosGetPokemonWazaDataId(live, k);
+        if (id == 0) continue;
+        void* w = wazaDataBiosGetPtr(id);
+        if (w == nullptr) continue;
+        Member::MoveSlot mv;
+        mv.name = Utf8Of(GSmsgGetGSchar(wazaDataBiosGetName(w)));
+        mv.type = xd::pokedex::MoveInfoOf(id).typeName;
+        const int base = static_cast<const uint8_t*>(w)[1]; // WazaData::pp
+        mv.maxPp = base + base * pokemonBiosGetPokemonWazaPpCount(rec, k) / 5;
+        mv.pp = pokemonBiosGetPokemonWazaPp(live, k);
+        m.moves.push_back(std::move(mv));
+      }
+      if (const engine::pokedex::Species* sp = xd::pokedex::Find(row)) {
+        for (const std::string& t : sp->typeNames)
+          if (!t.empty() && (m.types.empty() || m.types[0] != t)) m.types.push_back(t);
+      }
+      const xd::save::Pokemon parsed = xd::save::ParsePokemon(static_cast<const uint8_t*>(rec), xd::save::ByteOrder::PC);
+      if (const void* n = pokemonSeikakuDataBiosGetPtr(parsed.Nature())) {
+        u32 msg = 0;
+        std::memcpy(&msg, static_cast<const uint8_t*>(n) + 0x14, 4); // PokemonSeikakuDataBios::name
+        if (msg != 0) m.nature = Utf8Of(GSmsgGetGSchar(msg));
+      }
+    }
     m.onField = onField[s] && m.hp > 0;
     out.push_back(std::move(m));
   }
@@ -823,6 +864,15 @@ std::string BuildText(const std::vector<Member>& party, bool battle) {
     t += ",\"heart_max\":" + std::to_string(m.heartMax);
     t += std::string(",\"egg\":") + (m.egg ? "true" : "false");
     t += ",\"item\":" + JsonString(m.item);
+    if (!m.moves.empty() || !m.types.empty()) {
+      t += ",\"types\":[";
+      for (size_t k = 0; k < m.types.size(); k++) t += (k ? "," : "") + JsonString(m.types[k]);
+      t += "],\"nature\":" + JsonString(m.nature) + ",\"moves\":[";
+      for (size_t k = 0; k < m.moves.size(); k++)
+        t += std::string(k ? "," : "") + "{\"name\":" + JsonString(m.moves[k].name) + ",\"type\":" + JsonString(m.moves[k].type) +
+             ",\"pp\":" + std::to_string(m.moves[k].pp) + ",\"max_pp\":" + std::to_string(m.moves[k].maxPp) + "}";
+      t += "]";
+    }
     t += std::string(",\"on_field\":") + (m.onField ? "true" : "false");
     t += ",\"face\":" + JsonString(m.face);
     t += ",\"gender\":" + JsonString(m.gender);
@@ -955,6 +1005,109 @@ void Shutdown() {
   }
 }
 
+/* ---- dual-screen companion: the Strategy Memo and the Pokédex for the bottom screen ----
+   dex.js    every species (names, types, abilities, base stats, evolutions, level-up moves, where found), written once
+   memo.js   the player's Strategy Memo (seen in met order, caught), rewritten when it changes
+   faces/    every species' face from the player's disc (<row>_small.png), a few per frame
+   status.js counters, so the companion can show what works on this device */
+namespace {
+std::string JNum(int v) { return std::to_string(v); }
+void CompanionExtras() {
+  if (!CompanionOn() || sFolder.empty() || pokemon_data == nullptr || pokemon_data_number == nullptr) return;
+  static int tick = 0;
+  tick++;
+  static uint16_t nextFace = 1;
+  if (poke_face != nullptr && nextFace < *pokemon_data_number && (tick & 1) == 0) {
+    for (int k = 0; k < 3 && nextFace < *pokemon_data_number; k++, nextFace++) {
+      bool have;
+      {
+        std::lock_guard<std::mutex> g(sMu);
+        have = sSmallHave.count(nextFace) != 0;
+      }
+      if (!have && pokemon_data[nextFace].numPokemon != 0) TryGameFace(nextFace);
+    }
+  }
+  static bool dexDone = false;
+  if (!dexDone && tick % 60 == 30 && floordata != nullptr) {
+    const auto& all = xd::pokedex::All();
+    if (!all.empty()) {
+      dexDone = true;
+      std::string t = "window.XDDex&&XDDex({\"species\":[";
+      bool first = true;
+      for (const engine::pokedex::Species& sp : all) {
+        if (sp.index == 0 || sp.name.empty()) continue;
+        t += first ? "{" : ",{";
+        first = false;
+        t += "\"i\":" + JNum(sp.index) + ",\"n\":" + JNum(sp.national) + ",\"name\":" + JsonString(sp.name) + ",\"cat\":" + JsonString(sp.category) +
+             ",\"e\":" + JsonString(sp.entry) + ",\"sh\":" + (sp.shadow ? "1" : "0") + ",\"from\":" + JNum(sp.evolvesFrom) + ",\"t\":[";
+        bool f2 = true;
+        for (const std::string& x : sp.typeNames)
+          if (!x.empty()) { t += (f2 ? "" : ",") + JsonString(x); f2 = false; }
+        t += "],\"ab\":[";
+        f2 = true;
+        for (const std::string& x : sp.abilities)
+          if (!x.empty()) { t += (f2 ? "" : ",") + JsonString(x); f2 = false; }
+        t += "],\"b\":[";
+        for (int k = 0; k < 6; k++) t += (k ? "," : "") + JNum(sp.base[k]);
+        t += "],\"ev\":[";
+        for (size_t k = 0; k < sp.evolutions.size(); k++) {
+          const engine::pokedex::Evolution& e = sp.evolutions[k];
+          const engine::pokedex::Species* to = xd::pokedex::Find(e.to);
+          t += std::string(k ? "," : "") + "[" + JNum(e.to) + "," + JsonString(to ? to->name : std::string()) + "," + JsonString(e.text) + "]";
+        }
+        t += "],\"mv\":[";
+        f2 = true;
+        for (const engine::pokedex::LearnedMove& lm : sp.moves) {
+          if (lm.source != engine::pokedex::MoveSource::Level) continue;
+          t += std::string(f2 ? "" : ",") + "[" + JNum(lm.level) + "," + JsonString(lm.name) + "," + JsonString(xd::pokedex::MoveInfoOf(lm.move).typeName) + "]";
+          f2 = false;
+        }
+        const engine::pokedex::Where& w = xd::pokedex::WhereOf(sp.index);
+        t += "],\"ws\":[";
+        for (size_t k = 0; k < w.shadow.size(); k++)
+          t += std::string(k ? "," : "") + "[" + JsonString(w.shadow[k].who) + "," + JsonString(w.shadow[k].place) + "," + JNum(w.shadow[k].level) + "]";
+        t += "],\"wp\":[";
+        for (size_t k = 0; k < w.spots.size(); k++)
+          t += std::string(k ? "," : "") + "[" + JsonString(w.spots[k].place) + "," + JsonString(w.spots[k].note) + "]";
+        t += "]}";
+      }
+      t += "]});\n";
+      WriteWhole(sFolder / "dex.js", t);
+    }
+  }
+  if (tick % 180 == 90 && floordata != nullptr && GSfloorGetCurrent() != 0) {
+    xd::pokedex::RefreshPlayer();
+    const engine::pokedex::PlayerState& pl = xd::pokedex::Player();
+    std::string t = "window.XDMemo&&XDMemo({\"order\":[";
+    const std::vector<uint16_t> order = xd::pokedex::MetOrder();
+    for (size_t k = 0; k < order.size(); k++) t += (k ? "," : "") + JNum(order[k]);
+    t += "],\"seen\":[";
+    bool f = true;
+    for (uint16_t id : pl.seen) { t += (f ? "" : ",") + JNum(id); f = false; }
+    t += "],\"caught\":[";
+    f = true;
+    for (uint16_t id : pl.caught) { t += (f ? "" : ",") + JNum(id); f = false; }
+    t += "]});\n";
+    static std::string last;
+    if (t != last && WriteWhole(sFolder / "memo.js", t)) last = t;
+  }
+  if (tick % 120 == 60) {
+    std::error_code ec;
+    size_t faces;
+    {
+      std::lock_guard<std::mutex> g(sMu);
+      faces = sSmallHave.size();
+    }
+    std::string t = "window.XDStatus&&XDStatus({\"disc_face\":" + JNum(sDiscFaceState) + ",\"faces\":" + JNum(static_cast<int>(faces)) +
+                    ",\"next_face\":" + JNum(nextFace) + ",\"rows\":" + JNum(*pokemon_data_number) + ",\"poke_face\":" + (poke_face != nullptr ? "1" : "0") +
+                    ",\"pieces\":" + (fs::exists(sFolder / "ui" / "hp2.png", ec) ? "1" : "0") + ",\"fonts\":" + (fs::exists(sFolder / "font" / "xd1.ttf", ec) ? "1" : "0") +
+                    ",\"dex\":" + (dexDone ? "1" : "0") + ",\"folder\":" + JsonString(sFolder.string()) + "});\n";
+    static std::string last;
+    if (t != last && WriteWhole(sFolder / "status.js", t)) last = t;
+  }
+}
+}
+
 void Frame() {
   if (!Allowed()) return;
   const bool want = SettingOn();
@@ -1003,6 +1156,7 @@ void Frame() {
     }
   }
   assets::Pump(sFolder);
+  CompanionExtras();
   const std::string text = BuildText(party, battle);
   if (text != sLastText) {
     sLastText = text;

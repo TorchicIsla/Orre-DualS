@@ -1126,6 +1126,12 @@ void CompanionLive(int tick) {
   /* The world map's tables only hold real data while the world map screen is loaded (its pointer model is a sign of
      that); otherwise they read as garbage. Write orre.js while it is open, again whenever it opens. */
   static bool mapWasOpen = false;
+  static bool oldRemoved = false;
+  if (!oldRemoved) { // an earlier build wrote it from the tables while they held garbage
+    std::error_code ec;
+    fs::remove(sFolder / "orre.js", ec);
+    oldRemoved = true;
+  }
   static bool mapOpen = false;
   if (tick % 30 == 5) mapOpen = GSresGetResourceAllGroup(0x18531000) != nullptr;
   if (mapOpen && !mapWasOpen) mapDone = false;

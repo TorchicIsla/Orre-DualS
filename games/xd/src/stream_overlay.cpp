@@ -610,6 +610,8 @@ void SpeciesInfo(uint16_t row, int& national, std::string& name) {
 }
 
 int sDiscFaceState = 0; // 0 not tried, 1 poke_face.fsys open, 2 could not be read
+std::string sDiscFaceNote;  // companion status: what poke_face.fsys holds, and how the last face was matched
+int sDiscFaceHits = 0, sDiscFaceMisses = 0;
 bool DiscFaceTexture(u32 texID, std::vector<uint8_t>& rgba, int& w, int& h) {
   static std::vector<uint8_t> bytes;
   static FsysArchive fsys{};
@@ -617,17 +619,46 @@ bool DiscFaceTexture(u32 texID, std::vector<uint8_t>& rgba, int& w, int& h) {
   if (state == 0) {
     bytes = xd::kit2::DiscFile("poke_face.fsys");
     state = !bytes.empty() && Fsys_Open(bytes.data(), bytes.size(), &fsys) ? 1 : 2;
+    if (state == 1) {
+      sDiscFaceNote = "entries " + std::to_string(fsys.count) + ":";
+      for (uint32_t i = 0; i < fsys.count && i < 4; i++) {
+        FsysEntry e;
+        if (Fsys_Entry(&fsys, i, &e)) {
+          char b[48];
+          std::snprintf(b, sizeof b, " %08x/t%u", static_cast<unsigned>(e.id), static_cast<unsigned>(e.type));
+          sDiscFaceNote += b;
+        }
+      }
+    }
   }
   if (state != 1) return false;
-  for (uint32_t i = 0; i < fsys.count; i++) {
-    FsysEntry e;
-    if (!Fsys_Entry(&fsys, i, &e) || e.type != 9 || e.id != texID) continue;
-    uint32_t size = 0;
-    uint8_t* data = Fsys_Extract(&fsys, i, &size);
-    if (data == nullptr) return false;
-    const bool ok = xd::kit2::DecodeTexture(data, size, rgba, w, h);
-    std::free(data);
-    return ok;
+  /* The texture's id as the face table names it; the archive may list it with only its low 16 bits (the file's number
+     within poke_face.fsys) or with another group number on top. Try the exact id first. */
+  for (int pass = 0; pass < 3; pass++) {
+    for (uint32_t i = 0; i < fsys.count; i++) {
+      FsysEntry e;
+      if (!Fsys_Entry(&fsys, i, &e)) continue;
+      const bool match = pass == 0 ? e.id == texID : pass == 1 ? (e.id & 0xFFFF) == (texID & 0xFFFF) : (e.id >> 16) == (texID & 0xFFFF);
+      if (!match) continue;
+      uint32_t size = 0;
+      uint8_t* data = Fsys_Extract(&fsys, i, &size);
+      if (data == nullptr) continue;
+      const bool ok = xd::kit2::DecodeTexture(data, size, rgba, w, h);
+      std::free(data);
+      if (!ok) continue;
+      sDiscFaceHits++;
+      if (sDiscFaceHits == 1) {
+        char b[64];
+        std::snprintf(b, sizeof b, "; first hit tex %08x by rule %d (t%u)", static_cast<unsigned>(texID), pass, static_cast<unsigned>(e.type));
+        sDiscFaceNote += b;
+      }
+      return true;
+    }
+  }
+  if (++sDiscFaceMisses == 1) {
+    char b[48];
+    std::snprintf(b, sizeof b, "; first miss tex %08x", static_cast<unsigned>(texID));
+    sDiscFaceNote += b;
   }
   return false;
 }
@@ -1012,6 +1043,7 @@ void Shutdown() {
    status.js counters, so the companion can show what works on this device */
 namespace {
 std::string JNum(int v) { return std::to_string(v); }
+int sDexCount = 0;
 void CompanionStatus(int tick, bool dexDone, int nextFace);
 void CompanionExtras() {
   if (!CompanionOn() || sFolder.empty()) return;
@@ -1021,6 +1053,7 @@ void CompanionExtras() {
   static uint16_t nextFace = 1;
   CompanionStatus(tick, dexDone, nextFace);
   if (pokemon_data == nullptr || pokemon_data_number == nullptr) return;
+  if (nextFace >= *pokemon_data_number && tick % 900 == 0) nextFace = 1; // another pass for the faces still missing
   if (poke_face != nullptr && nextFace < *pokemon_data_number && (tick & 1) == 0) {
     for (int k = 0; k < 3 && nextFace < *pokemon_data_number; k++, nextFace++) {
       bool have;
@@ -1031,9 +1064,12 @@ void CompanionExtras() {
       if (!have && pokemon_data[nextFace].numPokemon != 0) TryGameFace(nextFace);
     }
   }
-  if (!dexDone && tick % 60 == 30 && floordata != nullptr) {
+  if (!dexDone && tick % 60 == 30 && floordata != nullptr && GSfloorGetCurrent() != 0) {
     const auto& all = xd::pokedex::All();
-    if (!all.empty()) {
+    int named = 0;
+    for (const engine::pokedex::Species& sp : all) named += sp.name.empty() ? 0 : 1;
+    if (named < 100) xd::pokedex::Invalidate(); // built before the game's text was there: build again later
+    else {
       dexDone = true;
       std::string t = "window.XDDex&&XDDex({\"species\":[";
       bool first = true;
@@ -1076,6 +1112,7 @@ void CompanionExtras() {
       }
       t += "]});\n";
       WriteWhole(sFolder / "dex.js", t);
+      sDexCount = named;
     }
   }
   if (tick % 180 == 90 && floordata != nullptr && GSfloorGetCurrent() != 0) {
@@ -1105,12 +1142,13 @@ void CompanionStatus(int tick, bool dexDone, int nextFace) {
     faces = sSmallHave.size();
   }
   const bool data = pokemon_data != nullptr && pokemon_data_number != nullptr;
-  std::string t = "window.XDStatus&&XDStatus({\"build\":\"companion-2\",\"game_data\":" + std::string(data ? "1" : "0") +
+  std::string t = "window.XDStatus&&XDStatus({\"build\":\"companion-3\",\"game_data\":" + std::string(data ? "1" : "0") +
                   ",\"in_game\":" + (floordata != nullptr && GSfloorGetCurrent() != 0 ? "1" : "0") + ",\"disc_face\":" + JNum(sDiscFaceState) +
                   ",\"faces\":" + JNum(static_cast<int>(faces)) + ",\"next_face\":" + JNum(nextFace) + ",\"rows\":" + JNum(data ? *pokemon_data_number : 0) +
                   ",\"poke_face\":" + (poke_face != nullptr ? "1" : "0") + ",\"pieces\":" + (fs::exists(sFolder / "ui" / "hp2.png", ec) ? "1" : "0") +
                   ",\"fonts\":" + (fs::exists(sFolder / "font" / "xd1.ttf", ec) ? "1" : "0") + ",\"dex\":" + (dexDone ? "1" : "0") +
-                  ",\"party_writes\":" + JNum(static_cast<int>(sWrites)) + ",\"folder\":" + JsonString(sFolder.string()) + "});\n";
+                  ",\"dex_species\":" + JNum(sDexCount) + ",\"face_hits\":" + JNum(sDiscFaceHits) + ",\"face_misses\":" + JNum(sDiscFaceMisses) +
+                  ",\"face_note\":" + JsonString(sDiscFaceNote) + ",\"party_writes\":" + JNum(static_cast<int>(sWrites)) + ",\"folder\":" + JsonString(sFolder.string()) + "});\n";
   static std::string last;
   if (t != last && WriteWhole(sFolder / "status.js", t)) last = t;
 }

@@ -285,7 +285,7 @@ window.XDParty=d=>{if(!d||!d.party)return;$('stage').classList.add('live');data.
    on_field:!!m.on_field,pic:m.still||m.small||m.face||(m.species_id?`faces/${m.species_id}_small.png`:''),types:m.types||null,moves:m.moves||null,nature:m.nature||'',met:m.met||''}});
  party()};
 /* dex.js (every species, once), memo.js (your Strategy Memo), status.js: written by the game for the companion */
-window.XDDex=d=>{if(!d||!d.species)return;DEX={};for(const sp of d.species)DEX[sp.i]=sp;dexLoaded=true;if($('dexs').classList.contains('on'))closeDex()};
+window.XDDex=d=>{if(!d||!d.species||d.species.length<50)return;DEX={};for(const sp of d.species)DEX[sp.i]=sp;dexLoaded=true;for(const e of data.memo)if(DEX[e.id])e.name=DEX[e.id].name;dex();if($('dexs').classList.contains('on'))closeDex()};
 window.XDMemo=m=>{if(!m||!m.order)return;const caught=new Set(m.caught||[]);
  data.memo=m.order.map((id,k)=>({n:k+1,id,name:nameOf(id)||('No.'+id),s:caught.has(id)?(DEX&&DEX[id]&&DEX[id].sh?'snag':'caught'):'seen',pic:`faces/${id}_small.png`}));dex()};
 let STATUS=null;window.XDStatus=x=>{STATUS=x};
@@ -296,7 +296,7 @@ if(location.protocol!=='https:'){
  const slow=()=>{if(!dexLoaded)load('dex.js','dexf');load('memo.js','memof');load('status.js','statf')};slow();setInterval(slow,3000);
 }
 let taps=0;$('ball').onclick=()=>{if(++taps<3)return setTimeout(()=>taps=0,900);taps=0;const p=$('stat');
- if(p.classList.toggle('on'))p.textContent='Companion status (tap the ball 3 times to close)\npage: companion-3\n\n'+(STATUS?JSON.stringify(STATUS,null,1):'status.js not written yet')+'\n\ndex: '+(dexLoaded?Object.keys(DEX).length+' species':'not loaded')+'\nmemo: '+data.memo.length+' entries\npieces: '+PIECES};
+ if(p.classList.toggle('on'))p.textContent='Companion status (tap the ball 3 times to close)\npage: companion-4\n\n'+(STATUS?JSON.stringify(STATUS,null,1):'status.js not written yet')+'\n\ndex: '+(dexLoaded?Object.keys(DEX).length+' species':'not loaded')+'\nmemo: '+data.memo.length+' entries\npieces: '+PIECES};
 const pi=new Image();pi.onload=()=>{PIECES=true;$('stage').classList.add('pieces');party()};pi.src='ui/hp2.png';
 let start=0;try{start=+localStorage.getItem('xdpage')||0}catch(e){}show(start);
 }

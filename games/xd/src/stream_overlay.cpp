@@ -638,7 +638,7 @@ bool DiscFaceTexture(u32 texID, std::vector<uint8_t>& rgba, int& w, int& h) {
     for (uint32_t i = 0; i < fsys.count; i++) {
       FsysEntry e;
       if (!Fsys_Entry(&fsys, i, &e)) continue;
-      const bool match = pass == 0 ? e.id == texID : pass == 1 ? (e.id & 0xFFFF) == (texID & 0xFFFF) : (e.id >> 16) == (texID & 0xFFFF);
+      const bool match = pass == 0 ? e.id == texID : pass == 1 ? e.id == (texID >> 16) : (e.id & 0xFFFF) == (texID & 0xFFFF);
       if (!match) continue;
       uint32_t size = 0;
       uint8_t* data = Fsys_Extract(&fsys, i, &size);
@@ -1142,7 +1142,7 @@ void CompanionStatus(int tick, bool dexDone, int nextFace) {
     faces = sSmallHave.size();
   }
   const bool data = pokemon_data != nullptr && pokemon_data_number != nullptr;
-  std::string t = "window.XDStatus&&XDStatus({\"build\":\"companion-3\",\"game_data\":" + std::string(data ? "1" : "0") +
+  std::string t = "window.XDStatus&&XDStatus({\"build\":\"companion-4\",\"game_data\":" + std::string(data ? "1" : "0") +
                   ",\"in_game\":" + (floordata != nullptr && GSfloorGetCurrent() != 0 ? "1" : "0") + ",\"disc_face\":" + JNum(sDiscFaceState) +
                   ",\"faces\":" + JNum(static_cast<int>(faces)) + ",\"next_face\":" + JNum(nextFace) + ",\"rows\":" + JNum(data ? *pokemon_data_number : 0) +
                   ",\"poke_face\":" + (poke_face != nullptr ? "1" : "0") + ",\"pieces\":" + (fs::exists(sFolder / "ui" / "hp2.png", ec) ? "1" : "0") +

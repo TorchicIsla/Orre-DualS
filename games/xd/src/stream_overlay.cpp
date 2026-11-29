@@ -108,9 +108,7 @@ struct CompanionWorldMapData {
 struct CompanionWorldMapCamera {
   f32 x, y, z, a, b, c, fov;
 };
-extern CompanionWorldMapData* worldmapXD_data;
 extern s32* worldmapXD_data_number;
-extern CompanionWorldMapCamera* worldmap_cameradata;
 extern u32* worldmap_cameradata_number;
 }
 
@@ -1130,7 +1128,7 @@ void CompanionLive(int tick) {
     const int cams = worldmap_cameradata_number != nullptr ? static_cast<int>(*worldmap_cameradata_number) : 0;
     int named = 0;
     for (int i = 0; i < n && i < 64; i++) {
-      const CompanionWorldMapData& d = worldmapXD_data[i];
+      const CompanionWorldMapData& d = static_cast<const CompanionWorldMapData*>(worldmapXD_data)[i];
       const std::string name = d.msgID != 0 ? Utf8Of(GSmsgGetGSchar(d.msgID)) : std::string();
       named += name.empty() ? 0 : 1;
       char b[160];
@@ -1139,7 +1137,7 @@ void CompanionLive(int tick) {
       t += b;
       t += ",\"name\":" + JsonString(name);
       if (worldmap_cameradata != nullptr && d.camera >= 0 && d.camera < cams) {
-        const CompanionWorldMapCamera& c = worldmap_cameradata[d.camera];
+        const CompanionWorldMapCamera& c = static_cast<const CompanionWorldMapCamera*>(worldmap_cameradata)[d.camera];
         std::snprintf(b, sizeof b, ",\"p\":[%.1f,%.1f,%.1f],\"r\":[%.3f,%.3f,%.3f]", c.x, c.y, c.z, c.a, c.b, c.c);
         t += b;
       }

@@ -133,6 +133,38 @@ body{display:grid;place-items:center;font-family:var(--f);color:var(--ink);-webk
 .ent{cursor:pointer}
 .note{position:absolute;left:120px;top:80px;font:600 17px var(--f);color:#55555c}
 .live .note{display:none}
+/* 3D model strips (the game draws them: faces/<row>_idle.png, _spin.png) */
+.mv3{position:absolute;inset:0;touch-action:none}
+.mv3 canvas{position:absolute;inset:0;width:100%;height:100%}
+.mv3 .floor{position:absolute;left:18%;right:18%;bottom:7%;height:12%;border-radius:50%;background:radial-gradient(closest-side,rgba(95,227,255,.35),transparent);border:2px solid rgba(95,227,255,.35)}
+.mv3 .ctl{position:absolute;right:10px;bottom:10px;display:flex;gap:8px;z-index:2}
+.mv3 .ctl button{height:40px;min-width:40px;padding:0 14px;border-radius:20px;border:0;background:#111;color:#fff;font:800 16px var(--f);box-shadow:inset 0 0 0 2px #666}
+.mv3 .hint{position:absolute;left:12px;bottom:12px;font:800 14px var(--f);color:#9fb0d8;z-index:2}
+.mv3 .wait{position:absolute;left:12px;top:10px;font:700 14px var(--f);color:#5fe3ff;z-index:2}
+.dexs .dtop{grid-template-columns:720px minmax(0,1fr);height:430px}
+.dexs .dtop .rows{padding-top:70px!important}
+.dexs .dtop .r{grid-template-columns:150px minmax(0,1fr)}
+.dexs .dtop .tag{font-size:22px}
+.dexs .dbot{height:484px;margin-top:12px}
+.dexs .bs{height:34px}
+.mtabs{position:absolute;right:10px;top:4px;display:flex;gap:8px;z-index:2}
+.mtabs button{height:36px;padding:0 14px;border-radius:18px;border:0;background:#111;box-shadow:inset 0 0 0 2px #555;font:800 16px var(--f);color:#bbb}
+.mtabs button.on{background:linear-gradient(180deg,#f0423e,var(--red));color:#fff;box-shadow:inset 0 0 0 2px #111}
+.ent.unk{background:#141417}.ent.unk b{color:#666;letter-spacing:2px}.ent.unk .ic{box-shadow:inset 0 0 0 3px #333}
+.ent.unk .ic img{filter:brightness(0)}.ent.unk .lt{color:#222}
+.here{display:flex;align-items:center;gap:18px;margin-bottom:14px}
+.pin2{width:54px;height:54px;border-radius:50% 50% 50% 0;rotate:-45deg;background:linear-gradient(135deg,#ff6a5a,#b0101a);box-shadow:0 0 18px rgba(255,80,60,.7);flex:none}
+.here h2{margin:0;font:italic 800 46px/1 var(--f)}.here p{margin:4px 0 0;color:#a9a9b2;font:700 22px var(--f)}
+.livechip{margin-left:auto;padding:6px 14px;border-radius:16px;background:#0d3a1a;color:#5dff8a;font:800 18px var(--f);box-shadow:inset 0 0 0 2px #2a8a44;border:0}
+.livechip.off{background:#2a2a2e;color:#bbb;box-shadow:inset 0 0 0 2px #666}
+.pb{height:16px;background:#000;border:3px solid #111;margin-top:6px}.pb i{display:block;height:100%}
+.sp{display:flex;align-items:center;gap:14px;min-height:76px;border-top:2px solid #222;font:700 26px var(--f)}
+.sp:first-child{border-top:0}.sp small{display:block;color:#a9a9b2;font:600 19px var(--f)}
+.sf{position:relative;width:60px;height:60px;border-radius:50%;flex:none;background:radial-gradient(circle at 50% 40%,#5a3a8a,#1a0a33 75%);box-shadow:inset 0 0 0 3px #b47aff;overflow:hidden;display:grid;place-items:center;font:800 24px var(--f);color:#d8bfff}
+.sf img{position:absolute;inset:0;width:100%;height:100%;object-fit:contain}.sf.unk{background:#111;box-shadow:inset 0 0 0 3px #444}.sf.unk img{filter:brightness(0)}
+.ar{display:flex;gap:10px;margin-top:16px;overflow-x:auto;scroll-snap-type:x mandatory}
+.ar button{flex:none;scroll-snap-align:start;height:52px;padding:0 20px;border-radius:26px;border:0;background:#111;color:#888;font:800 20px var(--f);box-shadow:inset 0 0 0 3px #444}
+.ar button.v{color:#ddd;box-shadow:inset 0 0 0 3px #777}.ar button.on{background:linear-gradient(180deg,#f0423e,var(--red));color:#fff;box-shadow:inset 0 0 0 3px #111}
 button:focus-visible{outline:4px solid #ffd84a;outline-offset:2px}
 </style>
 </head>
@@ -158,6 +190,7 @@ button:focus-visible{outline:4px solid #ffd84a;outline-offset:2px}
  <div id="stat"></div>
  <div class="note">Sample data</div>
 </div>
+<script src="sample.js" onerror="0"></script>
 <script>
 {
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -167,29 +200,7 @@ const ST={psn:['PSN','poison','#9a3fb8'],brn:['BRN','burn','#d9542c'],par:['PAR'
 const LONG={poison:'psn',bad_poison:'psn',burn:'brn',paralysis:'par',sleep:'slp',freeze:'frz',fainted:'fnt'};
 let PIECES=false,sel=0;
 /* sample in the shape of the extended party.json the patched game will write */
-const data={in_battle:true,area:'Pyrite Town',sub:'Pyrite Colosseum',
-party:[
- {name:'Eevee',g:'m',level:24,hp:61,max_hp:70,exp:.62,status:'',on_field:true,item:'Silk Scarf',types:['Normal'],nature:'Hardy',met:'Outskirt Stand',moves:[['Quick Attack','Normal',28,30],['Bite','Dark',22,25],['Sand-Attack','Ground',15,15],['Tail Whip','Normal',30,30]]},
- {name:'Teddiursa',g:'f',level:20,hp:44,max_hp:52,shadow:true,heart:2,status:'',item:'',types:['Normal'],moves:[['Shadow Rush','Shadow',null,null],['Scratch','Normal',null,null]]},
- {name:'Espeon',g:'f',level:25,hp:18,max_hp:75,exp:.3,status:'psn',item:'Oran Berry',types:['Psychic'],nature:'Modest',met:'Agate Village',moves:[['Confusion','Psychic',20,25],['Quick Attack','Normal',30,30],['Swift','Normal',19,20],['Sand-Attack','Ground',15,15]]},
- {name:'Ledyba',g:'m',level:21,hp:0,max_hp:48,exp:.1,status:'fnt',item:'',types:['Bug','Flying'],moves:[['Tackle','Normal',35,35],['Supersonic','Normal',20,20]]},
- {name:'Spheal',g:'f',level:19,hp:57,max_hp:66,shadow:true,heart:4,status:'',item:'',types:['Ice','Water'],moves:[['Shadow Rush','Shadow',null,null]]}
-],
-shadows:[['Teddiursa','snag'],['Spheal','snag'],['Shadow 3','seen'],['Shadow 4','']],
-items:[['Item 1','Behind the hotel',true],['Item 2','Under the bridge',true],['Item 3','Colosseum lobby, left corner',false],['Item 4','Dock crates',false]],
-areas:['Outskirt Stand','Phenac City','Pyrite Town','Pyrite Cave','Agate Village','Mt. Battle'],
-tips:[['PURIFYING','Walk with Shadow Pokémon in your party and call to them in battle; each opens the heart a little.'],
- ['HIDDEN ITEMS','Check corners and crates near the Colosseum lobby; items here sit out of the camera’s view.'],
- ['BEFORE YOU LEAVE','Talk to everyone in town again after the Colosseum; some dialogue and items change.']],
-dexinfo:{
- 1:{name:'Eevee',types:['Normal'],ability:'Run Away',found:'Your starter',stats:[55,55,50,45,65,55],
-  evo:[['Eevee',''],['Vaporeon','Water Stone'],['Jolteon','Thunderstone'],['Flareon','Fire Stone'],['Espeon','Sun Shard'],['Umbreon','Moon Shard']],
-  moves:[[1,'Tackle','Normal'],[1,'Tail Whip','Normal'],[1,'Helping Hand','Normal'],[8,'Sand-Attack','Ground'],[16,'Growl','Normal'],[23,'Quick Attack','Normal'],[30,'Bite','Dark'],[36,'Baton Pass','Normal'],[42,'Take Down','Normal']]},
- 3:{name:'Teddiursa',types:['Normal'],ability:'Pickup',found:'Shadow Pokémon',stats:[60,80,50,50,50,40],
-  evo:[['Teddiursa',''],['Ursaring','Lv 30']],
-  moves:[[1,'Scratch','Normal'],[1,'Leer','Normal'],[7,'Lick','Ghost'],[13,'Fury Swipes','Normal'],[19,'Fake Tears','Dark'],[25,'Faint Attack','Dark'],[31,'Rest','Psychic'],[37,'Slash','Normal'],[43,'Snore','Normal'],[49,'Thrash','Normal']]}},
-memo:Array.from({length:48},(_,i)=>{const n=i+1;const s=[3,7,11,19,22,27,33].includes(n)?'snag':[1,2,5,8,13,16,24,30].includes(n)?'caught':[4,9,14,20,25,31,36].includes(n)?'seen':'';return s?{n,id:n,s,name:n===1?'Eevee':n===3?'Teddiursa':'Pokémon '+n}:null}).filter(Boolean)
-};
+const data=window.XDSample||{in_battle:false,area:'',sub:'',party:[],shadows:[],items:[],areas:[],tips:[],dexinfo:{},memo:[]};
 const $=id=>document.getElementById(id);
 const pct=(a,b)=>b?Math.max(0,Math.min(100,a/b*100)):0;
 const hc=p=>p<=20?'r':p<=50?'y':'';
@@ -210,7 +221,7 @@ function party(){
   :'<div class="mv" style="color:#888">No move data from the game yet.</div>';
  const line=m.nature?`<div class="mv tx" style="border:0"><span><span class="hl">${esc(m.nature.toUpperCase())}</span> nature${m.met?`, <span class="hl">${esc(m.met.toUpperCase())}</span> (met)`:''}.</span></div>`:'';
  $('p0').innerHTML=`<div class="strip">${strip}</div>
- <div class="mid"><div class="frame info"><div class="hd tx"><span class="lv">Lv${m.level??''}</span><span>${esc(m.name)}</span>${gen(m.g)}</div><div class="pic">${pic(m,1)}</div></div>
+ <div class="mid"><div class="frame info"><div class="hd tx"><span class="lv">Lv${m.level??''}</span><span>${esc(m.name)}</span>${gen(m.g)}</div><div class="pic">${modelBox(m.row,m)}</div></div>
  <div class="rows">${row('HP',`<div class="hpw"><div class="hpl">HP</div><div class="trk"><div class="fill ${hc(p)}" style="width:${p}%"></div></div><span class="nums">${m.hp}/${m.max_hp}</span></div>`)}
  ${row('TYPE',types)}
  ${row('STATUS',st?`<span class="st" style="background-image:url(ui/st_${st[1]}.png)"></span><span class="ty stt" style="background:${st[2]}">${st[0]}</span>`:'<span style="color:#888">OK</span>')}
@@ -219,23 +230,43 @@ function party(){
  ${memo(m.shadow?'SHADOW MOVES':'MOVES',mv+line,'moves')}`;
  $('p0').querySelector('.memo').style.height='360px';$('p0').querySelector('.memo').style.marginTop='22px';
 }
+/* ---- Map: the room you are in (where.js), Shadow Pokemon of that place from the Pokedex data ---- */
+let PLACE='',viewPlace=null,VISITED=[];
+try{VISITED=JSON.parse(localStorage.getItem('xdvisited')||'[]')}catch(e){}
+const norm=t=>String(t||'').trim().toLowerCase();
+function places(){const out=[];if(DEX)for(const k in DEX)for(const w of DEX[k].ws){if(w[1]&&!out.some(x=>norm(x)===norm(w[1])))out.push(w[1])}
+ for(const v of VISITED)if(!out.some(x=>norm(x)===norm(v)))out.push(v);return out}
+function shadowsAt(place){const out=[];if(!DEX)return out;for(const k in DEX){const d=DEX[k];for(const w of d.ws){if(norm(w[1])!==norm(place))continue;
+ const id=+k,s=CAUGHT.has(id)?'snag':SEEN.has(id)?'seen':'no';out.push({id,who:w[0],lv:w[2],s,name:s==='no'?'?????':d.name})}}return out}
 function map(){
- const sh=data.shadows.map(s=>`<div class="li tx"><div>${esc(s[0])}</div><span class="mk ${s[1]==='snag'?'sn':s[1]==='seen'?'sn2':'no'}">${s[1]==='snag'?'SNAGGED':s[1]==='seen'?'SEEN':'NOT MET'}</span></div>`).join('');
- const it=data.items.map(s=>`<div class="li tx"><div>${esc(s[0])}<small>${esc(s[1])}</small></div><span class="mk ${s[2]?'ok':'no'}">${s[2]?'GOT IT':'NOT YET'}</span></div>`).join('');
- const got=data.items.filter(i=>i[2]).length,sn=data.shadows.filter(s=>s[1]==='snag').length;
- $('p1').innerHTML=`<div class="rows" style="margin-bottom:22px">${row('AREA',`<span class="hl">${esc(data.area.toUpperCase())}</span>`)}${row('PLACE',esc(data.sub))}${row('FOUND',`${sn}/${data.shadows.length} Shadow · ${got}/${data.items.length} items`)}</div>
- <div class="two" style="height:560px">${memo('SHADOW POKéMON',sh,'list')}${memo('ITEMS',it,'list')}</div>
- <div class="areas">${data.areas.map(a=>`<button class="area ${a===data.area?'on':''}">${esc(a.toUpperCase())}</button>`).join('')}</div>`;
+ const place=viewPlace||PLACE||(data.area||'');
+ if(!place&&!DEX){$('p1').innerHTML=`<div class="memo" style="height:300px"><div class="tab tx">MAP</div><div class="box tx" style="font:600 28px/1.5 var(--f)">Waiting for the game's data…</div></div>`;return}
+ const sh=DEX?shadowsAt(place):data.shadows.map(x=>({id:0,who:'',lv:0,s:x[1]==='snag'?'snag':x[1]==='seen'?'seen':'no',name:x[0]}));
+ const sn=sh.filter(x=>x.s==='snag').length;
+ const live=!viewPlace;
+ $('p1').innerHTML=`<div class="here"><div class="pin2"></div><div><h2 class="tx">${esc(place.toUpperCase()||'—')}</h2><p class="tx">${live?'You are here':'Looking ahead'}</p></div><button class="livechip ${live?'':'off'}" id="golive">${live?'● LIVE':'BACK TO LIVE'}</button></div>
+ <div class="tx" style="font:800 22px var(--f);margin-bottom:16px">SHADOWS ${sn}/${sh.length} SNAGGED<div class="pb"><i style="width:${sh.length?sn/sh.length*100:0}%;background:linear-gradient(#c48cff,#7a2cd6)"></i></div></div>
+ <div class="two" style="height:600px"><div class="memo list"><div class="tab tx">SHADOW POKéMON HERE</div><div class="box">${sh.length?sh.map(x=>`<div class="sp tx" ${x.id?`data-n="${x.id}"`:''}><span class="sf ${x.s==='no'?'unk':''}">${x.id?`<img src="faces/${x.id}_small.png" alt="" onerror="this.remove()">`:'?'}</span><div>${esc(x.name)}<small>${esc(x.who)}${x.lv?` · Lv ${x.lv}`:''}</small></div><span class="mk ${x.s==='snag'?'sn':x.s==='seen'?'sn2':'no'}" style="margin-left:auto">${x.s==='snag'?'SNAGGED':x.s==='seen'?'SEEN':'NOT MET'}</span></div>`).join(''):'<div class="tx" style="font:600 26px/1.5 var(--f);color:#888">No Shadow Pokémon here.</div>'}</div></div>
+ <div class="memo list"><div class="tab tx">ITEMS HERE</div><div class="box tx" style="font:600 26px/1.5 var(--f);color:#888">Item spots for each area come in a later build.</div></div></div>
+ <div class="ar">${places().map(a=>`<button data-place="${esc(a)}" class="${norm(a)===norm(place)?'on':VISITED.some(v=>norm(v)===norm(a))?'v':''}">${esc(a.toUpperCase())}</button>`).join('')}</div>`;
 }
-function tips(){$('p2').innerHTML=data.tips.map(t=>memo(esc(t[0]),`<span class="tx">${esc(t[1])}</span>`,'tip')).join('')}
-let DEX=null,memoFilter='all';
+$('p1').onclick=e=>{const b=e.target.closest('[data-place]');if(b){viewPlace=norm(b.dataset.place)===norm(PLACE)?null:b.dataset.place;map();return}
+ if(e.target.closest('#golive')){viewPlace=null;map();return}const r=e.target.closest('[data-n]');if(r&&findEntry(+r.dataset.n)){entry(+r.dataset.n)}};
+function tips(){$('p2').innerHTML=data.tips.length?data.tips.map(t=>memo(esc(t[0]),`<span class="tx">${esc(t[1])}</span>`,'tip')).join(''):memo('TIPS','<div class="tx" style="font:600 28px/1.5 var(--f);color:#888">Tips for each area come in a later build.</div>','tip')}
+/* ---- Strategy Memo: met order, or National 1-386 with silhouettes ---- */
+let DEX=null,memoFilter='all',memoMode='met',SEEN=new Set(),CAUGHT=new Set();
 const nameOf=id=>DEX&&DEX[id]?DEX[id].name:'';
+function national(){if(!DEX)return[];const by={};for(const k in DEX){const d=DEX[k];if(d.n>=1&&d.n<=386&&!(d.n in by))by[d.n]=+k}
+ return Object.keys(by).map(Number).sort((a,b)=>a-b).map(n=>{const id=by[n],s=CAUGHT.has(id)?(DEX[id].sh?'snag':'caught'):SEEN.has(id)?'seen':'unk';
+  return {n,id,s,name:s==='unk'?'?????':DEX[id].name,pic:`faces/${id}_small.png`}})}
+function currentList(){return memoMode==='nat'?national():data.memo}
+function findEntry(id){return currentList().find(x=>x.id===id)||data.memo.find(x=>x.id===id)||national().find(x=>x.id===id)}
 function dex(){
  const L=data.memo,c=L.filter(e=>e.s!=='seen').length,n=L.filter(e=>e.s==='snag').length;
- const list=L.filter(e=>memoFilter==='all'||(memoFilter==='caught'?e.s!=='seen':e.s==='snag'));
+ const list=currentList().filter(e=>memoFilter==='all'||(memoFilter==='caught'?(e.s==='caught'||e.s==='snag'):e.s==='snag'));
  $('p3').innerHTML=`<div class="two" style="grid-template-columns:repeat(3,minmax(0,1fr));margin-bottom:14px">${row('SEEN',L.length)}${row('CAUGHT',c)}${row('SNAGGED',n)}</div>
- <div class="chips">${[['all','ALL'],['caught','CAUGHT'],['snag','SNAGGED']].map(f=>`<button class="chip2 ${memoFilter===f[0]?'on':''}" data-f="${f[0]}">${f[1]}</button>`).join('')}</div>
- <div class="frame" style="height:740px;padding:14px;overflow:auto">${list.length?`<div class="grid">${list.map(e=>`<div class="ent ${e.s} tx" data-n="${e.id}" role="button" tabindex="0"><span class="ic">${pic(e)}</span><span class="mark"></span><small>No.${String(e.n).padStart(3,'0')}</small><b>${esc(e.name)}</b></div>`).join('')}</div>`:'<div class="tx" style="padding:30px;font:700 28px var(--f);color:#888">Nothing here yet.</div>'}</div>`;
+ <div class="chips">${[['met','MET'],['nat','NATIONAL']].map(f=>`<button class="chip2 ${memoMode===f[0]?'on':''}" data-m="${f[0]}">${f[1]}</button>`).join('')}<span style="width:24px"></span>${[['all','ALL'],['caught','CAUGHT'],['snag','SNAGGED']].map(f=>`<button class="chip2 ${memoFilter===f[0]?'on':''}" data-f="${f[0]}">${f[1]}</button>`).join('')}</div>
+ <div class="frame" style="height:740px;padding:14px;overflow:auto">${list.length?`<div class="grid">${list.map(e=>`<div class="ent ${e.s} tx" data-n="${e.id}" role="button" tabindex="0"><span class="ic">${pic(e)}</span>${e.s==='unk'?'':'<span class="mark"></span>'}<small>No.${String(e.n).padStart(3,'0')}</small><b>${esc(e.name)}</b></div>`).join('')}</div>`:`<div class="tx" style="padding:30px;font:700 28px var(--f);color:#888">${memoMode==='nat'&&!DEX?"Waiting for the game's data…":'Nothing here yet.'}</div>`}</div>`;
 }
 const SN=['HP','ATTACK','DEFENSE','SP. ATK','SP. DEF','SPEED'],SC=['#ff5959','#f5ac78','#fae078','#9db7f5','#a7db8d','#fa92b2'];
 function info(id){ /* sample entries, or the live species from dex.js */
@@ -245,26 +276,61 @@ function info(id){ /* sample entries, or the live species from dex.js */
  const found=d.ws.length?`Shadow · ${d.ws[0][0]}`:d.wp.length?`Poké Spot · ${d.wp[0][0]}`:'';
  return {name:d.name,types:d.t,ability:d.ab.join(' / '),found,stats:d.b,evo,moves:d.mv,cat:d.cat,e:d.e,ws:d.ws,wp:d.wp};
 }
+let entryTab='moves',entryId=0;const WANT=new Set();
+function wantModel(row){if(!row||WANT.has(row))return;WANT.add(row);try{window.XDNative&&XDNative.want([...WANT].slice(-40).join(','))}catch(e){}}
 function entry(id){
- const e=data.memo.find(x=>x.id===id);if(!e)return;const d=info(id);
- const st=e.s==='snag'?'<span class="mk sn" style="margin:0">SNAGGED</span>':e.s==='caught'?'<span class="mk ok" style="margin:0">CAUGHT</span>':'<span class="mk sn2" style="margin:0">SEEN</span>';
- const where=d&&(d.ws||d.wp)&&(d.ws.length||d.wp.length)?memo('WHERE',`<div class="where tx">${d.ws.map(w=>`<div><b>SHADOW</b> ${esc(w[0])} · ${esc(w[1])}${w[2]?` · Lv${w[2]}`:''}</div>`).join('')}${d.wp.map(w=>`<div><b>POKé SPOT</b> ${esc(w[0])}${w[1]?` · ${esc(w[1])}`:''}</div>`).join('')}</div>`):'';
- const text=d&&d.e?memo(esc((d.cat||'').toUpperCase()||'ENTRY'),`<div class="where tx">${esc(d.e)}</div>`):'';
- const body=!d?`<div class="memo" style="height:540px;margin-top:20px"><div class="tab tx">DATA</div><div class="box tx" style="font:600 28px/1.5 var(--f)">Waiting for the game's data…</div></div>`:
- `<div class="dbot"><div style="display:grid;grid-template-rows:auto auto 1fr;gap:18px;min-height:0">
+ const e=findEntry(id);if(!e)return;entryId=id;const unk=e.s==='unk';const d=unk?null:info(id);
+ if(!unk)wantModel(id);
+ const st=e.s==='snag'?'<span class="mk sn" style="margin:0">SNAGGED</span>':e.s==='caught'?'<span class="mk ok" style="margin:0">CAUGHT</span>':e.s==='seen'?'<span class="mk sn2" style="margin:0">SEEN</span>':'<span class="mk no" style="margin:0">NOT SEEN</span>';
+ const tabs=`<div class="mtabs">${[['moves','MOVES'],['where','WHERE'],['entry','ENTRY']].map(t=>`<button class="${entryTab===t[0]?'on':''}" data-tab="${t[0]}">${t[1]}</button>`).join('')}</div>`;
+ const right=!d?'':entryTab==='moves'?memo('LEVEL-UP MOVES',d.moves.map(m=>`<div class="lm tx"><b>${m[0]}</b><span>${esc(m[1])}</span><span class="ty" style="background:${tyc(m[2])}">${esc((m[2]||'').toUpperCase())}</span></div>`).join('')||'<div class="tx" style="color:#888">—</div>')
+  :entryTab==='where'?memo('WHERE',`<div class="where tx">${(d.ws||[]).map(w=>`<div><b>SHADOW</b> ${esc(w[0])} · ${esc(w[1])}${w[2]?` · Lv${w[2]}`:''}</div>`).join('')}${(d.wp||[]).map(w=>`<div><b>POKé SPOT</b> ${esc(w[0])}${w[1]?` · ${esc(w[1])}`:''}</div>`).join('')}${!(d.ws||[]).length&&!(d.wp||[]).length?'<span style="color:#888">Nothing listed.</span>':''}</div>`)
+  :memo(esc((d.cat||'').toUpperCase()||'ENTRY'),`<div class="where tx">${esc(d.e||'—')}</div>`);
+ const body=unk?`<div class="memo" style="height:500px;margin-top:14px"><div class="tab tx">DATA</div><div class="box tx" style="font:600 28px/1.5 var(--f);color:#888">Not discovered yet.</div></div>`
+ :!d?`<div class="memo" style="height:500px;margin-top:14px"><div class="tab tx">DATA</div><div class="box tx" style="font:600 28px/1.5 var(--f)">Waiting for the game's data…</div></div>`
+ :`<div class="dbot"><div style="display:grid;grid-template-rows:auto 1fr;gap:14px;min-height:0">
    ${memo('BASE STATS',d.stats.map((v,k)=>`<div class="bs tx"><span>${SN[k]}</span><b>${v}</b><div class="t"><i style="width:${Math.min(100,v/1.6)}%;background:${SC[k]}"></i></div></div>`).join(''))}
    ${memo('EVOLUTION',d.evo.length>1?`<div class="evo tx">${d.evo.map((x,k)=>(k===1?'<span>▶</span>':'')+`<span class="e ${x[0]===d.name?'me':''}">${esc(x[0])}${x[1]?` <small>${esc(x[1])}</small>`:''}</span>`).join('')}</div>`:'<div class="evo tx" style="color:#888">Does not evolve.</div>')}
-   ${where||text}
-  </div>${memo('LEVEL-UP MOVES',d.moves.map(m=>`<div class="lm tx"><b>${m[0]}</b><span>${esc(m[1])}</span><span class="ty" style="background:${tyc(m[2])||'#555'}">${esc((m[2]||'').toUpperCase())}</span></div>`).join(''))}</div>`;
+  </div><div style="position:relative;min-height:0">${right}${tabs}</div></div>`;
  $('dexs').innerHTML=`<button class="back" id="bk"><i>B</i>BACK</button>
- <div class="dtop"><div class="frame info"><div class="hd tx"><span class="lv">No.${String(e.n).padStart(3,'0')}</span><span>${esc(e.name)}</span></div><div class="pic">${pic(e)}</div></div>
- <div class="rows" style="padding-top:70px">${row('TYPE',d?d.types.map(t=>`<span class="ty" style="background:${tyc(t)}">${esc(t.toUpperCase())}</span>`).join(''):'—')}${row('ABILITY',d?esc(d.ability):'—')}${row('MEMO',st)}${row('FOUND',d&&d.found?esc(d.found):'—')}</div></div>${body}`;
+ <div class="dtop"><div class="frame info"><div class="hd tx"><span class="lv">No.${String(e.n).padStart(3,'0')}</span><span>${esc(e.name)}</span></div><div class="pic">${unk?pic(e):modelBox(id,e)}</div></div>
+ <div class="rows">${row('TYPE',d?d.types.map(t=>`<span class="ty" style="background:${tyc(t)}">${esc(t.toUpperCase())}</span>`).join(''):'—')}${row('ABILITY',d?esc(d.ability):'—')}${row('MEMO',st)}${row('FOUND',d&&d.found?esc(d.found):'—')}</div></div>${body}`;
  $('dexs').classList.add('on');$('title').textContent='POKéMON DATA';
  $('dexs').querySelectorAll('.dbot .memo').forEach(m=>m.style.height='100%');
  $('bk').onclick=closeDex;
 }
+$('dexs').addEventListener('click',e=>{const t=e.target.closest('[data-tab]');if(t){entryTab=t.dataset.tab;entry(entryId)}});
+/* ---- 3D models: idle loop and turntable strips the game draws into faces/ (models.js says which are ready) ---- */
+let MODELS={};const MV=new WeakMap(),IMGS={};
+function strip(row,kind){const k=row+'_'+kind;if(!IMGS[k]){const im=new Image();im.src=`faces/${k}.png?v=${(MODELS[row]&&MODELS[row][kind]||[]).join('_')}`;IMGS[k]=im}return IMGS[k]}
+function modelBox(row,m){
+ if(row&&MODELS[row]&&MODELS[row].idle)return `<div class="mv3" data-row="${row}"><span class="floor"></span><canvas></canvas>${MODELS[row].spin?'<div class="hint tx">◀ DRAG TO TURN ▶</div>':''}<div class="ctl"><button data-act="idle">❚❚ IDLE</button><button data-act="reset">⟲</button></div></div>`;
+ return pic(m)+(row&&location.protocol!=='https:'?'<div class="mv3" style="pointer-events:none"><div class="wait">3D model on its way…</div></div>':'');
+}
+window.XDModels=m=>{const before=JSON.stringify(MODELS);MODELS=m||{};if(JSON.stringify(MODELS)===before)return;for(const k in IMGS)delete IMGS[k];
+ if($('dexs').classList.contains('on'))entry(entryId);else if(cur===0)party()};
+function frameDraw(t){
+ for(const box of document.querySelectorAll('.mv3[data-row]')){
+  let st=MV.get(box);const row=+box.dataset.row;if(!st){st={mode:'idle',paused:false,spin:0,t0:t,pt:0};MV.set(box,st)}
+  const meta=MODELS[row]&&MODELS[row][st.mode];if(!meta)continue;const [n,fps,w,h]=meta,im=strip(row,st.mode);if(!im.complete||!im.naturalWidth)continue;
+  const cv=box.querySelector('canvas'),W=cv.clientWidth,H=cv.clientHeight;if(cv.width!==W||cv.height!==H){cv.width=W;cv.height=H}
+  let i=st.mode==='spin'?st.spin:(st.paused?st.pt:Math.floor((t-st.t0)/1000*fps)%n);if(st.mode==='idle'&&!st.paused)st.pt=i;
+  const sc=Math.min(W/w,H/h)*0.92,dw=w*sc,dh=h*sc,ctx=cv.getContext('2d');ctx.clearRect(0,0,W,H);ctx.drawImage(im,i*w,0,w,h,(W-dw)/2,(H-dh)/2,dh?dw:0,dh);
+ }
+ requestAnimationFrame(frameDraw);
+}
+requestAnimationFrame(frameDraw);
+$('stage').addEventListener('click',e=>{const b=e.target.closest('.mv3 [data-act]');if(!b)return;e.stopPropagation();const box=b.closest('.mv3'),st=MV.get(box);if(!st)return;
+ if(b.dataset.act==='reset'){st.mode='idle';st.paused=false;box.querySelector('[data-act=idle]').textContent='❚❚ IDLE'}
+ else{if(st.mode!=='idle'){st.mode='idle'}else st.paused=!st.paused;b.textContent=st.paused?'▶ IDLE':'❚❚ IDLE'}},true);
+let drag=null;
+$('stage').addEventListener('pointerdown',e=>{const box=e.target.closest('.mv3[data-row]');if(!box||e.target.closest('[data-act]'))return;const row=+box.dataset.row,st=MV.get(box);
+ if(!st||!MODELS[row]||!MODELS[row].spin)return;st.mode='spin';drag={box,st,x:e.clientX,start:st.spin,n:MODELS[row].spin[0]};box.setPointerCapture(e.pointerId)});
+$('stage').addEventListener('pointermove',e=>{if(!drag)return;const s=parseFloat(($('stage').style.transform.match(/scale\(([^)]+)\)/)||[0,1])[1])||1;
+ const step=Math.round((e.clientX-drag.x)/s/28);drag.st.spin=((drag.start-step)%drag.n+drag.n)%drag.n});
+addEventListener('pointerup',()=>{drag=null});
 function closeDex(){$('dexs').classList.remove('on');$('title').textContent=TITLES[cur]}
-$('p3').onclick=e=>{const f=e.target.closest('.chip2');if(f){memoFilter=f.dataset.f;dex();return}const t=e.target.closest('.ent');if(t)entry(+t.dataset.n)};
+$('p3').onclick=e=>{const f=e.target.closest('.chip2');if(f){if(f.dataset.m)memoMode=f.dataset.m;else memoFilter=f.dataset.f;dex();return}const t=e.target.closest('.ent');if(t)entry(+t.dataset.n)};
 const TITLES=['PARTY','MAP','TIPS','STRATEGY MEMO'];let cur=0;
 function show(i){closeDex();cur=(i+4)%4;$('title').textContent=TITLES[cur];
  document.querySelectorAll('.pg').forEach(b=>b.setAttribute('aria-selected',+b.dataset.p===cur));
@@ -282,21 +348,22 @@ window.XDParty=d=>{if(!d||!d.party)return;$('stage').classList.add('live');data.
  data.party=d.party.map(m=>{const ex=(typeof m.exp==='number'&&m.exp_next>m.exp_level_start)?Math.max(0,Math.min(1,(m.exp-m.exp_level_start)/(m.exp_next-m.exp_level_start))):-1;
   return {name:m.egg?'EGG':(m.nickname||m.name||'?'),g:m.gender==='male'?'m':m.gender==='female'?'f':'',level:m.level,hp:m.hp,max_hp:m.max_hp,
    status:m.hp<=0&&!m.egg?'fnt':(LONG[m.status]||''),shadow:!!m.shadow,heart:m.heart_max>0?Math.round(m.heart/m.heart_max*5):0,exp:ex,item:m.item||'',
-   on_field:!!m.on_field,pic:m.still||m.small||m.face||(m.species_id?`faces/${m.species_id}_small.png`:''),types:m.types||null,moves:m.moves||null,nature:m.nature||'',met:m.met||''}});
+   row:m.species_id||0,on_field:!!m.on_field,pic:m.still||m.small||m.face||(m.species_id?`faces/${m.species_id}_small.png`:''),types:m.types||null,moves:m.moves||null,nature:m.nature||'',met:m.met||''}});
  party()};
 /* dex.js (every species, once), memo.js (your Strategy Memo), status.js: written by the game for the companion */
-window.XDDex=d=>{if(!d||!d.species||d.species.length<50)return;DEX={};for(const sp of d.species)DEX[sp.i]=sp;dexLoaded=true;for(const e of data.memo)if(DEX[e.id])e.name=DEX[e.id].name;dex();if($('dexs').classList.contains('on'))closeDex()};
-window.XDMemo=m=>{if(!m||!m.order)return;const caught=new Set(m.caught||[]);
- data.memo=m.order.map((id,k)=>({n:k+1,id,name:nameOf(id)||('No.'+id),s:caught.has(id)?(DEX&&DEX[id]&&DEX[id].sh?'snag':'caught'):'seen',pic:`faces/${id}_small.png`}));dex()};
+window.XDDex=d=>{if(!d||!d.species||d.species.length<50)return;DEX={};for(const sp of d.species)DEX[sp.i]=sp;dexLoaded=true;for(const e of data.memo)if(DEX[e.id])e.name=DEX[e.id].name;dex();map();if($('dexs').classList.contains('on'))closeDex()};
+window.XDMemo=m=>{if(!m||!m.order)return;const caught=new Set(m.caught||[]);SEEN=new Set(m.seen||m.order);CAUGHT=caught;
+ data.memo=m.order.map((id,k)=>({n:k+1,id,name:nameOf(id)||('No.'+id),s:caught.has(id)?(DEX&&DEX[id]&&DEX[id].sh?'snag':'caught'):'seen',pic:`faces/${id}_small.png`}));dex();if(cur===1)map()};
+window.XDWhere=w=>{if(!w||!w.place||w.place===PLACE)return;PLACE=w.place;if(!VISITED.some(v=>norm(v)===norm(PLACE))){VISITED.push(PLACE);try{localStorage.setItem('xdvisited',JSON.stringify(VISITED))}catch(e){}}map()};
 let STATUS=null;window.XDStatus=x=>{STATUS=x};
 let dexLoaded=false;
 const load=(f,id)=>{const o=$(id);if(o)o.remove();const sc=document.createElement('script');sc.id=id;sc.src=f+'?t='+Date.now();document.head.append(sc)};
 if(location.protocol!=='https:'){
  load('party.js','feed');setInterval(()=>load('party.js','feed'),1000);
- const slow=()=>{if(!dexLoaded)load('dex.js','dexf');load('memo.js','memof');load('status.js','statf')};slow();setInterval(slow,3000);
+ const slow=()=>{if(!dexLoaded)load('dex.js','dexf');load('memo.js','memof');load('status.js','statf');load('models.js','modf');load('where.js','wheref')};slow();setInterval(slow,3000);
 }
 let taps=0;$('ball').onclick=()=>{if(++taps<3)return setTimeout(()=>taps=0,900);taps=0;const p=$('stat');
- if(p.classList.toggle('on'))p.textContent='Companion status (tap the ball 3 times to close)\npage: companion-4\n\n'+(STATUS?JSON.stringify(STATUS,null,1):'status.js not written yet')+'\n\ndex: '+(dexLoaded?Object.keys(DEX).length+' species':'not loaded')+'\nmemo: '+data.memo.length+' entries\npieces: '+PIECES};
+ if(p.classList.toggle('on'))p.textContent='Companion status (tap the ball 3 times to close)\npage: companion-5\n\n'+(STATUS?JSON.stringify(STATUS,null,1):'status.js not written yet')+'\n\ndex: '+(dexLoaded?Object.keys(DEX).length+' species':'not loaded')+'\nmemo: '+data.memo.length+' entries\npieces: '+PIECES};
 const pi=new Image();pi.onload=()=>{PIECES=true;$('stage').classList.add('pieces');party()};pi.src='ui/hp2.png';
 let start=0;try{start=+localStorage.getItem('xdpage')||0}catch(e){}show(start);
 }

@@ -80,7 +80,7 @@ public final class XdActivity extends BorealisActivity implements DisplayManager
         if (companion != null && companion.getDisplay().getDisplayId() != d.getDisplayId()) hide();
         if (companion == null && pageCopied) {
             try {
-                companion = new CompanionPresentation(this, d, "file://" + new File(dir, "companion.html").getAbsolutePath());
+                companion = new CompanionPresentation(this, d, "file://" + new File(dir, "companion.html").getAbsolutePath(), new File(dir));
                 companion.show();
                 Log.i(TAG, "companion on display " + d.getDisplayId() + " (" + d.getName() + ")");
             } catch (Exception e) {

@@ -39,6 +39,7 @@ extern "C" int PortXD_SpeciesIndexOfNational(int national);
 #include <cstring>
 #include <filesystem>
 #include <initializer_list>
+#include <set>
 #include <string>
 #include <vector>
 
@@ -134,6 +135,7 @@ struct Job {
   int stripLoop = 0, stripStep = 2, stripCount = 0, stripIdx = 0, stripBad = 0;
   float stripWiden = 1.25f;
   bool stripWidened = false;
+  bool spin = false; // companion: a turntable (the model turned 360 degrees, posed still) instead of the idle loop
   std::vector<std::vector<uint8_t>> stripFrames;
 };
 
@@ -155,7 +157,12 @@ std::vector<uint8_t> sPixels[2];
 int sMade = 0, sFailed = 0;
 FILE* sReport = nullptr;
 
-enum class Step { Boot, Load, Loading, Settle, StripWait, Armed, Drawn, Next } sStep = Step::Boot;
+enum class Step { Boot, Load, Loading, Settle, StripWait, Armed, Drawn, Next, Idle } sStep = Step::Boot;
+/* Dual-screen companion (live mode): the same machine, run inside the game being played. Jobs come from the companion,
+   start only at quiet moments (see PortXD_CompanionModels), and the program never exits when the list runs out. */
+bool sLive = false;
+bool sLiveReady = false;
+uint32_t sLiveFloor = 0;
 uint32_t sStepFrame = 0;
 uint32_t sFrame = 0;
 bool sDrawnThisFrame = false;
@@ -452,7 +459,12 @@ void FreezeTexAnim(_GSmodel* m) {
   }
 }
 void ReseedEffects(uint32_t frame) {
-  if (PoseFrame() < 0.f || __hsd_rand_seed_hold == nullptr || sStep < Step::Settle || sStep > Step::Drawn) return;
+  if (PoseFrame() < 0.f || sStep < Step::Settle || sStep > Step::Drawn) return;
+  if (sLive) {
+    if (sCurrent < sJobs.size() && sJobs[sCurrent].model != nullptr) FreezeTexAnim(sJobs[sCurrent].model);
+    return;
+  }
+  if (__hsd_rand_seed_hold == nullptr) return;
   uint32_t h = static_cast<uint32_t>(sCurrent) * 2654435761u + (frame - sShownFrame) * 40503u + 0x6D2B79F5u;
   h ^= h >> 15, h *= 2246822519u, h ^= h >> 13;
   *__hsd_rand_seed_hold = h;
@@ -609,6 +621,12 @@ void OnRenderScreen(GSgfxLayer* layer, int pass, bool logo) {
 }
 
 uint32_t sFirstPictureFrame = 0;
+constexpr float kYaw0 = 32.f * 3.14159265f / 180.f, kPitch0 = 12.f * 3.14159265f / 180.f;
+void SpinView(int idx, int count) {
+  const float yaw = kYaw0 + 6.2831853f * static_cast<float>(idx) / static_cast<float>(count > 0 ? count : 1);
+  sView.dir = Vec{std::sin(yaw) * std::cos(kPitch0), std::sin(kPitch0), std::cos(yaw) * std::cos(kPitch0)};
+  ApplyView();
+}
 
 void OnRender(GSgfxLayer* layer, int pass) {
   if (sStep != Step::Armed || sDrawnThisFrame || layer == nullptr) return;
@@ -671,6 +689,12 @@ void CollectStrip(Job& job, const std::vector<float>& premul, int width, int hei
   job.stripBad = 0;
   job.stripFrames.push_back(std::move(pic));
   if (++job.stripIdx < job.stripCount) {
+    if (job.spin) {
+      SpinView(job.stripIdx, job.stripCount);
+      sStripPose = 0.f;
+      sStep = Step::StripWait, sStepFrame = frame;
+      return;
+    }
     sStripPose = static_cast<float>(job.stripIdx * job.stripStep);
     sStep = Step::StripWait, sStepFrame = frame;
     return;
@@ -897,6 +921,7 @@ void FinishStrip(Job& job) {
     std::fprintf(stderr, "[render icon] %s: the loop touches the edge of the view; drawn again from further away\n", job.name.c_str());
     job.stripFrames.clear(), job.stripIdx = 0, job.stripBad = 0;
     sStripPose = 0.f;
+    if (job.spin) SpinView(0, job.stripCount);
     sStep = Step::StripWait, sStepFrame = sFrame;
     return;
   }
@@ -946,6 +971,45 @@ void FinishStrip(Job& job) {
   sStep = Step::Next;
 }
 
+void SetUpDrawing() {
+  IconEffect* effect = new IconEffect(); // live mode: a new one after every room change (the old one may be gone with the room)
+  effect->Start();
+  sCamera = GScameraCreate();
+  if (sCamera != nullptr) {
+    const float s = sSize * 2.f;
+    GScameraSetViewport(sCamera, 1, 0.f, 0.f, s * 0.5f, s * 0.5f);
+    GScameraSetScissor(sCamera, 1, 0, 0, (s16)(sSize * 2), (s16)(sSize * 2));
+  }
+  const GXColor ambient{0x38, 0x36, 0x40, 0xFF}, key{0xFF, 0xF6, 0xE6, 0xFF}, rim{0xB0, 0xA0, 0xE0, 0xFF};
+  const GXColor* colors[3] = {&ambient, &key, &rim};
+  for (int i = 0; i < 3; i++) {
+    sLights[i] = GSlightCreate();
+    if (sLights[i] == nullptr) continue;
+    GSlightSetType(sLights[i], i == 0 ? 0 : 2);
+    GSlightSetColor(sLights[i], colors[i]);
+    GSlightSetActive(sLights[i], 0);
+  }
+  for (int i = 0; i < 3; i++) {
+    if (sLights[i] == nullptr) continue;
+    void* lobj = *reinterpret_cast<void**>(reinterpret_cast<uint8_t*>(sLights[i]) + kLightLobjOffset);
+    GXColor got{};
+    if (lobj != nullptr) HSD_LObjGetColor(lobj, &got);
+    if (lobj != nullptr && got.r == colors[i]->r && got.g == colors[i]->g && got.b == colors[i]->b) sOwnLobj[i] = lobj;
+  }
+  if (PoseFrame() >= 0.f && (sOwnLobj[0] == nullptr || sOwnLobj[1] == nullptr || sOwnLobj[2] == nullptr)) {
+    std::fprintf(stderr, "[render icon] could not find the lights' objects: the game's other lights stay on in the pictures\n");
+  }
+  if (sStreams[0] == 0) {
+    sStreams[0] = AuroraReadbackCreateStream();
+    sStreams[1] = AuroraReadbackCreateStream();
+    sStreams[2] = AuroraReadbackCreateStream();
+  }
+  if (sCamera == nullptr || sLights[1] == nullptr || sLights[2] == nullptr) {
+    std::fprintf(stderr, "[render icon] the game has no free camera or lights\n");
+    if (!sLive) finish(3);
+  }
+}
+
 void OnFrame(uint32_t frame) {
   if (sPrevious != nullptr) sPrevious(frame);
   sFrame = frame;
@@ -970,46 +1034,15 @@ void OnFrame(uint32_t frame) {
       }
       static const uint32_t wait = std::getenv("XD_RENDER_ICON_WAIT") ? (uint32_t)std::atoi(std::getenv("XD_RENDER_ICON_WAIT")) : 60;
       if (frame - sTitleSince >= wait) {
-        static IconEffect* effect = new IconEffect();
-        effect->Start();
-        sCamera = GScameraCreate();
-        if (sCamera != nullptr) {
-          const float s = sSize * 2.f;
-          GScameraSetViewport(sCamera, 1, 0.f, 0.f, s * 0.5f, s * 0.5f);
-          GScameraSetScissor(sCamera, 1, 0, 0, (s16)(sSize * 2), (s16)(sSize * 2));
-        }
-        const GXColor ambient{0x38, 0x36, 0x40, 0xFF}, key{0xFF, 0xF6, 0xE6, 0xFF}, rim{0xB0, 0xA0, 0xE0, 0xFF};
-        const GXColor* colors[3] = {&ambient, &key, &rim};
-        for (int i = 0; i < 3; i++) {
-          sLights[i] = GSlightCreate();
-          if (sLights[i] == nullptr) continue;
-          GSlightSetType(sLights[i], i == 0 ? 0 : 2);
-          GSlightSetColor(sLights[i], colors[i]);
-          GSlightSetActive(sLights[i], 0);
-        }
-        for (int i = 0; i < 3; i++) {
-          if (sLights[i] == nullptr) continue;
-          void* lobj = *reinterpret_cast<void**>(reinterpret_cast<uint8_t*>(sLights[i]) + kLightLobjOffset);
-          GXColor got{};
-          if (lobj != nullptr) HSD_LObjGetColor(lobj, &got);
-          if (lobj != nullptr && got.r == colors[i]->r && got.g == colors[i]->g && got.b == colors[i]->b) sOwnLobj[i] = lobj;
-        }
-        if (PoseFrame() >= 0.f && (sOwnLobj[0] == nullptr || sOwnLobj[1] == nullptr || sOwnLobj[2] == nullptr)) {
-          std::fprintf(stderr, "[render icon] could not find the lights' objects: the game's other lights stay on in the pictures\n");
-        }
-        sStreams[0] = AuroraReadbackCreateStream();
-        sStreams[1] = AuroraReadbackCreateStream();
-        sStreams[2] = AuroraReadbackCreateStream();
-        if (sCamera == nullptr || sLights[1] == nullptr || sLights[2] == nullptr) {
-          std::fprintf(stderr, "[render icon] the game has no free camera or lights\n");
-          finish(3);
-        }
+        SetUpDrawing();
         sStep = Step::Load;
       }
     } else if (frame > 60 * 240) {
       std::fprintf(stderr, "[render icon] the title screen never came (game frame %u)\n", frame);
       finish(3);
     }
+    break;
+  case Step::Idle:
     break;
   case Step::Load:
     StartJob(frame);
@@ -1086,6 +1119,17 @@ void OnFrame(uint32_t frame) {
         sStep = Step::Next;
         break;
       }
+      if (job.strip && job.spin) {
+        job.stripLoop = 24, job.stripStep = 2, job.stripCount = 24; // 24 angles, 15 degrees apart
+        sView.dist *= job.stripWiden;
+        ApplyView();
+        job.stripFrames.clear();
+        job.stripIdx = 0;
+        sStripPose = 0.f;
+        sStep = Step::Armed;
+        sStepFrame = frame;
+        break;
+      }
       if (job.strip) {
         const GSmodelLayout* layout = reinterpret_cast<const GSmodelLayout*>(job.model);
         const int loop = GSmodelCanAnimate(job.model) != 0 ? static_cast<int>(GSmodelGetAnimFrameCount(job.model, static_cast<u32>(layout->animIndex)) + 0.5f) : 0;
@@ -1129,7 +1173,7 @@ void OnFrame(uint32_t frame) {
     if (sJobs[sCurrent].failed && sJobs[sCurrent].kind == Kind::Pokemon && !sJobs[sCurrent].retried) {
       Job copy = sJobs[sCurrent];
       std::fprintf(stderr, "[render icon] %s: %s; will be tried once more at the end\n", copy.name.c_str(), copy.note.c_str());
-      copy.stripFrames.clear(), copy.stripIdx = 0, copy.stripBad = 0, copy.stripWidened = false, copy.stripWiden = 1.25f;
+      copy.stripFrames.clear(), copy.stripIdx = 0, copy.stripBad = 0, copy.stripWidened = false, copy.stripWiden = 1.25f; // (spin is kept)
       copy.failed = false, copy.tries = copy.tries + 1, copy.retried = copy.tries >= 3, copy.note.clear(), copy.sequence = nullptr, copy.model = nullptr, copy.refined = false;
       sJobs[sCurrent].failed = false, sJobs[sCurrent].retried = true, sJobs[sCurrent].note = "retried";
       sJobs.push_back(copy);
@@ -1150,7 +1194,14 @@ void OnFrame(uint32_t frame) {
     sFreeLater = job.sequence;
     sFreeCacheGroup = job.fileGroup;
     job.sequence = nullptr, job.model = nullptr;
-    if (++sCurrent >= sJobs.size()) finish(sFailed == 0 ? 0 : 2);
+    if (++sCurrent >= sJobs.size()) {
+      if (sLive) {
+        sBoundsRetries = 0;
+        sStep = Step::Idle;
+        break;
+      }
+      finish(sFailed == 0 ? 0 : 2);
+    }
     sBoundsRetries = 0;
     sStep = Step::Load;
     break;
@@ -1339,4 +1390,83 @@ extern "C" void PortXD_RenderIconStart(void) {
   std::fprintf(stderr, "[render icon] %zu pictures, icons %dx%d into %s, backgrounds into %s\n", sJobs.size(), sSize,
                sSize, sIconDir.c_str(), sBgDir.c_str());
   sPrevious = PortInput_SetFrameHook(OnFrame);
+}
+
+/* ---- dual-screen companion (live mode) ----
+   Called every frame by the companion (stream_overlay.cpp). want: rows to draw ("133,216"); quiet: the companion's
+   judgment that nothing else is going on (on the map, no battle, the room has not changed for a while). One Pokemon at
+   a time: <row>_idle (its idle loop) and <row>_spin (24 angles) go into dir, in the stream overlay's strip format. */
+namespace {
+std::set<int> sLiveQueued;
+uint32_t sLiveFrame = 0;
+std::string sLiveNote;
+bool LiveBusy() { return sStep == Step::Loading || sStep == Step::Settle || sStep == Step::StripWait || sStep == Step::Armed || sStep == Step::Drawn; }
+}
+
+extern "C" const char* PortXD_CompanionModelsNote(void) {
+  static std::string t;
+  t = "made " + std::to_string(sMade) + ", failed " + std::to_string(sFailed) + ", queued " + std::to_string(sLiveQueued.size()) + ", step " +
+      std::to_string(static_cast<int>(sStep)) + (sCurrent < sJobs.size() ? ", now " + sJobs[sCurrent].name : std::string()) +
+      (sLiveNote.empty() ? std::string() : "; " + sLiveNote);
+  return t.c_str();
+}
+
+extern "C" void PortXD_CompanionModels(const char* dir, const char* want, int quiet, int floor) {
+  if (!sLive) {
+    if (!sJobs.empty() || sStep != Step::Boot) return; // this run is the PC helper: leave it alone
+    sLive = true;
+    sSize = 256;
+    sIconDir = dir;
+    sStep = Step::Idle;
+  }
+  sLiveFrame++;
+  if (want != nullptr) {
+    std::string list = want;
+    for (size_t start = 0;;) {
+      const size_t comma = list.find(',', start);
+      const int row = std::atoi(list.substr(start, comma == std::string::npos ? std::string::npos : comma - start).c_str());
+      if (row > 0 && row < 0x2000 && sLiveQueued.insert(row).second) {
+        AddItem("strip:" + std::to_string(row));
+        AddItem("strip:" + std::to_string(row));
+        sJobs.back().spin = true;
+        sJobs.back().name = std::to_string(row) + "_spin";
+      }
+      if (comma == std::string::npos) break;
+      start = comma + 1;
+    }
+  }
+  /* A new room frees the old room's memory: the model being drawn, the one waiting to be freed, and maybe the camera,
+     lights and the drawing hook went with it. Forget them all and set up again. */
+  if (static_cast<uint32_t>(floor) != sLiveFloor) {
+    sLiveFloor = static_cast<uint32_t>(floor);
+    if (sLoader == nullptr) {
+      if (LiveBusy() && sCurrent < sJobs.size()) {
+        Job& job = sJobs[sCurrent];
+        job.sequence = nullptr, job.model = nullptr, job.failed = true, job.note = "the room changed";
+        sStep = Step::Next;
+      }
+      sFreeLater = nullptr, sFreeCacheGroup = 0;
+      sLiveReady = false;
+      sLiveNote = "room changed";
+    }
+  }
+  if (sStep == Step::Idle || sStep == Step::Load) {
+    if (!quiet || sCurrent >= sJobs.size()) {
+      if (sStep == Step::Load && sCurrent >= sJobs.size()) sStep = Step::Idle;
+      return;
+    }
+    if (!sLiveReady) {
+      SetUpDrawing();
+      sLiveReady = sCamera != nullptr && sLights[1] != nullptr && sLights[2] != nullptr;
+      if (!sLiveReady) { sLiveNote = "no free camera or lights here"; return; }
+      sLiveNote.clear();
+    }
+    sStep = Step::Load;
+  } else if (!quiet && LiveBusy() && sLoader == nullptr && sStep != Step::Loading) {
+    /* a battle or a menu started in the middle of a Pokemon: stop it, and draw it again later */
+    Job& job = sJobs[sCurrent];
+    job.failed = true, job.note = "interrupted";
+    sStep = Step::Next;
+  }
+  OnFrame(sLiveFrame);
 }

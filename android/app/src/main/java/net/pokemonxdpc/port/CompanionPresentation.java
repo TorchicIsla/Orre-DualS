@@ -8,6 +8,7 @@ import android.os.Bundle;
 import android.view.Display;
 import android.view.Window;
 import android.view.WindowManager;
+import android.webkit.JavascriptInterface;
 import android.webkit.WebSettings;
 import android.webkit.WebView;
 import android.webkit.WebViewClient;
@@ -15,11 +16,28 @@ import android.webkit.WebViewClient;
 /** The bottom-screen companion: one WebView showing companion.html from the game's overlay folder. */
 final class CompanionPresentation extends Presentation {
     private final String url;
+    private final java.io.File folder;
     private WebView web;
 
-    CompanionPresentation(Context outer, Display display, String url) {
+    CompanionPresentation(Context outer, Display display, String url, java.io.File folder) {
         super(outer, display);
         this.url = url;
+        this.folder = folder;
+    }
+
+    /** window.XDNative in the page: tells the game which Pokemon's 3D models to draw next (companion_want.txt). */
+    final class Bridge {
+        @JavascriptInterface
+        public void want(String rows) {
+            if (rows == null || rows.length() > 4000 || !rows.matches("[0-9,]*")) return;
+            java.io.File tmp = new java.io.File(folder, "companion_want.txt.part");
+            try (java.io.FileOutputStream out = new java.io.FileOutputStream(tmp)) {
+                out.write(rows.getBytes(java.nio.charset.StandardCharsets.US_ASCII));
+            } catch (Exception e) {
+                return;
+            }
+            tmp.renameTo(new java.io.File(folder, "companion_want.txt"));
+        }
     }
 
     @SuppressLint("SetJavaScriptEnabled")
@@ -43,6 +61,7 @@ final class CompanionPresentation extends Presentation {
         s.setCacheMode(WebSettings.LOAD_NO_CACHE);
         s.setMediaPlaybackRequiresUserGesture(false);
         web.setWebViewClient(new WebViewClient());
+        web.addJavascriptInterface(new Bridge(), "XDNative");
         web.setOverScrollMode(WebView.OVER_SCROLL_NEVER);
         setContentView(web);
         web.loadUrl(url);

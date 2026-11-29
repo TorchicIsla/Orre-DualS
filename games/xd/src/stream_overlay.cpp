@@ -96,6 +96,9 @@ u8 pokemonBiosGetPokemonWazaPpCount(void* pokemon, u32 slot);
 void* wazaDataBiosGetPtr(u16 id);
 u32 wazaDataBiosGetName(void* waza);
 void* pokemonSeikakuDataBiosGetPtr(u32 id);
+uint32_t floorGetPlaceName(uint32_t floorID);
+void PortXD_CompanionModels(const char* dir, const char* want, int quiet, int floor);
+const char* PortXD_CompanionModelsNote(void);
 }
 
 namespace xd::stream {
@@ -1045,6 +1048,76 @@ namespace {
 std::string JNum(int v) { return std::to_string(v); }
 int sDexCount = 0;
 void CompanionStatus(int tick, bool dexDone, int nextFace);
+
+/* 3D models (render_icon.cpp, live mode), the room you are in, and which models are ready */
+std::set<int> sModelRows;
+void CompanionLive(int tick) {
+  const int floor = floordata != nullptr ? static_cast<int>(GSfloorGetCurrent()) : 0;
+  static int lastFloor = -1, sameSince = 0;
+  if (floor != lastFloor) lastFloor = floor, sameSince = tick;
+  const bool battle = fightIsFight() != 0;
+  const bool quiet = floor != 0 && !battle && tick - sameSince > 150;
+  std::string want;
+  static std::string lastWant;
+  if (tick % 60 == 0) {
+    std::vector<Member> party;
+    bool b = false, any = false;
+    ReadParty(party, b, any);
+    for (const Member& m : party)
+      if (!m.egg) want += (want.empty() ? "" : ",") + std::to_string(m.row);
+    std::ifstream f(sFolder / "companion_want.txt");
+    std::string line;
+    if (f && std::getline(f, line)) {
+      std::string clean;
+      for (char c : line)
+        if ((c >= '0' && c <= '9') || c == ',') clean += c;
+      if (!clean.empty()) want += (want.empty() ? "" : ",") + clean;
+    }
+  }
+  const bool changed = !want.empty() && want != lastWant;
+  if (changed) {
+    lastWant = want;
+    for (size_t start = 0;;) {
+      const size_t comma = want.find(',', start);
+      const int row = std::atoi(want.substr(start, comma == std::string::npos ? std::string::npos : comma - start).c_str());
+      if (row > 0) sModelRows.insert(row);
+      if (comma == std::string::npos) break;
+      start = comma + 1;
+    }
+  }
+  const std::string faces = (sFolder / "faces").string();
+  PortXD_CompanionModels(faces.c_str(), changed ? want.c_str() : nullptr, quiet ? 1 : 0, floor);
+  if (tick % 120 == 30) {
+    std::string t = "window.XDModels&&XDModels({";
+    bool first = true;
+    for (int row : sModelRows) {
+      std::string one;
+      for (const char* kind : {"idle", "spin"}) {
+        std::ifstream f(sFolder / "faces" / (std::to_string(row) + "_" + kind + ".txt"));
+        int n = 0, w = 0, h = 0;
+        double fps = 0;
+        if (f && (f >> n >> fps >> w >> h) && n > 0 && w > 0 && h > 0) {
+          char b[96];
+          std::snprintf(b, sizeof b, "%s\"%s\":[%d,%g,%d,%d]", one.empty() ? "" : ",", kind, n, fps, w, h);
+          one += b;
+        }
+      }
+      if (one.empty()) continue;
+      t += (first ? "\"" : ",\"") + std::to_string(row) + "\":{" + one + "}";
+      first = false;
+    }
+    t += "});\n";
+    static std::string last;
+    if (t != last && WriteWhole(sFolder / "models.js", t)) last = t;
+  }
+  if (tick % 30 == 15 && floor != 0 && !battle) {
+    const u32 key = floorGetPlaceName(static_cast<uint32_t>(floor));
+    const std::string place = key != 0 ? Utf8Of(GSmsgGetGSchar(key)) : std::string();
+    const std::string t = "window.XDWhere&&XDWhere({\"place\":" + JsonString(place) + ",\"floor\":" + JNum(floor) + "});\n";
+    static std::string last;
+    if (t != last && WriteWhole(sFolder / "where.js", t)) last = t;
+  }
+}
 void CompanionExtras() {
   if (!CompanionOn() || sFolder.empty()) return;
   static int tick = 0;
@@ -1053,6 +1126,7 @@ void CompanionExtras() {
   static uint16_t nextFace = 1;
   CompanionStatus(tick, dexDone, nextFace);
   if (pokemon_data == nullptr || pokemon_data_number == nullptr) return;
+  CompanionLive(tick);
   if (nextFace >= *pokemon_data_number && tick % 900 == 0) nextFace = 1; // another pass for the faces still missing
   if (poke_face != nullptr && nextFace < *pokemon_data_number && (tick & 1) == 0) {
     for (int k = 0; k < 3 && nextFace < *pokemon_data_number; k++, nextFace++) {
@@ -1142,13 +1216,13 @@ void CompanionStatus(int tick, bool dexDone, int nextFace) {
     faces = sSmallHave.size();
   }
   const bool data = pokemon_data != nullptr && pokemon_data_number != nullptr;
-  std::string t = "window.XDStatus&&XDStatus({\"build\":\"companion-4\",\"game_data\":" + std::string(data ? "1" : "0") +
+  std::string t = "window.XDStatus&&XDStatus({\"build\":\"companion-5\",\"game_data\":" + std::string(data ? "1" : "0") +
                   ",\"in_game\":" + (floordata != nullptr && GSfloorGetCurrent() != 0 ? "1" : "0") + ",\"disc_face\":" + JNum(sDiscFaceState) +
                   ",\"faces\":" + JNum(static_cast<int>(faces)) + ",\"next_face\":" + JNum(nextFace) + ",\"rows\":" + JNum(data ? *pokemon_data_number : 0) +
                   ",\"poke_face\":" + (poke_face != nullptr ? "1" : "0") + ",\"pieces\":" + (fs::exists(sFolder / "ui" / "hp2.png", ec) ? "1" : "0") +
                   ",\"fonts\":" + (fs::exists(sFolder / "font" / "xd1.ttf", ec) ? "1" : "0") + ",\"dex\":" + (dexDone ? "1" : "0") +
                   ",\"dex_species\":" + JNum(sDexCount) + ",\"face_hits\":" + JNum(sDiscFaceHits) + ",\"face_misses\":" + JNum(sDiscFaceMisses) +
-                  ",\"face_note\":" + JsonString(sDiscFaceNote) + ",\"party_writes\":" + JNum(static_cast<int>(sWrites)) + ",\"folder\":" + JsonString(sFolder.string()) + "});\n";
+                  ",\"face_note\":" + JsonString(sDiscFaceNote) + ",\"models\":" + JsonString(PortXD_CompanionModelsNote()) + ",\"party_writes\":" + JNum(static_cast<int>(sWrites)) + ",\"folder\":" + JsonString(sFolder.string()) + "});\n";
   static std::string last;
   if (t != last && WriteWhole(sFolder / "status.js", t)) last = t;
 }

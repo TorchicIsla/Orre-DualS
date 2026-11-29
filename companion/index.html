@@ -293,7 +293,7 @@ function map(){
  if(mapAll){$('p1').innerHTML=`<div class="here"><div class="pin2"></div><div><h2 class="tx">ORRE</h2><p class="tx">Every place · red: you are here · yellow: visited</p></div><button class="livechip off" id="golive">MY AREA</button></div>
   <div class="frame" style="height:540px;position:relative"><div class="orre2">${orreDots(true)||'<span style="position:absolute;inset:0;display:grid;place-items:center;color:#888;font:700 26px var(--f);text-align:center;padding:40px">Open the world map in the game once: the places are read while it is on screen.</span>'}</div></div>
   ${ORRE?`<details style="margin-top:8px;font:600 16px monospace;color:#9f9"><summary style="font:700 18px var(--f);color:#5fe3ff">Raw map data (for checking)</summary><div style="max-height:300px;overflow:auto;white-space:pre-wrap;word-break:break-all;background:#000;padding:10px;border-radius:8px">${esc(ORRERAW)}\n${ORRE.slice(0,40).map(q=>`${q.i} floor ${q.floor} cam ${q.cam} sel ${q.sel} flag ${q.flag} | ${q.name} | ${q.place||''} | ${(q.p||[]).join(', ')}`).map(esc).join('\n')}</div></details>`:''}
-  <div class="tx" style="font:600 16px var(--f);color:#5fe3ff;margin-top:6px">Place positions are rough for now (from the map's camera views). The game's own map picture comes next.</div>`;return}
+  <div class="tx" style="font:600 16px var(--f);color:#5fe3ff;margin-top:6px">Place positions come from the world map's own icons. The game's own map picture comes next.</div>`;return}
  const place=viewPlace||PLACE||(data.area||'');
  if(!place&&!DEX){$('p1').innerHTML=`<div class="memo" style="height:300px"><div class="tab tx">MAP</div><div class="box tx" style="font:600 28px/1.5 var(--f)">Waiting for the game's data…</div></div>`;return}
  const sh=DEX?shadowsAt(place):data.shadows.map(x=>({id:0,who:'',lv:0,s:x[1]==='snag'?'snag':x[1]==='seen'?'seen':'no',name:x[0]}));
@@ -318,11 +318,11 @@ let tipN=0;function purify(){
 let ORRE=null;
 let orreKey='',ORRERAW='';window.XDOrre=o=>{if(!o||!o.places||!o.places.length)return;const k=JSON.stringify(o.places);if(k===orreKey)return;orreKey=k;ORRE=o.places;ORRERAW=o.raw||'';if(PAGES[cur]==='ph')home();if(PAGES[cur]==='p1')map()};
 function orreDots(withLabels){
- const P=(ORRE||[]).filter(x=>x.p&&x.name);if(!P.length)return '';
+ const P=(ORRE||[]).filter(x=>x.p&&(x.place||x.name));if(!P.length)return '';
  let x0=1e9,x1=-1e9,z0=1e9,z1=-1e9;for(const q of P){x0=Math.min(x0,q.p[0]);x1=Math.max(x1,q.p[0]);z0=Math.min(z0,q.p[2]);z1=Math.max(z1,q.p[2])}
  const W=(x1-x0)||1,H=(z1-z0)||1;
  return P.map(q=>{const L=8+84*(q.p[0]-x0)/W,T=10+78*(q.p[2]-z0)/H,on=norm(q.name)===norm(PLACE)||(q.place&&norm(q.place)===norm(PLACE)),v=VISITED.some(x=>norm(x)===norm(q.name)||(q.place&&norm(x)===norm(q.place)));
-  return `<span class="dot ${on?'on':v?'v':''}" style="left:${L}%;top:${T}%"></span>${on?`<span class="ptr" style="left:${L}%;top:${T}%"></span>`:''}${withLabels?`<span class="lbl" style="left:${L}%;top:${T}%">${esc(q.name)}</span>`:''}`}).join('');
+  return `<span class="dot ${on?'on':v?'v':''}" style="left:${L}%;top:${T}%"></span>${on?`<span class="ptr" style="left:${L}%;top:${T}%"></span>`:''}${withLabels?`<span class="lbl" style="left:${L}%;top:${T}%">${esc(q.place||q.name)}</span>`:''}`}).join('');
 }
 function home(){
  const P=data.party,sl=Array.from({length:6},(_,i)=>{const m=P[i];if(!m)return '<div class="mini2 empty2"></div>';const p=pct(m.hp,m.max_hp);
@@ -456,7 +456,7 @@ if(location.protocol!=='https:'){
  const slow=()=>{if(!dexLoaded)load('dex.js','dexf');load('memo.js','memof');load('status.js','statf');load('models.js','modf');load('where.js','wheref');load('orre.js','orref')};slow();setInterval(slow,3000);
 }
 let taps=0;$('ball').onclick=()=>{if(++taps<3)return setTimeout(()=>taps=0,900);taps=0;const p=$('stat');
- if(p.classList.toggle('on'))p.textContent='Companion status (tap the ball 3 times to close)\npage: companion-8\n\n'+(STATUS?JSON.stringify(STATUS,null,1):'status.js not written yet')+'\n\ndex: '+(dexLoaded?Object.keys(DEX).length+' species':'not loaded')+'\nmemo: '+data.memo.length+' entries\npieces: '+PIECES};
+ if(p.classList.toggle('on'))p.textContent='Companion status (tap the ball 3 times to close)\npage: companion-9\n\n'+(STATUS?JSON.stringify(STATUS,null,1):'status.js not written yet')+'\n\ndex: '+(dexLoaded?Object.keys(DEX).length+' species':'not loaded')+'\nmemo: '+data.memo.length+' entries\npieces: '+PIECES};
 const pi=new Image();pi.onload=()=>{PIECES=true;$('stage').classList.add('pieces');party()};pi.src='ui/hp2.png';
 let start=0;try{start=+localStorage.getItem('xdpage')||0}catch(e){}show(start);
 }

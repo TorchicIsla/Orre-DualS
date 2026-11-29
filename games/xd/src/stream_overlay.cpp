@@ -97,6 +97,7 @@ void* wazaDataBiosGetPtr(u16 id);
 u32 wazaDataBiosGetName(void* waza);
 void* pokemonSeikakuDataBiosGetPtr(u32 id);
 uint32_t floorGetPlaceName(uint32_t floorID);
+void GSmodelGetPosition(void* model, void* out);
 void PortXD_CompanionModels(const char* dir, const char* want, int quiet, int floor);
 const char* PortXD_CompanionModelsNote(void);
 /* the world map's places (decomp: worldMapData.h): room, name, camera view */
@@ -1143,18 +1144,20 @@ void CompanionLive(int tick) {
     int named = 0;
     for (int i = 0; i < n && i < 64; i++) {
       const CompanionWorldMapData& d = static_cast<const CompanionWorldMapData*>(worldmapXD_data)[i];
-      const std::string name = d.msgID != 0 ? Utf8Of(GSmsgGetGSchar(d.msgID)) : std::string();
+      const u32 placeKey0 = d.floorID != 0 && d.floorID < 0x10000 ? floorGetPlaceName(d.floorID) : 0;
+      const std::string name = placeKey0 != 0 ? Utf8Of(GSmsgGetGSchar(placeKey0)) : std::string();
       named += name.empty() ? 0 : 1;
       char b[160];
       std::snprintf(b, sizeof b, "%s{\"i\":%d,\"floor\":%u,\"flag\":%u,\"sel\":%u,\"cam\":%d", i ? "," : "", i, static_cast<unsigned>(d.floorID),
                     static_cast<unsigned>(d.flag), static_cast<unsigned>(d.selectIndex), static_cast<int>(d.camera));
       t += b;
       t += ",\"name\":" + JsonString(name);
-      const u32 placeKey = d.floorID != 0 && d.floorID < 0x10000 ? floorGetPlaceName(d.floorID) : 0;
-      t += ",\"place\":" + JsonString(placeKey != 0 ? Utf8Of(GSmsgGetGSchar(placeKey)) : std::string());
-      if (worldmap_cameradata != nullptr && d.camera >= 0 && d.camera < cams) {
-        const CompanionWorldMapCamera& c = static_cast<const CompanionWorldMapCamera*>(worldmap_cameradata)[d.camera];
-        std::snprintf(b, sizeof b, ",\"p\":[%.1f,%.1f,%.1f],\"r\":[%.3f,%.3f,%.3f]", c.x, c.y, c.z, c.a, c.b, c.c);
+      t += ",\"place\":" + JsonString(name);
+      /* where the place sits on the map: its icon model's position, as the world map screen itself reads it */
+      if (void* icon = d.model != 0 ? GSresGetResourceAllGroup(d.model) : nullptr) {
+        float v[3] = {0, 0, 0};
+        GSmodelGetPosition(icon, v);
+        std::snprintf(b, sizeof b, ",\"p\":[%.1f,%.1f,%.1f]", v[0], v[1], v[2]);
         t += b;
       }
       t += "}";
@@ -1283,7 +1286,7 @@ void CompanionStatus(int tick, bool dexDone, int nextFace) {
     faces = sSmallHave.size();
   }
   const bool data = pokemon_data != nullptr && pokemon_data_number != nullptr;
-  std::string t = "window.XDStatus&&XDStatus({\"build\":\"companion-8\",\"game_data\":" + std::string(data ? "1" : "0") +
+  std::string t = "window.XDStatus&&XDStatus({\"build\":\"companion-9\",\"game_data\":" + std::string(data ? "1" : "0") +
                   ",\"in_game\":" + (floordata != nullptr && GSfloorGetCurrent() != 0 ? "1" : "0") + ",\"disc_face\":" + JNum(sDiscFaceState) +
                   ",\"faces\":" + JNum(static_cast<int>(faces)) + ",\"next_face\":" + JNum(nextFace) + ",\"rows\":" + JNum(data ? *pokemon_data_number : 0) +
                   ",\"poke_face\":" + (poke_face != nullptr ? "1" : "0") + ",\"pieces\":" + (fs::exists(sFolder / "ui" / "hp2.png", ec) ? "1" : "0") +

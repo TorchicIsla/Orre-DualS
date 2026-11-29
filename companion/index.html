@@ -165,6 +165,54 @@ body{display:grid;place-items:center;font-family:var(--f);color:var(--ink);-webk
 .ar{display:flex;gap:10px;margin-top:16px;overflow-x:auto;scroll-snap-type:x mandatory}
 .ar button{flex:none;scroll-snap-align:start;height:52px;padding:0 20px;border-radius:26px;border:0;background:#111;color:#888;font:800 20px var(--f);box-shadow:inset 0 0 0 3px #444}
 .ar button.v{color:#ddd;box-shadow:inset 0 0 0 3px #777}.ar button.on{background:linear-gradient(180deg,#f0423e,var(--red));color:#fff;box-shadow:inset 0 0 0 3px #111}
+.strip2{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:10px;margin-bottom:16px}
+.mini2{position:relative;height:72px;border:0;border-radius:14px;background:linear-gradient(180deg,#3a3a40,#232327);box-shadow:inset 0 0 0 3px #111;display:flex;align-items:center;gap:8px;padding:0 10px;font:800 17px var(--f);color:#fff;text-align:left;overflow:hidden}
+.mini2.sh{background:linear-gradient(180deg,#6a3ca8,#341a5c)}.mini2.ft{filter:grayscale(1) brightness(.6)}
+.mini2 .fc{position:relative;width:50px;height:50px;border-radius:50%;flex:none;background:#000;overflow:hidden;display:grid;place-items:center;color:#666}
+.mini2 .nm2{flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.mini2 .hp{height:8px;background:#000;margin-top:5px}.mini2 .hp i{display:block;height:100%}
+.mini2.empty2{opacity:.3}
+.tile{position:relative;border:0;text-align:left;color:#fff;border-radius:22px;background:linear-gradient(180deg,#3a3a40,#232327);box-shadow:inset 0 0 0 3px #55555c,0 8px 18px rgba(0,0,0,.5);padding:14px;display:flex;flex-direction:column;gap:12px;overflow:hidden;font-family:var(--f)}
+.tile .art{flex:1;border-radius:14px;background:radial-gradient(circle at 50% 55%,#2c3550,#101420 75%);position:relative;overflow:hidden;box-shadow:inset 0 0 0 3px #111}
+.tile h3{margin:0;font:italic 800 32px/1 var(--f);text-shadow:2px 2px 0 #000;display:flex;align-items:center;gap:12px}
+.tile h3 i{width:12px;height:30px;border-radius:4px;background:var(--red);flex:none}
+.tile p{margin:0;font:700 18px var(--f);color:#a9a9b2}
+.tile .badge{position:absolute;right:12px;top:12px;padding:4px 12px;border-radius:14px;background:#000c;font:800 20px var(--n);color:#ffd84a;box-shadow:inset 0 0 0 2px #ffd84a66}
+.mosaic{position:absolute;inset:14px;display:grid;grid-template-columns:repeat(6,1fr);gap:6px;align-content:center}
+.mosaic span{position:relative;aspect-ratio:1;border-radius:50%;background:#000;overflow:hidden;box-shadow:inset 0 0 0 2px var(--red)}
+.mosaic span img{position:absolute;inset:0;width:100%;height:100%;object-fit:contain}
+.mosaic span.s{box-shadow:inset 0 0 0 2px #333}
+.hg{position:absolute;inset:14px;display:grid;gap:10px;align-content:center}
+.hg>div{display:grid;grid-template-columns:44px minmax(0,1fr);gap:10px;align-items:center;font:800 19px var(--f)}
+.hg .f{position:relative;width:44px;height:44px;border-radius:50%;background:radial-gradient(circle at 50% 40%,#5a3a8a,#1a0a33 75%);box-shadow:inset 0 0 0 3px #b47aff;overflow:hidden}
+.hg .f img{position:absolute;inset:0;width:100%;height:100%;object-fit:contain}
+.g5{display:flex;gap:4px;height:18px;margin-top:4px}.g5 i{flex:1;background:#3a2545;border:3px solid #000}.g5 i.on{background:linear-gradient(#ff9cff 0 16%,#ce10ff 16% 72%,#9400bd 72%)}
+.here2{width:100%;height:290px;margin-bottom:18px;padding:20px 24px;background:linear-gradient(135deg,#5a1014,#2a0a0c 55%,#232327);box-shadow:inset 0 0 0 3px var(--red),0 8px 18px rgba(0,0,0,.5);display:block}
+.hrow{display:flex;align-items:center;gap:22px}
+.pin3{width:84px;height:84px;border-radius:50% 50% 50% 0;rotate:-45deg;background:linear-gradient(135deg,#ff6a5a,#b0101a);box-shadow:0 0 26px rgba(255,80,60,.8);flex:none;margin-left:8px}
+.yah{font:800 22px var(--f);color:#ff8a7a;letter-spacing:1px}.pl{font:italic 800 56px/1.05 var(--f);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.sub{font:700 22px var(--f);color:#c9b0b0}
+.go{flex:none;height:64px;padding:0 26px;border-radius:32px;background:linear-gradient(180deg,#f0423e,var(--red));display:grid;place-items:center;font:800 26px var(--f);box-shadow:inset 0 0 0 3px #111}
+.hstats{display:grid;grid-template-columns:1.5fr 1fr;gap:16px;margin-top:22px}
+.hs{border-radius:14px;background:#000a;box-shadow:inset 0 0 0 2px #555;padding:12px 16px;font:700 20px var(--f);color:#ccc;display:flex;align-items:center;gap:12px;min-height:72px}
+.hs b{font:800 34px var(--n);color:#fff}
+.faces3{display:flex;gap:8px;margin-left:auto}.f3{position:relative;width:44px;height:44px;border-radius:50%;overflow:hidden;background:#000;box-shadow:inset 0 0 0 3px #333}
+.f3 img{position:absolute;inset:0;width:100%;height:100%;object-fit:contain}.f3.sn{box-shadow:inset 0 0 0 3px #b47aff}.f3.unk img{filter:brightness(0)}
+.row3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:18px;height:360px}
+.tipbar{margin-top:16px;height:60px;border-radius:16px;background:#050506;box-shadow:inset 0 0 0 3px #6a6a70;display:flex;align-items:center;gap:16px;padding:0 20px;font:600 22px var(--f)}
+.tipbar b{padding:4px 12px;border-radius:8px;background:var(--red);font:800 18px var(--f)}
+.orre2{position:absolute;inset:0}
+.orre2 .dot{position:absolute;width:14px;height:14px;margin:-7px 0 0 -7px;border-radius:50%;background:#fff;box-shadow:0 0 0 3px #111}
+.orre2 .dot.v{background:#ffd84a}.orre2 .dot.on{background:#ff4b3a;box-shadow:0 0 0 3px #111,0 0 16px #ff4b3a}
+.orre2 .lbl{position:absolute;transform:translate(-50%,10px);font:700 14px var(--f);color:#ddd;white-space:nowrap;text-shadow:1px 1px 0 #000}
+.orre2 .ptr{position:absolute;width:0;height:0;margin-left:-12px;border:12px solid transparent;border-top:20px solid #ff4b3a;filter:drop-shadow(0 0 6px #ff4b3a);animation:bob 1.2s ease-in-out infinite}
+@keyframes bob{0%,100%{transform:translateY(-40px)}50%{transform:translateY(-30px)}}
+@media(prefers-reduced-motion:reduce){.orre2 .ptr{animation:none;transform:translateY(-36px)}}
+.pur{display:grid;gap:14px}
+.pcard{display:grid;grid-template-columns:110px minmax(0,1fr) 220px;gap:20px;align-items:center;border-radius:18px;background:linear-gradient(180deg,#3a2450,#1e1230);box-shadow:inset 0 0 0 3px #b47aff55;padding:14px 20px;font:800 30px var(--f)}
+.pcard .f{position:relative;width:100px;height:100px;border-radius:50%;background:#000;box-shadow:inset 0 0 0 3px #b47aff;overflow:hidden;display:grid;place-items:center;color:#888}
+.pcard .f img{position:absolute;inset:0;width:100%;height:100%;object-fit:contain}
+.pcard .g5{height:30px}.pcard small{display:block;font:600 20px var(--f);color:#c9b0e0;margin-top:6px}
+.pcard .pst{font:800 24px var(--f);text-align:right;color:#c9a6ff}.pcard .pst.ready{color:#5dff8a}
 button:focus-visible{outline:4px solid #ffd84a;outline-offset:2px}
 </style>
 </head>
@@ -175,13 +223,15 @@ button:focus-visible{outline:4px solid #ffd84a;outline-offset:2px}
   <div class="title tx" id="title">PARTY</div>
   <button class="lr" id="pl" aria-label="Previous page">L</button>
   <div class="pages" role="tablist">
-   <button class="pg" role="tab" data-p="0" aria-label="Party">1</button>
-   <button class="pg" role="tab" data-p="1" aria-label="Map">2</button>
-   <button class="pg" role="tab" data-p="2" aria-label="Tips">3</button>
-   <button class="pg" role="tab" data-p="3" aria-label="Strategy Memo">4</button>
+   <button class="pg" role="tab" data-p="0" aria-label="Home">⌂</button>
+   <button class="pg" role="tab" data-p="1" aria-label="Party">1</button>
+   <button class="pg" role="tab" data-p="2" aria-label="Map">2</button>
+   <button class="pg" role="tab" data-p="3" aria-label="Purification">3</button>
+   <button class="pg" role="tab" data-p="4" aria-label="Strategy Memo">4</button>
   </div>
   <button class="lr" id="pr" aria-label="Next page">R</button>
  </div>
+ <section class="panel" id="ph"></section>
  <section class="panel" id="p0"></section>
  <section class="panel" id="p1"></section>
  <section class="panel" id="p2"></section>
@@ -231,7 +281,7 @@ function party(){
  $('p0').querySelector('.memo').style.height='360px';$('p0').querySelector('.memo').style.marginTop='22px';
 }
 /* ---- Map: the room you are in (where.js), Shadow Pokemon of that place from the Pokedex data ---- */
-let PLACE='',viewPlace=null,VISITED=[];
+let PLACE='',viewPlace=null,VISITED=[],mapAll=false;
 try{VISITED=JSON.parse(localStorage.getItem('xdvisited')||'[]')}catch(e){}
 const norm=t=>String(t||'').trim().toLowerCase();
 function places(){const out=[];if(DEX)for(const k in DEX)for(const w of DEX[k].ws){if(w[1]&&!out.some(x=>norm(x)===norm(w[1])))out.push(w[1])}
@@ -239,6 +289,9 @@ function places(){const out=[];if(DEX)for(const k in DEX)for(const w of DEX[k].w
 function shadowsAt(place){const out=[];if(!DEX)return out;for(const k in DEX){const d=DEX[k];for(const w of d.ws){if(norm(w[1])!==norm(place))continue;
  const id=+k,s=CAUGHT.has(id)?'snag':SEEN.has(id)?'seen':'no';out.push({id,who:w[0],lv:w[2],s,name:s==='no'?'?????':d.name})}}return out}
 function map(){
+ if(mapAll){$('p1').innerHTML=`<div class="here"><div class="pin2"></div><div><h2 class="tx">ORRE</h2><p class="tx">Every place · red: you are here · yellow: visited</p></div><button class="livechip off" id="golive">MY AREA</button></div>
+  <div class="frame" style="height:780px;position:relative"><div class="orre2">${orreDots(true)||'<span style="position:absolute;inset:0;display:grid;place-items:center;color:#888;font:700 26px var(--f)">Waiting for the game\u2019s map data…</span>'}</div></div>
+  <div class="tx" style="font:600 16px var(--f);color:#5fe3ff;margin-top:6px">Place positions are rough for now (from the map's camera views). The game's own map picture comes next.</div>`;return}
  const place=viewPlace||PLACE||(data.area||'');
  if(!place&&!DEX){$('p1').innerHTML=`<div class="memo" style="height:300px"><div class="tab tx">MAP</div><div class="box tx" style="font:600 28px/1.5 var(--f)">Waiting for the game's data…</div></div>`;return}
  const sh=DEX?shadowsAt(place):data.shadows.map(x=>({id:0,who:'',lv:0,s:x[1]==='snag'?'snag':x[1]==='seen'?'seen':'no',name:x[0]}));
@@ -248,10 +301,48 @@ function map(){
  <div class="tx" style="font:800 22px var(--f);margin-bottom:16px">SHADOWS ${sn}/${sh.length} SNAGGED<div class="pb"><i style="width:${sh.length?sn/sh.length*100:0}%;background:linear-gradient(#c48cff,#7a2cd6)"></i></div></div>
  <div class="two" style="height:600px"><div class="memo list"><div class="tab tx">SHADOW POKéMON HERE</div><div class="box">${sh.length?sh.map(x=>`<div class="sp tx" ${x.id?`data-n="${x.id}"`:''}><span class="sf ${x.s==='no'?'unk':''}">${x.id?`<img src="faces/${x.id}_small.png" alt="" onerror="this.remove()">`:'?'}</span><div>${esc(x.name)}<small>${esc(x.who)}${x.lv?` · Lv ${x.lv}`:''}</small></div><span class="mk ${x.s==='snag'?'sn':x.s==='seen'?'sn2':'no'}" style="margin-left:auto">${x.s==='snag'?'SNAGGED':x.s==='seen'?'SEEN':'NOT MET'}</span></div>`).join(''):'<div class="tx" style="font:600 26px/1.5 var(--f);color:#888">No Shadow Pokémon here.</div>'}</div></div>
  <div class="memo list"><div class="tab tx">ITEMS HERE</div><div class="box tx" style="font:600 26px/1.5 var(--f);color:#888">Item spots for each area come in a later build.</div></div></div>
- <div class="ar">${places().map(a=>`<button data-place="${esc(a)}" class="${norm(a)===norm(place)?'on':VISITED.some(v=>norm(v)===norm(a))?'v':''}">${esc(a.toUpperCase())}</button>`).join('')}</div>`;
+ <div class="ar"><button data-all="1">ALL PLACES</button>${places().map(a=>`<button data-place="${esc(a)}" class="${norm(a)===norm(place)?'on':VISITED.some(v=>norm(v)===norm(a))?'v':''}">${esc(a.toUpperCase())}</button>`).join('')}</div>`;
 }
-$('p1').onclick=e=>{const b=e.target.closest('[data-place]');if(b){viewPlace=norm(b.dataset.place)===norm(PLACE)?null:b.dataset.place;map();return}
- if(e.target.closest('#golive')){viewPlace=null;map();return}const r=e.target.closest('[data-n]');if(r&&findEntry(+r.dataset.n)){entry(+r.dataset.n)}};
+$('p1').onclick=e=>{if(e.target.closest('[data-all]')){mapAll=true;map();return}const b=e.target.closest('[data-place]');if(b){viewPlace=norm(b.dataset.place)===norm(PLACE)?null:b.dataset.place;map();return}
+ if(e.target.closest('#golive')){viewPlace=null;mapAll=false;map();return}const r=e.target.closest('[data-n]');if(r&&findEntry(+r.dataset.n)){entry(+r.dataset.n)}};
+$('p1').addEventListener('dblclick',()=>{});
+const TIPS=['Walk with Shadow Pokémon in your party: every step opens their hearts a little.','Call to a Shadow Pokémon in battle when it slips into Hyper Mode to bring it back.','Shadow Pokémon gain experience while their hearts are closed, and get it all at once when purified.','Snag a Shadow Pokémon before its trainer\u2019s other Pokémon if your Poké Balls are running low.','The Strategy Memo fills in as you meet Pokémon: check the National view for the gaps.'];
+let tipN=0;function purify(){
+ const sh=data.party.filter(m=>m.shadow);
+ $('p2').innerHTML=sh.length?`<div class="pur">${sh.map(m=>{const ready=m.heart<=0;return `<div class="pcard tx"><span class="f">${pic(m)}</span><div>${esc(m.name)}<div class="g5">${[0,1,2,3,4].map(k=>`<i class="${k<m.heart?'on':''}"></i>`).join('')}</div><small>Lv${m.level} · heart ${ready?'open':m.heart+' of 5 bars closed'}</small></div><span class="pst ${ready?'ready':''}">${ready?'READY TO PURIFY':'NOT YET'}</span></div>`}).join('')}</div>
+ <div class="memo" style="margin-top:18px;height:220px"><div class="tab tx">PURIFY CHAMBER</div><div class="box tx" style="font:600 26px/1.5 var(--f);color:#888">The Purify Chamber's contents come in a later build. Shadow Pokémon in your PC boxes too.</div></div>`
+ :memo('PURIFICATION','<div class="tx" style="font:600 28px/1.5 var(--f);color:#888">No Shadow Pokémon in your party.</div>');
+}
+let ORRE=null;
+window.XDOrre=o=>{if(!o||!o.places||!o.places.length)return;ORRE=o.places;if(PAGES[cur]==='ph')home();if(PAGES[cur]==='p1')map()};
+function orreDots(withLabels){
+ const P=(ORRE||[]).filter(x=>x.p&&x.name);if(!P.length)return '';
+ let x0=1e9,x1=-1e9,z0=1e9,z1=-1e9;for(const q of P){x0=Math.min(x0,q.p[0]);x1=Math.max(x1,q.p[0]);z0=Math.min(z0,q.p[2]);z1=Math.max(z1,q.p[2])}
+ const W=(x1-x0)||1,H=(z1-z0)||1;
+ return P.map(q=>{const L=8+84*(q.p[0]-x0)/W,T=10+78*(q.p[2]-z0)/H,on=norm(q.name)===norm(PLACE),v=VISITED.some(x=>norm(x)===norm(q.name));
+  return `<span class="dot ${on?'on':v?'v':''}" style="left:${L}%;top:${T}%"></span>${on?`<span class="ptr" style="left:${L}%;top:${T}%"></span>`:''}${withLabels?`<span class="lbl" style="left:${L}%;top:${T}%">${esc(q.name)}</span>`:''}`}).join('');
+}
+function home(){
+ const P=data.party,sl=Array.from({length:6},(_,i)=>{const m=P[i];if(!m)return '<div class="mini2 empty2"></div>';const p=pct(m.hp,m.max_hp);
+  return `<button class="mini2 ${m.shadow?'sh':''} ${m.hp<=0?'ft':''}" data-slot="${i}"><span class="fc">${pic(m)}</span><div class="nm2 tx">${esc(m.name)}<div class="hp"><i class="fill ${hc(p)}" style="width:${p}%"></i></div></div></button>`}).join('');
+ const place=PLACE||data.area||'';const sh=place?shadowsAt(place):[];const sn=sh.filter(x=>x.s==='snag').length;
+ const caught=[...CAUGHT],seenN=SEEN.size||data.memo.length;
+ const mos=Array.from({length:18},(_,k)=>{const id=caught[k];return id?`<span><img src="faces/${id}_small.png" alt="" onerror="this.remove()"></span>`:'<span class="s"></span>'}).join('');
+ const shp=P.filter(m=>m.shadow).slice(0,3);
+ $('ph').innerHTML=`<div class="strip2">${sl}</div>
+ <button class="tile here2" id="yah"><div class="hrow"><div class="pin3"></div><div style="flex:1;min-width:0"><div class="yah">YOU ARE HERE</div><div class="pl tx">${esc((place||'—').toUpperCase())}</div><div class="sub">${place?'Tap to open this area':'Waiting for the game…'}</div></div><span class="go tx">AREA ▶</span></div>
+  <div class="hstats"><div class="hs tx"><b>${sn}/${sh.length}</b>Shadows snagged here<span class="faces3">${sh.slice(0,4).map(x=>`<span class="f3 ${x.s==='snag'?'sn':x.s==='no'?'unk':''}"><img src="faces/${x.id}_small.png" alt="" onerror="this.remove()"></span>`).join('')}</span></div><div class="hs tx"><b>${VISITED.length}</b>Places visited</div></div></button>
+ <div class="row3">
+  <button class="tile" data-go="4"><div class="art"><div class="mosaic">${mos}</div><span class="badge">${CAUGHT.size} / 386</span></div><div><h3 class="tx"><i></i>Pokédex</h3><p>${seenN} seen · caught, where</p></div></button>
+  <button class="tile" data-go="3"><div class="art"><div class="hg tx">${shp.length?shp.map(m=>`<div><span class="f">${pic(m)}</span><span>${esc(m.name)}<span class="g5">${[0,1,2,3,4].map(k=>`<i class="${k<m.heart?'on':''}"></i>`).join('')}</span></span></div>`).join(''):'<div style="display:block;color:#888;font:700 20px var(--f);text-align:center">No Shadow Pokémon in your party</div>'}</div></div><div><h3 class="tx"><i></i>Purification</h3><p>Heart gauges</p></div></button>
+  <button class="tile" data-go="2" data-all="1"><div class="art"><div class="orre2">${orreDots(false)||'<span style="position:absolute;inset:0;display:grid;place-items:center;color:#888;font:700 20px var(--f)">Orre map</span>'}</div></div><div><h3 class="tx"><i></i>Orre map</h3><p>Every place, at a glance</p></div></button>
+ </div>
+ <div class="tipbar tx"><b>TIP</b>${esc(TIPS[tipN%TIPS.length])}</div>`;
+}
+$('ph').onclick=e=>{const s=e.target.closest('[data-slot]');if(s){sel=+s.dataset.slot;show(1);return}
+ if(e.target.closest('#yah')){viewPlace=null;mapAll=false;show(2);return}
+ const g=e.target.closest('[data-go]');if(g){if(g.dataset.all)mapAll=true;show(+g.dataset.go)}};
+setInterval(()=>{tipN++;if(PAGES[cur]==='ph'){const t=document.querySelector('#ph .tipbar');if(t)t.innerHTML='<b>TIP</b>'+esc(TIPS[tipN%TIPS.length])}},12000);
 function tips(){$('p2').innerHTML=data.tips.length?data.tips.map(t=>memo(esc(t[0]),`<span class="tx">${esc(t[1])}</span>`,'tip')).join(''):memo('TIPS','<div class="tx" style="font:600 28px/1.5 var(--f);color:#888">Tips for each area come in a later build.</div>','tip')}
 /* ---- Strategy Memo: met order, or National 1-386 with silhouettes ---- */
 let DEX=null,memoFilter='all',memoMode='met',SEEN=new Set(),CAUGHT=new Set();
@@ -308,7 +399,7 @@ function modelBox(row,m){
  return pic(m)+(row&&location.protocol!=='https:'?'<div class="mv3" style="pointer-events:none"><div class="wait">3D model on its way…</div></div>':'');
 }
 window.XDModels=m=>{const before=JSON.stringify(MODELS);MODELS=m||{};if(JSON.stringify(MODELS)===before)return;for(const k in IMGS)delete IMGS[k];
- if($('dexs').classList.contains('on'))entry(entryId);else if(cur===0)party()};
+ if($('dexs').classList.contains('on'))entry(entryId);else if(PAGES[cur]==='p0')party();else if(PAGES[cur]==='ph')home()};
 function frameDraw(t){
  for(const box of document.querySelectorAll('.mv3[data-row]')){
   let st=MV.get(box);const row=+box.dataset.row;if(!st){st={mode:'idle',paused:false,spin:0,t0:t,pt:0};MV.set(box,st)}
@@ -331,10 +422,10 @@ $('stage').addEventListener('pointermove',e=>{if(!drag)return;const s=parseFloat
 addEventListener('pointerup',()=>{drag=null});
 function closeDex(){$('dexs').classList.remove('on');$('title').textContent=TITLES[cur]}
 $('p3').onclick=e=>{const f=e.target.closest('.chip2');if(f){if(f.dataset.m)memoMode=f.dataset.m;else memoFilter=f.dataset.f;dex();return}const t=e.target.closest('.ent');if(t)entry(+t.dataset.n)};
-const TITLES=['PARTY','MAP','TIPS','STRATEGY MEMO'];let cur=0;
-function show(i){closeDex();cur=(i+4)%4;$('title').textContent=TITLES[cur];
+const PAGES=['ph','p0','p1','p2','p3'],TITLES=['POKéMON XD','PARTY','MAP','PURIFICATION','STRATEGY MEMO'];let cur=0;
+function show(i){closeDex();cur=(i+5)%5;$('title').textContent=TITLES[cur];if(PAGES[cur]==='ph')home();
  document.querySelectorAll('.pg').forEach(b=>b.setAttribute('aria-selected',+b.dataset.p===cur));
- document.querySelectorAll('.panel').forEach((p,k)=>p.classList.toggle('on',k===cur));
+ document.querySelectorAll('.panel').forEach(p=>p.classList.toggle('on',p.id===PAGES[cur]));
  try{localStorage.setItem('xdpage',cur)}catch(e){}}
 document.querySelectorAll('.pg').forEach(b=>b.onclick=()=>show(+b.dataset.p));
 $('pl').onclick=()=>show(cur-1);$('pr').onclick=()=>show(cur+1);
@@ -342,28 +433,28 @@ $('p0').onclick=e=>{const s=e.target.closest('.slot');if(s){sel=+s.dataset.i;par
 addEventListener('keydown',e=>{if(e.key==='Escape'||e.key==='b')closeDex();if(e.key==='Enter'&&e.target.dataset&&e.target.dataset.n)entry(+e.target.dataset.n);if(e.key==='q')show(cur-1);if(e.key==='e')show(cur+1);if(cur===0&&(e.key==='ArrowLeft'||e.key==='ArrowRight')){sel=(sel+(e.key==='ArrowRight'?1:-1)+data.party.length)%data.party.length;party()}});
 const fit=()=>{const s=Math.min(innerWidth/1240,innerHeight/1080);$('stage').style.transform=`scale(${s})`;$('stage').style.margin=`${(1080*s-1080)/2}px ${(1240*s-1240)/2}px`};
 addEventListener('resize',fit);fit();
-party();map();tips();dex();
+party();map();purify();dex();home();
 /* live: party.js from the game, window.XDParty({...}), the same feed the stream overlay pages read */
 window.XDParty=d=>{if(!d||!d.party)return;$('stage').classList.add('live');data.in_battle=!!d.in_battle;
  data.party=d.party.map(m=>{const ex=(typeof m.exp==='number'&&m.exp_next>m.exp_level_start)?Math.max(0,Math.min(1,(m.exp-m.exp_level_start)/(m.exp_next-m.exp_level_start))):-1;
   return {name:m.egg?'EGG':(m.nickname||m.name||'?'),g:m.gender==='male'?'m':m.gender==='female'?'f':'',level:m.level,hp:m.hp,max_hp:m.max_hp,
    status:m.hp<=0&&!m.egg?'fnt':(LONG[m.status]||''),shadow:!!m.shadow,heart:m.heart_max>0?Math.round(m.heart/m.heart_max*5):0,exp:ex,item:m.item||'',
    row:m.species_id||0,on_field:!!m.on_field,pic:m.still||m.small||m.face||(m.species_id?`faces/${m.species_id}_small.png`:''),types:m.types||null,moves:m.moves||null,nature:m.nature||'',met:m.met||''}});
- party()};
+ party();if(PAGES[cur]==='ph')home();if(PAGES[cur]==='p2')purify()};
 /* dex.js (every species, once), memo.js (your Strategy Memo), status.js: written by the game for the companion */
 window.XDDex=d=>{if(!d||!d.species||d.species.length<50)return;DEX={};for(const sp of d.species)DEX[sp.i]=sp;dexLoaded=true;for(const e of data.memo)if(DEX[e.id])e.name=DEX[e.id].name;dex();map();if($('dexs').classList.contains('on'))closeDex()};
 window.XDMemo=m=>{if(!m||!m.order)return;const caught=new Set(m.caught||[]);SEEN=new Set(m.seen||m.order);CAUGHT=caught;
- data.memo=m.order.map((id,k)=>({n:k+1,id,name:nameOf(id)||('No.'+id),s:caught.has(id)?(DEX&&DEX[id]&&DEX[id].sh?'snag':'caught'):'seen',pic:`faces/${id}_small.png`}));dex();if(cur===1)map()};
-window.XDWhere=w=>{if(!w||!w.place||w.place===PLACE)return;PLACE=w.place;if(!VISITED.some(v=>norm(v)===norm(PLACE))){VISITED.push(PLACE);try{localStorage.setItem('xdvisited',JSON.stringify(VISITED))}catch(e){}}map()};
+ data.memo=m.order.map((id,k)=>({n:k+1,id,name:nameOf(id)||('No.'+id),s:caught.has(id)?(DEX&&DEX[id]&&DEX[id].sh?'snag':'caught'):'seen',pic:`faces/${id}_small.png`}));dex();if(PAGES[cur]==='p1')map();if(PAGES[cur]==='ph')home()};
+window.XDWhere=w=>{if(!w||!w.place||w.place===PLACE)return;PLACE=w.place;if(!VISITED.some(v=>norm(v)===norm(PLACE))){VISITED.push(PLACE);try{localStorage.setItem('xdvisited',JSON.stringify(VISITED))}catch(e){}}map();if(PAGES[cur]==='ph')home()};
 let STATUS=null;window.XDStatus=x=>{STATUS=x};
 let dexLoaded=false;
 const load=(f,id)=>{const o=$(id);if(o)o.remove();const sc=document.createElement('script');sc.id=id;sc.src=f+'?t='+Date.now();document.head.append(sc)};
 if(location.protocol!=='https:'){
  load('party.js','feed');setInterval(()=>load('party.js','feed'),1000);
- const slow=()=>{if(!dexLoaded)load('dex.js','dexf');load('memo.js','memof');load('status.js','statf');load('models.js','modf');load('where.js','wheref')};slow();setInterval(slow,3000);
+ const slow=()=>{if(!dexLoaded)load('dex.js','dexf');load('memo.js','memof');load('status.js','statf');load('models.js','modf');load('where.js','wheref');if(!ORRE)load('orre.js','orref')};slow();setInterval(slow,3000);
 }
 let taps=0;$('ball').onclick=()=>{if(++taps<3)return setTimeout(()=>taps=0,900);taps=0;const p=$('stat');
- if(p.classList.toggle('on'))p.textContent='Companion status (tap the ball 3 times to close)\npage: companion-5\n\n'+(STATUS?JSON.stringify(STATUS,null,1):'status.js not written yet')+'\n\ndex: '+(dexLoaded?Object.keys(DEX).length+' species':'not loaded')+'\nmemo: '+data.memo.length+' entries\npieces: '+PIECES};
+ if(p.classList.toggle('on'))p.textContent='Companion status (tap the ball 3 times to close)\npage: companion-6\n\n'+(STATUS?JSON.stringify(STATUS,null,1):'status.js not written yet')+'\n\ndex: '+(dexLoaded?Object.keys(DEX).length+' species':'not loaded')+'\nmemo: '+data.memo.length+' entries\npieces: '+PIECES};
 const pi=new Image();pi.onload=()=>{PIECES=true;$('stage').classList.add('pieces');party()};pi.src='ui/hp2.png';
 let start=0;try{start=+localStorage.getItem('xdpage')||0}catch(e){}show(start);
 }

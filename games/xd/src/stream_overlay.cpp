@@ -99,6 +99,19 @@ void* pokemonSeikakuDataBiosGetPtr(u32 id);
 uint32_t floorGetPlaceName(uint32_t floorID);
 void PortXD_CompanionModels(const char* dir, const char* want, int quiet, int floor);
 const char* PortXD_CompanionModelsNote(void);
+/* the world map's places (decomp: worldMapData.h): room, name, camera view */
+struct CompanionWorldMapData {
+  s16 camera;
+  u16 npc;
+  u32 flag, selectIndex, model, snap, motion, pad18, floorID, msgID;
+};
+struct CompanionWorldMapCamera {
+  f32 x, y, z, a, b, c, fov;
+};
+extern CompanionWorldMapData* worldmapXD_data;
+extern s32* worldmapXD_data_number;
+extern CompanionWorldMapCamera* worldmap_cameradata;
+extern u32* worldmap_cameradata_number;
 }
 
 namespace xd::stream {
@@ -1110,6 +1123,31 @@ void CompanionLive(int tick) {
     static std::string last;
     if (t != last && WriteWhole(sFolder / "models.js", t)) last = t;
   }
+  static bool mapDone = false;
+  if (!mapDone && tick % 60 == 45 && worldmapXD_data != nullptr && worldmapXD_data_number != nullptr && *worldmapXD_data_number > 0) {
+    std::string t = "window.XDOrre&&XDOrre({\"places\":[";
+    const int n = *worldmapXD_data_number;
+    const int cams = worldmap_cameradata_number != nullptr ? static_cast<int>(*worldmap_cameradata_number) : 0;
+    int named = 0;
+    for (int i = 0; i < n && i < 64; i++) {
+      const CompanionWorldMapData& d = worldmapXD_data[i];
+      const std::string name = d.msgID != 0 ? Utf8Of(GSmsgGetGSchar(d.msgID)) : std::string();
+      named += name.empty() ? 0 : 1;
+      char b[160];
+      std::snprintf(b, sizeof b, "%s{\"i\":%d,\"floor\":%u,\"flag\":%u,\"sel\":%u,\"cam\":%d", i ? "," : "", i, static_cast<unsigned>(d.floorID),
+                    static_cast<unsigned>(d.flag), static_cast<unsigned>(d.selectIndex), static_cast<int>(d.camera));
+      t += b;
+      t += ",\"name\":" + JsonString(name);
+      if (worldmap_cameradata != nullptr && d.camera >= 0 && d.camera < cams) {
+        const CompanionWorldMapCamera& c = worldmap_cameradata[d.camera];
+        std::snprintf(b, sizeof b, ",\"p\":[%.1f,%.1f,%.1f],\"r\":[%.3f,%.3f,%.3f]", c.x, c.y, c.z, c.a, c.b, c.c);
+        t += b;
+      }
+      t += "}";
+    }
+    t += "]});\n";
+    if (named > 0 && WriteWhole(sFolder / "orre.js", t)) mapDone = true;
+  }
   if (tick % 30 == 15 && floor != 0 && !battle) {
     const u32 key = floorGetPlaceName(static_cast<uint32_t>(floor));
     const std::string place = key != 0 ? Utf8Of(GSmsgGetGSchar(key)) : std::string();
@@ -1216,7 +1254,7 @@ void CompanionStatus(int tick, bool dexDone, int nextFace) {
     faces = sSmallHave.size();
   }
   const bool data = pokemon_data != nullptr && pokemon_data_number != nullptr;
-  std::string t = "window.XDStatus&&XDStatus({\"build\":\"companion-5\",\"game_data\":" + std::string(data ? "1" : "0") +
+  std::string t = "window.XDStatus&&XDStatus({\"build\":\"companion-6\",\"game_data\":" + std::string(data ? "1" : "0") +
                   ",\"in_game\":" + (floordata != nullptr && GSfloorGetCurrent() != 0 ? "1" : "0") + ",\"disc_face\":" + JNum(sDiscFaceState) +
                   ",\"faces\":" + JNum(static_cast<int>(faces)) + ",\"next_face\":" + JNum(nextFace) + ",\"rows\":" + JNum(data ? *pokemon_data_number : 0) +
                   ",\"poke_face\":" + (poke_face != nullptr ? "1" : "0") + ",\"pieces\":" + (fs::exists(sFolder / "ui" / "hp2.png", ec) ? "1" : "0") +

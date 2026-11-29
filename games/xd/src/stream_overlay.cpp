@@ -1159,8 +1159,22 @@ void CompanionLive(int tick) {
       }
       t += "}";
     }
-    t += "]});\n";
-    if (named > 0 && WriteWhole(sFolder / "orre.js", t)) mapDone = true;
+    t += "],\"raw\":\"";
+    { // the first two entries as bytes, and the camera table's first one: to check the layout against the decomp
+      const auto* b = static_cast<const uint8_t*>(worldmapXD_data);
+      char h[4];
+      for (int k = 0; k < 0x48; k++) { std::snprintf(h, sizeof h, "%02x", b[k]); t += h; if (k % 4 == 3) t += ' '; }
+      t += "|";
+      if (worldmap_cameradata != nullptr) {
+        const auto* c = static_cast<const uint8_t*>(worldmap_cameradata);
+        for (int k = 0; k < 0x1C; k++) { std::snprintf(h, sizeof h, "%02x", c[k]); t += h; if (k % 4 == 3) t += ' '; }
+      }
+      char m[64];
+      std::snprintf(m, sizeof m, "|n=%d cams=%d", n, cams);
+      t += m;
+    }
+    t += "\"});\n";
+    if (WriteWhole(sFolder / "orre.js", t)) mapDone = true;
     sOrreWrites += mapDone ? 1 : 0;
   }
   if (tick % 30 == 15 && floor != 0 && !battle) {
@@ -1269,7 +1283,7 @@ void CompanionStatus(int tick, bool dexDone, int nextFace) {
     faces = sSmallHave.size();
   }
   const bool data = pokemon_data != nullptr && pokemon_data_number != nullptr;
-  std::string t = "window.XDStatus&&XDStatus({\"build\":\"companion-7\",\"game_data\":" + std::string(data ? "1" : "0") +
+  std::string t = "window.XDStatus&&XDStatus({\"build\":\"companion-8\",\"game_data\":" + std::string(data ? "1" : "0") +
                   ",\"in_game\":" + (floordata != nullptr && GSfloorGetCurrent() != 0 ? "1" : "0") + ",\"disc_face\":" + JNum(sDiscFaceState) +
                   ",\"faces\":" + JNum(static_cast<int>(faces)) + ",\"next_face\":" + JNum(nextFace) + ",\"rows\":" + JNum(data ? *pokemon_data_number : 0) +
                   ",\"poke_face\":" + (poke_face != nullptr ? "1" : "0") + ",\"pieces\":" + (fs::exists(sFolder / "ui" / "hp2.png", ec) ? "1" : "0") +

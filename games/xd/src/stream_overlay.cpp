@@ -1062,6 +1062,7 @@ void CompanionStatus(int tick, bool dexDone, int nextFace);
 
 /* 3D models (render_icon.cpp, live mode), the room you are in, and which models are ready */
 std::set<int> sModelRows;
+int sOrreWrites = 0;
 void CompanionLive(int tick) {
   const int floor = floordata != nullptr ? static_cast<int>(GSfloorGetCurrent()) : 0;
   static int lastFloor = -1, sameSince = 0;
@@ -1122,7 +1123,14 @@ void CompanionLive(int tick) {
     if (t != last && WriteWhole(sFolder / "models.js", t)) last = t;
   }
   static bool mapDone = false;
-  if (!mapDone && tick % 60 == 45 && worldmapXD_data != nullptr && worldmapXD_data_number != nullptr && *worldmapXD_data_number > 0) {
+  /* The world map's tables only hold real data while the world map screen is loaded (its pointer model is a sign of
+     that); otherwise they read as garbage. Write orre.js while it is open, again whenever it opens. */
+  static bool mapWasOpen = false;
+  static bool mapOpen = false;
+  if (tick % 30 == 5) mapOpen = GSresGetResourceAllGroup(0x18531000) != nullptr;
+  if (mapOpen && !mapWasOpen) mapDone = false;
+  mapWasOpen = mapOpen;
+  if (mapOpen && !mapDone && tick % 30 == 10 && worldmapXD_data != nullptr && worldmapXD_data_number != nullptr && *worldmapXD_data_number > 0) {
     std::string t = "window.XDOrre&&XDOrre({\"places\":[";
     const int n = *worldmapXD_data_number;
     const int cams = worldmap_cameradata_number != nullptr ? static_cast<int>(*worldmap_cameradata_number) : 0;
@@ -1136,6 +1144,8 @@ void CompanionLive(int tick) {
                     static_cast<unsigned>(d.flag), static_cast<unsigned>(d.selectIndex), static_cast<int>(d.camera));
       t += b;
       t += ",\"name\":" + JsonString(name);
+      const u32 placeKey = d.floorID != 0 && d.floorID < 0x10000 ? floorGetPlaceName(d.floorID) : 0;
+      t += ",\"place\":" + JsonString(placeKey != 0 ? Utf8Of(GSmsgGetGSchar(placeKey)) : std::string());
       if (worldmap_cameradata != nullptr && d.camera >= 0 && d.camera < cams) {
         const CompanionWorldMapCamera& c = static_cast<const CompanionWorldMapCamera*>(worldmap_cameradata)[d.camera];
         std::snprintf(b, sizeof b, ",\"p\":[%.1f,%.1f,%.1f],\"r\":[%.3f,%.3f,%.3f]", c.x, c.y, c.z, c.a, c.b, c.c);
@@ -1145,6 +1155,7 @@ void CompanionLive(int tick) {
     }
     t += "]});\n";
     if (named > 0 && WriteWhole(sFolder / "orre.js", t)) mapDone = true;
+    sOrreWrites += mapDone ? 1 : 0;
   }
   if (tick % 30 == 15 && floor != 0 && !battle) {
     const u32 key = floorGetPlaceName(static_cast<uint32_t>(floor));
@@ -1252,13 +1263,13 @@ void CompanionStatus(int tick, bool dexDone, int nextFace) {
     faces = sSmallHave.size();
   }
   const bool data = pokemon_data != nullptr && pokemon_data_number != nullptr;
-  std::string t = "window.XDStatus&&XDStatus({\"build\":\"companion-6\",\"game_data\":" + std::string(data ? "1" : "0") +
+  std::string t = "window.XDStatus&&XDStatus({\"build\":\"companion-7\",\"game_data\":" + std::string(data ? "1" : "0") +
                   ",\"in_game\":" + (floordata != nullptr && GSfloorGetCurrent() != 0 ? "1" : "0") + ",\"disc_face\":" + JNum(sDiscFaceState) +
                   ",\"faces\":" + JNum(static_cast<int>(faces)) + ",\"next_face\":" + JNum(nextFace) + ",\"rows\":" + JNum(data ? *pokemon_data_number : 0) +
                   ",\"poke_face\":" + (poke_face != nullptr ? "1" : "0") + ",\"pieces\":" + (fs::exists(sFolder / "ui" / "hp2.png", ec) ? "1" : "0") +
                   ",\"fonts\":" + (fs::exists(sFolder / "font" / "xd1.ttf", ec) ? "1" : "0") + ",\"dex\":" + (dexDone ? "1" : "0") +
                   ",\"dex_species\":" + JNum(sDexCount) + ",\"face_hits\":" + JNum(sDiscFaceHits) + ",\"face_misses\":" + JNum(sDiscFaceMisses) +
-                  ",\"face_note\":" + JsonString(sDiscFaceNote) + ",\"models\":" + JsonString(PortXD_CompanionModelsNote()) + ",\"party_writes\":" + JNum(static_cast<int>(sWrites)) + ",\"folder\":" + JsonString(sFolder.string()) + "});\n";
+                  ",\"face_note\":" + JsonString(sDiscFaceNote) + ",\"models\":" + JsonString(PortXD_CompanionModelsNote()) + ",\"orre_writes\":" + JNum(sOrreWrites) + ",\"party_writes\":" + JNum(static_cast<int>(sWrites)) + ",\"folder\":" + JsonString(sFolder.string()) + "});\n";
   static std::string last;
   if (t != last && WriteWhole(sFolder / "status.js", t)) last = t;
 }

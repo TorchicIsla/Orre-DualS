@@ -1012,11 +1012,15 @@ void Shutdown() {
    status.js counters, so the companion can show what works on this device */
 namespace {
 std::string JNum(int v) { return std::to_string(v); }
+void CompanionStatus(int tick, bool dexDone, int nextFace);
 void CompanionExtras() {
-  if (!CompanionOn() || sFolder.empty() || pokemon_data == nullptr || pokemon_data_number == nullptr) return;
+  if (!CompanionOn() || sFolder.empty()) return;
   static int tick = 0;
   tick++;
+  static bool dexDone = false;
   static uint16_t nextFace = 1;
+  CompanionStatus(tick, dexDone, nextFace);
+  if (pokemon_data == nullptr || pokemon_data_number == nullptr) return;
   if (poke_face != nullptr && nextFace < *pokemon_data_number && (tick & 1) == 0) {
     for (int k = 0; k < 3 && nextFace < *pokemon_data_number; k++, nextFace++) {
       bool have;
@@ -1027,7 +1031,6 @@ void CompanionExtras() {
       if (!have && pokemon_data[nextFace].numPokemon != 0) TryGameFace(nextFace);
     }
   }
-  static bool dexDone = false;
   if (!dexDone && tick % 60 == 30 && floordata != nullptr) {
     const auto& all = xd::pokedex::All();
     if (!all.empty()) {
@@ -1091,20 +1094,25 @@ void CompanionExtras() {
     static std::string last;
     if (t != last && WriteWhole(sFolder / "memo.js", t)) last = t;
   }
-  if (tick % 120 == 60) {
-    std::error_code ec;
-    size_t faces;
-    {
-      std::lock_guard<std::mutex> g(sMu);
-      faces = sSmallHave.size();
-    }
-    std::string t = "window.XDStatus&&XDStatus({\"disc_face\":" + JNum(sDiscFaceState) + ",\"faces\":" + JNum(static_cast<int>(faces)) +
-                    ",\"next_face\":" + JNum(nextFace) + ",\"rows\":" + JNum(*pokemon_data_number) + ",\"poke_face\":" + (poke_face != nullptr ? "1" : "0") +
-                    ",\"pieces\":" + (fs::exists(sFolder / "ui" / "hp2.png", ec) ? "1" : "0") + ",\"fonts\":" + (fs::exists(sFolder / "font" / "xd1.ttf", ec) ? "1" : "0") +
-                    ",\"dex\":" + (dexDone ? "1" : "0") + ",\"folder\":" + JsonString(sFolder.string()) + "});\n";
-    static std::string last;
-    if (t != last && WriteWhole(sFolder / "status.js", t)) last = t;
+
+}
+void CompanionStatus(int tick, bool dexDone, int nextFace) {
+  if (tick % 120 != 60) return;
+  std::error_code ec;
+  size_t faces;
+  {
+    std::lock_guard<std::mutex> g(sMu);
+    faces = sSmallHave.size();
   }
+  const bool data = pokemon_data != nullptr && pokemon_data_number != nullptr;
+  std::string t = "window.XDStatus&&XDStatus({\"build\":\"companion-2\",\"game_data\":" + std::string(data ? "1" : "0") +
+                  ",\"in_game\":" + (floordata != nullptr && GSfloorGetCurrent() != 0 ? "1" : "0") + ",\"disc_face\":" + JNum(sDiscFaceState) +
+                  ",\"faces\":" + JNum(static_cast<int>(faces)) + ",\"next_face\":" + JNum(nextFace) + ",\"rows\":" + JNum(data ? *pokemon_data_number : 0) +
+                  ",\"poke_face\":" + (poke_face != nullptr ? "1" : "0") + ",\"pieces\":" + (fs::exists(sFolder / "ui" / "hp2.png", ec) ? "1" : "0") +
+                  ",\"fonts\":" + (fs::exists(sFolder / "font" / "xd1.ttf", ec) ? "1" : "0") + ",\"dex\":" + (dexDone ? "1" : "0") +
+                  ",\"party_writes\":" + JNum(static_cast<int>(sWrites)) + ",\"folder\":" + JsonString(sFolder.string()) + "});\n";
+  static std::string last;
+  if (t != last && WriteWhole(sFolder / "status.js", t)) last = t;
 }
 }
 

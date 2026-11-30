@@ -2,6 +2,24 @@
 
 The version is in `DS_VERSION`. Each push to `dual-screen` builds that version; its section below becomes the release notes on GitHub. Raise the version for a new release; a rebuild of the same version replaces that release's APK.
 
+## v0.3.2
+
+### New
+- **App icon:** a new icon, and three more to choose from in ⚙ (App icon): Feathers, Sunset, Eclipse and Calm.
+- **What's new:** after an update, the companion shows the new version's notes once. They stay in ⚙ (About).
+- **Controller:** Select + the D-pad moves a highlight on the bottom screen, and Select + A taps it.
+- **Text size:** Normal or Large, in ⚙.
+- **Backup and restore:** settings, achievements, places visited and trades in one file you keep or move to another device.
+- **Lighter companion:** checks the game less often and makes no 3D models in the background, to save battery.
+- **Credits & notice** in ⚙ (About).
+
+### Fixed
+- **Widescreen summary:** the lower half of the background now reaches the edges too.
+- **Save states:** loading one cancels a battle choice or trade still on its way, and the page says so. After a trade, the trade page tells you a state load took your XD game back to before it.
+
+### Changed
+- Each build checks the companion page and the GBA save code before it is made.
+
 ## v0.3.1
 
 A bugfix update.

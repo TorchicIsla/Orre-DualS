@@ -1,0 +1,1 @@
+run 26, commit e6e87c71d18f45ed1858f6018a4ff7306cc8d153, outcome of the job: failure

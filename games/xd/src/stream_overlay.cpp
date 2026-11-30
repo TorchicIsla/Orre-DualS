@@ -187,7 +187,46 @@ std::deque<WriteJob> sJobs;
 std::deque<FaceJob> sFaceJobs;
 bool sQuit = false;
 std::thread sThread;
-std::set<uint16_t> sSmallHave, sSmallShinyHave;
+std::set<uint16_t> sSmallHave, sSmallShinyHave, sSilHave;
+
+/* The disc's faces sit on a filled background, so a plain darkened face is a dark square. A silhouette: everything
+   joined to the edge that looks like the edge (or is see-through) becomes clear, the rest a flat dark fill. */
+std::vector<uint8_t> Silhouette(const std::vector<uint8_t>& rgba, int w, int h) {
+  std::vector<uint8_t> out(static_cast<size_t>(w) * h * 4, 0);
+  if (w < 2 || h < 2 || rgba.size() < out.size()) return out;
+  auto px = [&](int x, int y) { return &rgba[(static_cast<size_t>(y) * w + x) * 4]; };
+  int br = 0, bg = 0, bb = 0, nb = 0;
+  for (int x = 0; x < w; x++)
+    for (int y : {0, h - 1}) { const uint8_t* p = px(x, y); if (p[3] > 128) br += p[0], bg += p[1], bb += p[2], nb++; }
+  for (int y = 0; y < h; y++)
+    for (int x : {0, w - 1}) { const uint8_t* p = px(x, y); if (p[3] > 128) br += p[0], bg += p[1], bb += p[2], nb++; }
+  if (nb) br /= nb, bg /= nb, bb /= nb;
+  auto back = [&](int x, int y) {
+    const uint8_t* p = px(x, y);
+    if (p[3] < 60) return true;
+    const int d = std::abs(p[0] - br) + std::abs(p[1] - bg) + std::abs(p[2] - bb);
+    return nb > 0 && d < 60;
+  };
+  std::vector<uint8_t> seen(static_cast<size_t>(w) * h, 0);
+  std::vector<int> stack;
+  for (int x = 0; x < w; x++) stack.push_back(x), stack.push_back((h - 1) * w + x);
+  for (int y = 0; y < h; y++) stack.push_back(y * w), stack.push_back(y * w + w - 1);
+  while (!stack.empty()) {
+    const int i = stack.back();
+    stack.pop_back();
+    if (seen[i]) continue;
+    const int x = i % w, y = i / w;
+    if (!back(x, y)) continue;
+    seen[i] = 1;
+    if (x > 0) stack.push_back(i - 1);
+    if (x < w - 1) stack.push_back(i + 1);
+    if (y > 0) stack.push_back(i - w);
+    if (y < h - 1) stack.push_back(i + w);
+  }
+  for (int i = 0; i < w * h; i++)
+    if (!seen[i]) out[i * 4] = 16, out[i * 4 + 1] = 18, out[i * 4 + 2] = 26, out[i * 4 + 3] = 255;
+  return out;
+}
 std::map<uint16_t, std::pair<int, int>> sStillHave, sStillShinyHave;
 std::atomic<unsigned> sFaceVersion{0};
 bool sWriteErrorTold = false;
@@ -579,6 +618,18 @@ void ThreadMain() {
           std::lock_guard<std::mutex> g(sMu);
           (j.shiny ? sSmallShinyHave : sSmallHave).insert(j.row);
           changed = true;
+        }
+        const bool haveSil = [&] {
+          std::lock_guard<std::mutex> g(sMu);
+          return sSilHave.count(j.row) != 0;
+        }();
+        if (!j.shiny && !haveSil) {
+          const auto sil = Silhouette(j.rgba, j.w, j.h);
+          if (engine::hdtex::WritePngRgba(sFolder / "faces" / (n + "_sil.png"), static_cast<uint32_t>(j.w), static_cast<uint32_t>(j.h), sil.data())) {
+            std::lock_guard<std::mutex> g(sMu);
+            sSilHave.insert(j.row);
+            changed = true;
+          }
         }
       }
       lk.lock();
@@ -1006,7 +1057,9 @@ void Start() {
       if (row <= 0 || row > 65535) continue;
       const bool shiny = n.size() > 6 && n.compare(n.size() - 6, 6, "_shiny") == 0;
       const bool small = n.find("_small") != std::string::npos;
-      if (small) {
+      if (n == std::to_string(row) + "_sil") {
+        sSilHave.insert(static_cast<uint16_t>(row));
+      } else if (small) {
         (shiny ? sSmallShinyHave : sSmallHave).insert(static_cast<uint16_t>(row));
       } else if (n == std::to_string(row) || n == std::to_string(row) + "_shiny") {
         int w = 0, h = 0;
@@ -1214,7 +1267,7 @@ void CompanionExtras() {
       bool have;
       {
         std::lock_guard<std::mutex> g(sMu);
-        have = sSmallHave.count(nextFace) != 0;
+        have = sSmallHave.count(nextFace) != 0 && sSilHave.count(nextFace) != 0;
       }
       if (!have && pokemon_data[nextFace].numPokemon != 0) TryGameFace(nextFace);
     }
@@ -1297,7 +1350,7 @@ void CompanionStatus(int tick, bool dexDone, int nextFace) {
     faces = sSmallHave.size();
   }
   const bool data = pokemon_data != nullptr && pokemon_data_number != nullptr;
-  std::string t = "window.XDStatus&&XDStatus({\"build\":\"companion-10\",\"game_data\":" + std::string(data ? "1" : "0") +
+  std::string t = "window.XDStatus&&XDStatus({\"build\":\"companion-12\",\"game_data\":" + std::string(data ? "1" : "0") +
                   ",\"in_game\":" + (floordata != nullptr && GSfloorGetCurrent() != 0 ? "1" : "0") + ",\"disc_face\":" + JNum(sDiscFaceState) +
                   ",\"faces\":" + JNum(static_cast<int>(faces)) + ",\"next_face\":" + JNum(nextFace) + ",\"rows\":" + JNum(data ? *pokemon_data_number : 0) +
                   ",\"poke_face\":" + (poke_face != nullptr ? "1" : "0") + ",\"pieces\":" + (fs::exists(sFolder / "ui" / "hp2.png", ec) ? "1" : "0") +

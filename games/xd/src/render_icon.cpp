@@ -1500,7 +1500,7 @@ std::string sMapDir, sMapNote;
 std::vector<std::array<float, 3>> sMapPlaces;
 std::vector<int> sMapIds;
 uint32_t sMapFrame = 0;
-constexpr u32 kMapW = 2816, kMapH = 1280, kPointerSize = 256; // twice the frame, so zooming in stays sharp // wide, like the companion's map frame
+constexpr u32 kMapW = 1408, kMapH = 640, kPointerSize = 256; // wide, like the companion map frame (2816x1280 came out only partly drawn)
 constexpr float kMapAspect = static_cast<float>(kMapW) / kMapH;
 constexpr u64 kMapKey = 0x4D41503100ull;
 

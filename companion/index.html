@@ -152,7 +152,7 @@ body{display:grid;place-items:center;font-family:var(--f);color:var(--ink);-webk
 .mtabs button.on{background:linear-gradient(180deg,#f0423e,var(--red));color:#fff;box-shadow:inset 0 0 0 2px #111}
 .ent.unk{background:#141417}.ent.unk b{color:#666;letter-spacing:2px}.ent.unk .ic{box-shadow:inset 0 0 0 3px #333}
 .ent.unk .ic img{filter:var(--sil)}.ent.unk .lt{color:#222}
-:root{--sil:brightness(0) drop-shadow(0 0 1.5px rgba(170,190,240,.75))}
+:root{--sil:drop-shadow(0 0 1.5px rgba(170,190,240,.8))}
 .ent.unk .ic,.sf.unk,.f3.unk,.mosaic span.s,.pic.unk{background:radial-gradient(circle at 50% 40%,#4a5266,#1a1d26 78%)}
 .sf.unk img,.f3.unk img,.mosaic span.s img,.pic.unk img{filter:var(--sil)}
 .here{display:flex;align-items:center;gap:18px;margin-bottom:14px}
@@ -315,7 +315,7 @@ function map(){
  const live=!viewPlace;
  $('p1').innerHTML=`<div class="here"><div class="pin2"></div><div><h2 class="tx">${esc(place.toUpperCase()||'—')}</h2><p class="tx">${live?'You are here':'Looking ahead'}</p></div><button class="livechip ${live?'':'off'}" id="golive">${live?'● LIVE':'BACK TO LIVE'}</button></div>
  <div class="tx" style="font:800 22px var(--f);margin-bottom:16px">SHADOWS ${sn}/${sh.length} SNAGGED<div class="pb"><i style="width:${sh.length?sn/sh.length*100:0}%;background:linear-gradient(#c48cff,#7a2cd6)"></i></div></div>
- <div class="two" style="height:600px"><div class="memo list"><div class="tab tx">SHADOW POKéMON HERE</div><div class="box">${sh.length?sh.map(x=>`<div class="sp tx" ${x.id?`data-n="${x.id}"`:''}><span class="sf ${x.s==='no'?'unk':''}">${x.id?`<img src="faces/${x.id}_small.png" alt="" onerror="this.remove()">`:'?'}</span><div>${esc(x.name)}<small>${esc(x.who)}${x.lv?` · Lv ${x.lv}`:''}</small></div><span class="mk ${x.s==='snag'?'sn':x.s==='seen'?'sn2':'no'}" style="margin-left:auto">${x.s==='snag'?'SNAGGED':x.s==='seen'?'SEEN':'NOT MET'}</span></div>`).join(''):'<div class="tx" style="font:600 26px/1.5 var(--f);color:#888">No Shadow Pokémon here.</div>'}</div></div>
+ <div class="two" style="height:600px"><div class="memo list"><div class="tab tx">SHADOW POKéMON HERE</div><div class="box">${sh.length?sh.map(x=>`<div class="sp tx" ${x.id?`data-n="${x.id}"`:''}><span class="sf ${x.s==='no'?'unk':''}">${x.id?`<img src="faces/${x.id}${x.s==='no'?'_sil':'_small'}.png" alt="" onerror="this.remove()">`:'?'}</span><div>${esc(x.name)}<small>${esc(x.who)}${x.lv?` · Lv ${x.lv}`:''}</small></div><span class="mk ${x.s==='snag'?'sn':x.s==='seen'?'sn2':'no'}" style="margin-left:auto">${x.s==='snag'?'SNAGGED':x.s==='seen'?'SEEN':'NOT MET'}</span></div>`).join(''):'<div class="tx" style="font:600 26px/1.5 var(--f);color:#888">No Shadow Pokémon here.</div>'}</div></div>
  <div class="memo list"><div class="tab tx">ITEMS HERE</div><div class="box tx" style="font:600 26px/1.5 var(--f);color:#888">Item spots for each area come in a later build.</div></div></div>
  <div class="ar"><button data-all="1">ALL PLACES</button>${places().map(a=>`<button data-place="${esc(a)}" class="${norm(a)===norm(place)?'on':VISITED.some(v=>norm(v)===norm(a))?'v':''}">${esc(a.toUpperCase())}</button>`).join('')}</div>`;
 }
@@ -375,11 +375,11 @@ function home(){
  const place=PLACE||data.area||'';const sh=place?shadowsAt(place):[];const sn=sh.filter(x=>x.s==='snag').length;
  const caught=[...CAUGHT],seenN=SEEN.size||data.memo.length;
  let rest=[];try{rest=national().filter(e=>!CAUGHT.has(e.id)).map(e=>e.id)}catch(e){}
- const mos=Array.from({length:18},(_,k)=>{const id=caught[k],sid=rest[k-caught.length];return id?`<span><img src="faces/${id}_small.png" alt="" onerror="this.remove()"></span>`:`<span class="s">${sid?`<img src="faces/${sid}_small.png" alt="" onerror="this.remove()">`:''}</span>`}).join('');
+ const mos=Array.from({length:18},(_,k)=>{const id=caught[k],sid=rest[k-caught.length];return id?`<span><img src="faces/${id}_small.png" alt="" onerror="this.remove()"></span>`:`<span class="s">${sid?`<img src="faces/${sid}_sil.png" alt="" onerror="this.remove()">`:''}</span>`}).join('');
  const shp=P.filter(m=>m.shadow).slice(0,3);
  $('ph').innerHTML=`<div class="strip2">${sl}</div>
  <button class="tile here2" id="yah"><div class="hrow"><div class="pin3"></div><div style="flex:1;min-width:0"><div class="yah">YOU ARE HERE</div><div class="pl tx">${esc((place||'—').toUpperCase())}</div><div class="sub">${place?'Tap to open this area':'Waiting for the game…'}</div></div><span class="go tx">AREA ▶</span></div>
-  <div class="hstats"><div class="hs tx"><b>${sn}/${sh.length}</b>Shadows snagged here<span class="faces3">${sh.slice(0,4).map(x=>`<span class="f3 ${x.s==='snag'?'sn':x.s==='no'?'unk':''}"><img src="faces/${x.id}_small.png" alt="" onerror="this.remove()"></span>`).join('')}</span></div><div class="hs tx"><b>${VISITED.length}</b>Places visited</div></div></button>
+  <div class="hstats"><div class="hs tx"><b>${sn}/${sh.length}</b>Shadows snagged here<span class="faces3">${sh.slice(0,4).map(x=>`<span class="f3 ${x.s==='snag'?'sn':x.s==='no'?'unk':''}"><img src="faces/${x.id}${x.s==='no'?'_sil':'_small'}.png" alt="" onerror="this.remove()"></span>`).join('')}</span></div><div class="hs tx"><b>${VISITED.length}</b>Places visited</div></div></button>
  <div class="row3">
   <button class="tile" data-go="4"><div class="art"><div class="mosaic">${mos}</div><span class="badge">${CAUGHT.size} / 386</span></div><div><h3 class="tx"><i></i>Pokédex</h3><p>${seenN} seen · caught, where</p></div></button>
   <button class="tile" data-go="3"><div class="art"><div class="hg tx">${shp.length?shp.map(m=>`<div><span class="f">${pic(m)}</span><span>${esc(m.name)}<span class="g5">${[0,1,2,3,4].map(k=>`<i class="${k<m.heart?'on':''}"></i>`).join('')}</span></span></div>`).join(''):'<div style="display:block;color:#888;font:700 20px var(--f);text-align:center">No Shadow Pokémon in your party</div>'}</div></div><div><h3 class="tx"><i></i>Purification</h3><p>Heart gauges</p></div></button>
@@ -397,7 +397,7 @@ let DEX=null,memoFilter='all',memoMode='met',SEEN=new Set(),CAUGHT=new Set();
 const nameOf=id=>DEX&&DEX[id]?DEX[id].name:'';
 function national(){if(!DEX)return[];const by={};for(const k in DEX){const d=DEX[k];if(d.n>=1&&d.n<=386&&!(d.n in by))by[d.n]=+k}
  return Object.keys(by).map(Number).sort((a,b)=>a-b).map(n=>{const id=by[n],s=CAUGHT.has(id)?(DEX[id].sh?'snag':'caught'):SEEN.has(id)?'seen':'unk';
-  return {n,id,s,name:s==='unk'?'?????':DEX[id].name,pic:`faces/${id}_small.png`}})}
+  return {n,id,s,name:s==='unk'?'?????':DEX[id].name,pic:`faces/${id}${s==='unk'?'_sil':'_small'}.png`}})}
 function currentList(){return memoMode==='nat'?national():data.memo}
 function findEntry(id){return currentList().find(x=>x.id===id)||data.memo.find(x=>x.id===id)||national().find(x=>x.id===id)}
 function dex(){
@@ -516,7 +516,7 @@ if(location.protocol!=='https:'){
  const slow=()=>{if(!dexLoaded)load('dex.js','dexf');load('memo.js','memof');load('status.js','statf');load('models.js','modf');load('where.js','wheref');load('orre.js','orref');load('orre_map.js','omapf')};slow();setInterval(slow,3000);
 }
 let taps=0;$('ball').onclick=()=>{if(++taps<3)return setTimeout(()=>taps=0,900);taps=0;const p=$('stat');
- if(p.classList.toggle('on'))p.textContent='Companion status (tap the ball 3 times to close)\npage: companion-11\n\n'+(STATUS?JSON.stringify(STATUS,null,1):'status.js not written yet')+'\n\ndex: '+(dexLoaded?Object.keys(DEX).length+' species':'not loaded')+'\nmemo: '+data.memo.length+' entries\npieces: '+PIECES};
+ if(p.classList.toggle('on'))p.textContent='Companion status (tap the ball 3 times to close)\npage: companion-12\n\n'+(STATUS?JSON.stringify(STATUS,null,1):'status.js not written yet')+'\n\ndex: '+(dexLoaded?Object.keys(DEX).length+' species':'not loaded')+'\nmemo: '+data.memo.length+' entries\npieces: '+PIECES};
 const pi=new Image();pi.onload=()=>{PIECES=true;$('stage').classList.add('pieces');party()};pi.src='ui/hp2.png';
 let start=0;try{start=+localStorage.getItem('xdpage')||0}catch(e){}show(start);
 }

@@ -1198,7 +1198,8 @@ void OnFrame(uint32_t frame) {
       Job copy = sJobs[sCurrent];
       std::fprintf(stderr, "[render icon] %s: %s; will be tried once more at the end\n", copy.name.c_str(), copy.note.c_str());
       copy.stripFrames.clear(), copy.stripIdx = 0, copy.stripBad = 0, copy.stripWidened = false, copy.stripWiden = 1.25f; // (spin is kept)
-      copy.failed = false, copy.tries = copy.tries + 1, copy.retried = copy.tries >= 3, copy.note.clear(), copy.sequence = nullptr, copy.model = nullptr, copy.refined = false;
+      const bool notItsFault = copy.note == "interrupted" || copy.note == "the room changed"; // a battle, a menu or a door: try again, it doesn't count
+      copy.failed = false, copy.tries = copy.tries + (notItsFault ? 0 : 1), copy.retried = copy.tries >= 3, copy.note.clear(), copy.sequence = nullptr, copy.model = nullptr, copy.refined = false;
       sJobs[sCurrent].failed = false, sJobs[sCurrent].retried = true, sJobs[sCurrent].note = "retried";
       sJobs.push_back(copy);
     } else if (sJobs[sCurrent].failed) {
@@ -1504,6 +1505,9 @@ extern "C" void PortXD_CompanionModels(const char* dir, const char* want, int qu
     sStep = Step::Next;
   }
   OnFrame(sLiveFrame);
+  /* one that failed for good may be asked for again later (the page asks again when ▶ PLAY is tapped again) */
+  for (const Job& j : sJobs)
+    if (j.failed && j.retried && j.note != "retried") sLiveQueued.erase(j.name);
 }
 
 /* ---- dual-screen companion: the Orre map and its pointer, captured while the world map screen is open ----

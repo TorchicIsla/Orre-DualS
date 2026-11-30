@@ -489,7 +489,7 @@ function info(id){ /* sample entries, or the live species from dex.js */
  return {name:d.name,types:[...new Set((d.t||[]).map(t=>String(t).toUpperCase()))],ability:d.ab.join(' / '),found,stats:d.b,evo,moves:d.mv,cat:d.cat,e:d.e,ws:d.ws,wp:d.wp};
 }
 let entryTab='moves',entryId=0;const WANT=new Set();
-function wantModel(row){if(!row||WANT.has(row))return;WANT.add(row);try{window.XDNative&&XDNative.want([...WANT].slice(-40).join(','))}catch(e){}} /* 25 = a still pose, i25 = its idle loop, s25 = its turn */
+function wantModel(row){if(!row)return;if(WANT.has(row)){if(typeof row!=='string')return;WANT.delete(row)}WANT.add(row);try{window.XDNative&&XDNative.want([...WANT].slice(-40).join(','))}catch(e){}} /* 25 = a still pose, i25 = its idle loop, s25 = its turn */
 function entry(id){
  const e=findEntry(id);if(!e)return;entryId=id;const unk=e.s==='unk';const d=info(id);
  wantModel(id);
@@ -543,7 +543,7 @@ function frameDraw(t){
 requestAnimationFrame(frameDraw);
 $('stage').addEventListener('click',e=>{const b=e.target.closest('.mv3 [data-act]');if(!b)return;e.stopPropagation();const box=b.closest('.mv3'),row=+box.dataset.row,st=mst(row),M=MODELS[row]||{};
  if(b.dataset.act==='reset'){st.mode='still';st.paused=true;st.pt=0;st.spin=0;st.vel=0;if(st.want==='idle')st.want=''}
- else if(!M.idle){st.want='idle';wantModel('i'+row)}
+ else if(!M.idle){st.want=st.want==='idle'?'':'idle';if(st.want)wantModel('i'+row)}
  else if(st.mode!=='idle'){st.mode='idle';st.paused=false;st.t0=performance.now()-st.pt*1000/(M.idle[1]||30)}
  else{st.paused=!st.paused;if(!st.paused)st.t0=performance.now()-st.pt*1000/(M.idle[1]||30)}
  b.closest('.ctl').querySelector('[data-act=play]').textContent=playLabel(row)},true);

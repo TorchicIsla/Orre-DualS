@@ -66,7 +66,7 @@ final class CompanionPresentation extends Presentation {
         /** Battle page taps: "kind,sel,target,row,nonce" (companion_battle.txt). */
         @JavascriptInterface
         public void battle(String line) {
-            if (line == null || !line.matches("[mstx],-?[0-9]{1,2},[0-9],[0-9]{1,5},[0-9]{1,15}")) return;
+            if (line == null || !line.matches("[mstxv],-?[0-9]{1,2},[0-9],[0-9]{1,5},[0-9]{1,15}")) return;
             java.io.File tmp = new java.io.File(folder, "companion_battle.txt.part");
             try (java.io.FileOutputStream out = new java.io.FileOutputStream(tmp)) {
                 out.write(line.getBytes(java.nio.charset.StandardCharsets.US_ASCII));
@@ -78,7 +78,7 @@ final class CompanionPresentation extends Presentation {
 
         @JavascriptInterface
         public void trade(String line) {
-            if (line == null || !line.matches("-?[0-9]{1,2},[0-9]{1,2},[0-9],[0-9]{1,15}")) return;
+            if (line == null || !line.matches("-?[0-9]{1,2},[0-9]{1,2},[0-9]{1,3},[0-9]{1,15}")) return;
             java.io.File tmp = new java.io.File(folder, "companion_trade.txt.part");
             try (java.io.FileOutputStream out = new java.io.FileOutputStream(tmp)) {
                 out.write(line.getBytes(java.nio.charset.StandardCharsets.US_ASCII));

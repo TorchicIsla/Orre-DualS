@@ -5107,7 +5107,10 @@ static void MenuWinSpriteDraw(void* window, void* sprite);
 bool PortXD_MegaRowSprite(void* window, void* sprite, void (*draw)(void*, void*));
 extern "C" int PortXD_WideBackdropBegin(const void* window, void* sprite, int16_t* saveX, int16_t* saveW);
 extern "C" void PortXD_WideBackdropEnd(void* sprite, int16_t x, int16_t w);
+extern "C" int PortXD_CompanionHidesMenu(int32_t menuID);
 void PortXD_MenuWinSpriteDraw(void* window, void* sprite) {
+  /* dual-screen: the battle command menu is picked on the bottom screen; it keeps running, just isn't drawn */
+  if (window != nullptr && PortXD_CompanionHidesMenu(static_cast<const WinWorkLayout*>(window)->menuID) != 0) return;
   PortXD_WideMenuSprite(window, sprite);
   int16_t bx = 0, bw = 0;
   const bool stretched = PortXD_WideBackdropBegin(window, sprite, &bx, &bw) != 0;

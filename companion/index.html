@@ -573,13 +573,14 @@ function gen3(){const el=$('p4');if(!el)return;
  const note=G3.n?(GBA.wait?esc(GBA.wait):'Trading…'):G3.msg?esc(G3.msg):G3.px&&G3.pg?'Both picked. Stand still in the field, then trade.':'Pick one Pokémon on each side.';
  el.innerHTML=`<div style="display:block"><div class="g3top"><div class="g3save"><span class="gb"></span><div>${esc((GBA.game||'GBA').toUpperCase())}${GBA.trainer?' · '+esc(GBA.trainer):''}<small>${esc(GBA.file||'')}</small></div></div><button class="g3btn" data-g3a="pick">CHOOSE SAVE</button></div>
  <div class="g3cols"><div class="memo"><div class="tab tx">YOUR XD GAME</div><div class="box">${g3list('x')}</div></div><div class="g3mid">⇄</div><div class="memo"><div class="tab tx">${esc((GBA.game||'GBA').toUpperCase())}</div><div class="box">${g3list('g')}</div></div></div>
- <div class="g3foot"><div class="g3note ${G3.n?'':G3.cls}">${note}</div>${G3.done?'<button class="g3exp" data-g3a="export">SAVE GBA COPY</button>':''}<button class="g3go" data-g3a="trade" ${ready&&native?'':'disabled'}>TRADE THESE TWO</button></div></div>`}
+ <div class="g3foot"><div class="g3note ${G3.n?'':G3.cls}">${note}</div><button class="g3exp" data-g3a="export" ${G3.done?'style="box-shadow:inset 0 0 0 3px #ffd84a"':''}>SAVE GBA COPY</button>${G3.n?'<button class="g3exp" data-g3a="cancel">CANCEL</button>':`<button class="g3go" data-g3a="trade" ${ready&&native?'':'disabled'}>TRADE THESE TWO</button>`}</div></div>`}
 $('p4').addEventListener('click',e=>{const t=e.target.closest('[data-g3t]'),r=e.target.closest('[data-g3]'),a=e.target.closest('[data-g3a]');
  if(t){const [side,what]=t.dataset.g3t.split(':');const k=side==='x'?'x':'g',max=side==='x'?(GBA.boxes||8):14;
   if(what==='party'||what==='box')G3[k+'s']=what;else G3[k+'b']=(G3[k+'b']+(what==='next'?1:-1)+max)%max;gen3();return}
  if(r){const [side,w]=r.dataset.g3.split(':');if(side==='x')G3.px=G3.px===w?'':w;else G3.pg=G3.pg===w?'':w;G3.msg='';G3.cls='';gen3();return}
  if(!a)return;const act=a.dataset.g3a;
  if(act==='pick'||act==='export'){try{window.XDNative&&XDNative.gba(act)}catch(_){}return}
+ if(act==='cancel'&&G3.n){try{XDNative.trade(`0,0,9,${G3.n}`)}catch(_){G3.n=0;gen3()}return}
  if(act==='trade'&&G3.px&&G3.pg){const m=G3.px.match(/^b(\d+)s(\d+)$/),xb=m?+m[1]:-1,xs=m?+m[2]:+G3.px.slice(1),gs=+G3.pg.slice(1);G3.n=Date.now()%1e12;G3.msg='';G3.done=false;
   try{XDNative.trade(`${xb},${xs},${gs},${G3.n}`)}catch(_){G3.n=0}gen3()}});
 /* ---- companion settings (kept on the phone; the game side gets them through companion_settings.txt) ---- */

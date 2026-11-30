@@ -44,6 +44,7 @@ void pokemonBiosCopy(void* dst, const void* src);
 void pokemonBiosSetFriend(void* pokemon, uint16_t value);
 void memoDataSet(int32_t kind, void* pokemon);
 bool PortMenu_Active(void);
+int32_t windowGetActiveID(void); // the game's own menus and message boxes (0: none open)
 bool PortMenu_Pending(void);
 }
 bool PortXD_PcTradeBusy(void);
@@ -377,14 +378,24 @@ extern "C" void PortXD_CompanionGba(const char* dirText, int tick, int quiet) {
   LoadGba(dir);
   std::string wait;
   if (asked) {
-    const bool safe = quiet && !PortMenu_Active() && !PortMenu_Pending() && !PortXD_PcTradeBusy();
-    if (!safe) {
-      wait = "Waiting for you to stand still in the field…";
-    } else {
+    std::string line;
+    {
       std::ifstream f(req);
-      std::string line;
       std::getline(f, line);
-      f.close();
+    }
+    int cx = 0, cs = 0, cg = 0;
+    long cn = 0;
+    const bool cancel = std::sscanf(line.c_str(), "%d,%d,%d,%ld", &cx, &cs, &cg, &cn) == 4 && cg == 9; // the page's CANCEL
+    /* only in the field: no battle, no world map, no menu or message box of the game's or the port's */
+    const int32_t win = windowGetActiveID();
+    const bool safe = quiet && win == 0 && !PortMenu_Active() && !PortMenu_Pending() && !PortXD_PcTradeBusy();
+    if (cancel) {
+      fs::remove(req, ec);
+      sResult = "{\"n\":" + std::to_string(cn) + ",\"ok\":0,\"msg\":" + Esc("Cancelled. Nothing was changed.") + "}";
+    } else if (!safe) {
+      wait = win != 0 ? "Waiting: close the game's menu or message box (window " + std::to_string(win) + ")…"
+                      : "Waiting for you to stand still in the field…";
+    } else {
       fs::remove(req, ec);
       int xb = -9, xs = -1, gs = -1;
       long nonce = 0;

@@ -194,6 +194,8 @@ public final class XdActivity extends BorealisActivity implements DisplayManager
                 }
                 long len = part.length();
                 if (len < 0x10000 || len > 0x40000) { part.delete(); Log.w(TAG, "not a GBA save size: " + len); return; }
+                File cur = new File(g, "current.sav"); // a traded save not handed back yet stays kept
+                if (cur.exists()) cur.renameTo(new File(g, "previous_" + System.currentTimeMillis() + ".sav"));
                 File keep = new File(g, "picked_" + System.currentTimeMillis() + ".sav"); // the save as it was picked
                 try (InputStream in = new java.io.FileInputStream(part); OutputStream out = new FileOutputStream(keep)) { copy(in, out); }
                 try (OutputStream out = new FileOutputStream(new File(g, "name.txt"))) {

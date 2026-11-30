@@ -1517,8 +1517,20 @@ void CompanionExtras() {
         f2 = true;
         for (const engine::pokedex::LearnedMove& lm : sp.moves) {
           if (lm.source != engine::pokedex::MoveSource::Level) continue;
-          t += std::string(f2 ? "" : ",") + "[" + JNum(lm.level) + "," + JsonString(lm.name) + "," + JsonString(xd::pokedex::MoveInfoOf(lm.move).typeName) + "]";
+          const xd::pokedex::MoveInfo mi = xd::pokedex::MoveInfoOf(lm.move);
+          t += std::string(f2 ? "" : ",") + "[" + JNum(lm.level) + "," + JsonString(lm.name) + "," + JsonString(mi.typeName) + "," + JNum(mi.power) + "]";
           f2 = false;
+        }
+        /* TMs / HMs (number: 1-50 TM, 101-108 HM, 51+ added ones) and the move tutors, from the disc */
+        for (int src = 0; src < 2; src++) {
+          t += src == 0 ? "],\"tm\":[" : "],\"tu\":[";
+          f2 = true;
+          for (const engine::pokedex::LearnedMove& lm : sp.moves) {
+            if (lm.source != (src == 0 ? engine::pokedex::MoveSource::Machine : engine::pokedex::MoveSource::Tutor)) continue;
+            const xd::pokedex::MoveInfo mi = xd::pokedex::MoveInfoOf(lm.move);
+            t += std::string(f2 ? "" : ",") + "[" + JNum(src == 0 ? lm.number : 0) + "," + JsonString(lm.name) + "," + JsonString(mi.typeName) + "," + JNum(mi.power) + "]";
+            f2 = false;
+          }
         }
         const engine::pokedex::Where& w = xd::pokedex::WhereOf(sp.index);
         t += "],\"ws\":[";

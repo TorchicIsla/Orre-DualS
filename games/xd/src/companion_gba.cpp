@@ -270,7 +270,9 @@ std::string Status(const fs::path& dir, const std::string& wait) {
       g3::PlainMon g = sGba.PartyMon(i);
       XdMon m = xd::gba::FromGba(g, *sRules, ByteOrder::PC);
       State st = g.checksumOk ? xd::gba::TradeState(m, xd::gba::Side::Gba, -1, *sRules) : State::BadEgg;
-      t += std::string(i ? "," : "") + MonJson("p" + std::to_string(i), m, st);
+      std::string j = MonJson("p" + std::to_string(i), m, st);
+      j.insert(j.size() - 1, ",\"rib\":" + std::to_string(g.Get32(0x4C))); // the GBA ribbons (misc block)
+      t += std::string(i ? "," : "") + j;
     }
     t += "],\"gb\":[";
     bool first = true;
@@ -281,7 +283,7 @@ std::string Status(const fs::path& dir, const std::string& wait) {
         XdMon m = FromG(g, true);
         const State st = g.checksumOk ? xd::gba::TradeState(m, xd::gba::Side::Gba, -1, *sRules) : State::BadEgg;
         std::string j = MonJson("b" + std::to_string(b) + "s" + std::to_string(s), m, st);
-        j.insert(j.size() - 1, ",\"box\":1");
+        j.insert(j.size() - 1, ",\"box\":1,\"rib\":" + std::to_string(g.Get32(0x4C)));
         t += std::string(first ? "" : ",") + j;
         first = false;
       }

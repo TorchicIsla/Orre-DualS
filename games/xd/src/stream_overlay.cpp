@@ -72,6 +72,7 @@ BOOL darkPokemonBiosGetFightFlag(u16 id);
 BOOL darkPokemonBiosGetSnatchSuccessFlag(u16 id);
 BOOL darkPokemonBiosGetReliveFlag(u16 id);
 int PortXD_StoryStepCount(void);
+int PortXD_GameProgress(int* v, int n);
 int PortXD_StoryStep(int i, unsigned* battle, unsigned* story);
 f32 pokemonGetDp(void* pokemon);
 uint16_t pokemonBiosGetDarkpokemonDataId(void* pokemon);
@@ -1410,6 +1411,10 @@ void CompanionLive(int tick) {
       t += std::string(i ? "," : "") + "[" + (done > 0 ? "1" : "0") + "," + JsonString(names[static_cast<size_t>(i)].first) + "," +
            JsonString(names[static_cast<size_t>(i)].second) + "]";
     }
+    int prog[14];
+    const int np = PortXD_GameProgress(prog, 14);
+    t += "],\"p\":[";
+    for (int i = 0; i < np; i++) t += std::string(i ? "," : "") + JNum(prog[i]);
     t += "],\"v\":" + JNum(static_cast<int>(story)) + "});\n";
     static std::string last;
     if (t != last && WriteWhole(sFolder / "story.js", t)) last = t;

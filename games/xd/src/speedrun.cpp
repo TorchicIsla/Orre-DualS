@@ -1210,3 +1210,28 @@ extern "C" int PortXD_StoryStep(int i, unsigned* battle, unsigned* story) {
   if (story != nullptr) *story = now;
   return SplitReached(kSplits[i], now) ? 1 : 0;
 }
+
+/* dual-screen companion (achievements): the game's own progress, from the same records the 100% checklist reads.
+   v: story value, snagged, story Shadow Pokemon, purified, Battle CDs cleared, Battle CDs, Bingo cards cleared, Bingo cards,
+   Lucky Egg quest, Pyrite Colosseum, Tower Colosseum, Orre Colosseum, Mt. Battle 100 wins, battles won. -1: not known. */
+extern "C" int PortXD_GameProgress(int* v, int n) {
+  int x[14];
+  int total = 0;
+  x[0] = static_cast<int>(SafeStory());
+  x[1] = CountShadows(false, &total);
+  x[2] = x[1] >= 0 ? total : -1;
+  x[3] = CountShadows(true, &total);
+  x[4] = CountDisks(&total);
+  x[5] = x[4] >= 0 ? total : -1;
+  x[6] = CountBingo(&total);
+  x[7] = x[6] >= 0 ? total : -1;
+  x[8] = SafeFlag(2251) == 1 ? 1 : 0;
+  x[9] = SafeFlag(1754) >= 1 ? 1 : 0;
+  x[10] = SafeFlag(1755) >= 1 ? 1 : 0;
+  x[11] = SafeFlag(1858) >= 1 ? 1 : 0;
+  x[12] = (SafeFlag(1469) != 0 || SafeFlag(1470) != 0 || SafeFlag(1471) != 0) ? 1 : 0;
+  x[13] = static_cast<int>(xd::battles::List().size());
+  const int m = n < 14 ? n : 14;
+  for (int i = 0; i < m; i++) v[i] = x[i];
+  return m;
+}

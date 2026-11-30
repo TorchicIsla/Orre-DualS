@@ -862,9 +862,10 @@ $('p8').addEventListener('click',e=>{if(e.target.closest('[data-spoil]')){SET.no
  const m=e.target.closest('[data-tmap]');if(m){const want=m.dataset.tmap,hit=(ORRE||[]).find(q=>placeMatch(want,q.place||q.name));viewPlace=hit?(hit.place||hit.name):null;mapAll=!hit;show(2)}});
 /* ---- achievements: worked out from what the companion already reads; kept on this device ---- */
 const ACH=(()=>{const L=[];const a=(id,cat,ic,t,d,need,src,sh)=>L.push({id,cat,ic,t,d,need,src,sh});
- const snag=()=>PUR&&PUR.snag?PUR.snag.filter(x=>x[2]).length:DEX?[...CAUGHT].filter(i=>DEX[i]&&DEX[i].sh).length:null;
+ const GP=i=>STORY&&STORY.p&&STORY.p[i]!==undefined&&STORY.p[i]>=0?STORY.p[i]:null; /* the game's own progress (story.js p) */
+ const snag=()=>GP(1)!==null?GP(1):PUR&&PUR.snag?PUR.snag.filter(x=>x[2]).length:DEX?[...CAUGHT].filter(i=>DEX[i]&&DEX[i].sh).length:null;
  const shadowNow=()=>PUR?(data.party||[]).filter(m=>m.shadow).length+(PUR.boxes||[]).length+(PUR.stages||[]).filter(x=>x.shadow).length:null;
- const pur=()=>{if(PUR&&PUR.snag)return PUR.snag.filter(x=>x[3]).length;const s=snag(),n=shadowNow();return s===null||n===null?null:Math.max(0,s-n)};
+ const pur=()=>{if(GP(3)!==null)return GP(3);if(PUR&&PUR.snag)return PUR.snag.filter(x=>x[3]).length;const s=snag(),n=shadowNow();return s===null||n===null?null:Math.max(0,s-n)};
  const seen=()=>DEX?SEEN.size:null,caught=()=>DEX?CAUGHT.size:null,lv=()=>data.party&&data.party.length?Math.max(...data.party.map(m=>m.level||0)):null;
  [[1,'First Snag','Snag your first Shadow Pokémon.'],[5,'Snag Squad','Snag 5 Shadow Pokémon.'],[10,'Snag Machine','Snag 10 Shadow Pokémon.'],[25,'Shadow Hunter','Snag 25 Shadow Pokémon.'],[50,'Cipher’s Nightmare','Snag 50 Shadow Pokémon.'],[83,'Snagged Them All','Snag all 83 Shadow Pokémon.']]
   .forEach(([n,t,d])=>a('snag'+n,'SNAG',n>1?n:'◆',t,d,n,snag,1));
@@ -878,6 +879,20 @@ const ACH=(()=>{const L=[];const a=(id,cat,ic,t,d,need,src,sh)=>L.push({id,cat,i
  a('lv30','PARTY','30','Getting Strong','Raise a Pokémon to level 30.',30,lv);a('lv50','PARTY','50','Veteran','Raise a Pokémon to level 50.',50,lv);a('lv100','PARTY','100','Max Level','Raise a Pokémon to level 100.',100,lv);
  a('six','PARTY','6','Full Team','Have 6 Pokémon in your party.',6,()=>data.party?data.party.filter(m=>!m.egg).length:null);
  a('trade1','TRADE','⇄','Link Cable','Trade with a Gen 3 game.',1,()=>+(localStorage.getItem('xdtrades')||0));a('trade5','TRADE','⇄','Pen Pals','Trade 5 times with Gen 3 games.',5,()=>+(localStorage.getItem('xdtrades')||0));
+ /* the story: bosses beaten, in order (story.js steps) */
+ const steps=()=>STORY&&STORY.steps?STORY.steps.filter(x=>x[0]).length:null,stepsAll=()=>STORY&&STORY.steps&&STORY.steps.length?STORY.steps.length:14;
+ [[1,'A Rough Start','Deal with the trouble at the lab where it all begins.'],[3,'On the Trail','Beat 3 of the story’s bosses.'],[7,'Halfway There','Beat 7 of the story’s bosses.'],[11,'Deep Cover','Beat 11 of the story’s bosses.']]
+  .forEach(([n,t,d])=>a('story'+n,'STORY','▲',t,d,n,steps));
+ a('storyend','STORY','★','Hero of Orre','Finish the story.',stepsAll,steps);
+ /* battles and the post-game */
+ [[10,'Battle Ready','Win 10 different trainer battles.'],[50,'Seasoned Trainer','Win 50 different trainer battles.'],[150,'Battle Master','Win 150 different trainer battles.']].forEach(([n,t,d])=>a('win'+n,'BATTLE','⚔',t,d,n,()=>GP(13)));
+ a('colo1','BATTLE','◆','Colosseum Champion','Win your first Colosseum challenge.',1,()=>GP(9));
+ a('colo2','BATTLE','◆','Tower Champion','Win the tower’s Colosseum challenge.',1,()=>GP(10));
+ a('colo3','BATTLE','◆','Champion of Orre','Win the Orre Colosseum.',1,()=>GP(11));
+ a('mtb','BATTLE','100','Mountain Climber','Win 100 battles in a row on the mountain.',1,()=>GP(12));
+ a('cds','BATTLE','◎','Sim Master','Clear every Battle CD.',()=>GP(5)||50,()=>GP(4));
+ a('bingo','BATTLE','#','Full House','Clear every Battle Bingo card.',()=>GP(7)||99,()=>GP(6));
+ a('egg','ORRE','◇','Lucky Find','Finish the Lucky Egg quest.',1,()=>GP(8));
  return L})();
 let AGOT=(()=>{try{return JSON.parse(localStorage.getItem('xdach')||'{}')}catch(e){return{}}})(),ACAT='ALL',AQ=[],AFIRST=!Object.keys(AGOT).length;
 const aneed=x=>typeof x.need==='function'?x.need():x.need;

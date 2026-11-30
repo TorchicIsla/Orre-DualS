@@ -18,6 +18,7 @@
 #include <xd_gba_disc.h>
 #include <xd_save.h>
 
+#include <algorithm>
 #include <cstdint>
 #include <cstdio>
 #include <cstring>
@@ -402,10 +403,20 @@ bool Trade(const fs::path& dir, int xb, int xs, int gs, std::string& msg) {
     if (!g3::ReadSave(bytes, next.game, check, err, warnings) || (gBox ? check.BoxMon(gb, gp) : check.PartyMon(gs)).Pid() != rec.Pid())
       return msg = "The new GBA save did not check out, so nothing was changed.", false;
   }
-  const fs::path gdir = dir / "gba", cur = gdir / "current.sav", backup = gdir / ("backup_" + Stamp() + ".sav");
+  const fs::path gdir = dir / "gba", cur = gdir / "current.sav";
   std::error_code ec;
-  fs::copy_file(cur, backup, fs::copy_options::overwrite_existing, ec);
+  fs::path backup = gdir / ("backup_" + Stamp() + ".sav");
+  for (int k = 2; fs::exists(backup, ec) && k < 100; k++) backup = gdir / ("backup_" + Stamp() + "_" + std::to_string(k) + ".sav"); // never over an older one
+  fs::copy_file(cur, backup, fs::copy_options::none, ec);
   if (ec) return msg = "The GBA save could not be backed up, so nothing was changed.", false;
+  { /* keep the newest 10 backups (128 KB each) */
+    std::vector<fs::path> old;
+    for (const auto& e : fs::directory_iterator(gdir, ec))
+      if (e.path().filename().string().rfind("backup_", 0) == 0 && e.path().extension() == ".sav") old.push_back(e.path());
+    std::sort(old.begin(), old.end());
+    for (size_t k = 0; k + 10 < old.size(); k++) fs::remove(old[k], ec);
+    ec.clear();
+  }
   if (!WriteAtomic(cur, bytes.data(), bytes.size())) return msg = "The new GBA save could not be written, so nothing was changed.", false;
 
   /* the XD side: as the online PC trade puts a received Pokemon into the game */

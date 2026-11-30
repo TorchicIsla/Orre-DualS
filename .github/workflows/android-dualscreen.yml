@@ -149,6 +149,12 @@ jobs:
           rc=$?; echo "gradle unzip: exit $rc" >> logs/steps.txt
           exit $rc
 
+      - name: Stamp the version into the companion page
+        run: |
+          VER="$(tr -d ' \r\n' < DS_VERSION)"
+          sed -i "s/^const VER='[^']*',BLD='[^']*';/const VER='$VER',BLD='${{ github.run_number }}';/" companion/index.html
+          grep -n "^const VER=" companion/index.html | tee -a logs/steps.txt
+
       - name: Pack the APK
         env:
           XD_KEYSTORE_B64: ${{ secrets.XD_KEYSTORE_B64 }}

@@ -552,7 +552,7 @@ extern "C" void PortXD_WideMenuSprite(const void* window, const void* sprite) {
    (stretched sideways); everything on it stays where it was. The caller restores x and w after drawing. */
 /* for the companion's status screen: what the last full-screen menu drew (its tall pictures), so a menu the stretch
    misses can be seen and handled */
-static char sWideNote[200] = "";
+static char sWideNote[640] = "";
 static uint32_t sWideNoteFlip = 0;
 static void NoteWide(const WinWorkLayout* w, const Box& b) {
   if (b.y1 - b.y0 < 60) return;
@@ -578,7 +578,8 @@ extern "C" int PortXD_WideBackdropBegin(const void* window, void* sprite, int16_
   NoteWide(p->w, b);
   /* a backdrop: a tall picture that reaches the left and / or right edge of the 4:3 screen (one picture or several) */
   const bool left = b.x0 <= 16, right = b.x1 >= 624;
-  if ((!left && !right) || b.y1 - b.y0 < 120) return 0;
+  /* a strip across the whole width (the summary's header band) counts from 40 high; one edge only, from 120 */
+  if ((!left && !right) || b.y1 - b.y0 < (left && right ? 40 : 120)) return 0;
   const int bar = static_cast<int>(320.0f * (wide - 1.0f) + 0.5f);
   if (bar <= 0) return 0;
   *saveX = sp->x;

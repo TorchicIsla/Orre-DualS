@@ -35,7 +35,7 @@ public final class XdActivity extends BorealisActivity implements DisplayManager
     private DisplayManager displays;
     private CompanionPresentation companion;
     private boolean pageCopied;
-    private static final int PICK_GBA = 0x5801, EXPORT_GBA = 0x5802, PICK_ROM = 0x5803;
+    private static final int PICK_GBA = 0x5801, EXPORT_GBA = 0x5802, PICK_ROM = 0x5803, EXPORT_REPORT = 0x5804;
 
     private final Runnable poll = new Runnable() {
         @Override public void run() {
@@ -210,6 +210,46 @@ public final class XdActivity extends BorealisActivity implements DisplayManager
         if (!part.renameTo(f)) throw new java.io.IOException("rename");
     }
 
+    /** SAVE A REPORT on the companion's status screen: the page's part, this app's recent log; the player picks where it goes. */
+    void exportReport(String pageText) {
+        String dir = null;
+        try { dir = Os.getenv("XD_COMPANION_DIR"); } catch (Exception ignored) { }
+        if (dir == null || dir.isEmpty()) return;
+        final File folder = new File(dir);
+        new Thread(() -> {
+            StringBuilder b = new StringBuilder();
+            b.append("Pokemon XD Dual Screen report, ").append(new java.util.Date()).append("\n");
+            b.append("device: ").append(android.os.Build.MANUFACTURER).append(' ').append(android.os.Build.MODEL)
+             .append(", Android ").append(android.os.Build.VERSION.RELEASE).append("\n\n");
+            b.append("==== companion page ====\n").append(pageText).append("\n\n==== app log (newest last) ====\n");
+            try {
+                Process p = Runtime.getRuntime().exec(new String[]{"logcat", "-d", "-t", "800"});
+                try (java.io.BufferedReader r = new java.io.BufferedReader(new java.io.InputStreamReader(p.getInputStream()))) {
+                    for (String line; (line = r.readLine()) != null; ) b.append(line).append('\n');
+                }
+            } catch (Exception e) {
+                b.append("(the log could not be read: ").append(e.getMessage()).append(")\n");
+            }
+            try {
+                writeText(new File(folder, "report.txt"), b.toString());
+            } catch (Exception e) {
+                Log.e(TAG, "report", e);
+                return;
+            }
+            runOnUiThread(() -> {
+                try {
+                    Intent i = new Intent(Intent.ACTION_CREATE_DOCUMENT);
+                    i.addCategory(Intent.CATEGORY_OPENABLE);
+                    i.setType("text/plain");
+                    i.putExtra(Intent.EXTRA_TITLE, "xd-dual-screen-report-" + new java.text.SimpleDateFormat("yyyyMMdd-HHmm", java.util.Locale.US).format(new java.util.Date()) + ".txt");
+                    startActivityForResult(i, EXPORT_REPORT);
+                } catch (Exception e) {
+                    Log.e(TAG, "no file picker", e);
+                }
+            });
+        }, "xd-report").start();
+    }
+
     void exportGba() {
         runOnUiThread(() -> {
             File g = gbaDir();
@@ -251,6 +291,17 @@ public final class XdActivity extends BorealisActivity implements DisplayManager
 
     @Override
     protected void onActivityResult(int requestCode, int resultCode, Intent data) {
+        if (requestCode == EXPORT_REPORT) {
+            String dir = null;
+            try { dir = Os.getenv("XD_COMPANION_DIR"); } catch (Exception ignored) { }
+            if (resultCode != RESULT_OK || data == null || data.getData() == null || dir == null) return;
+            try (InputStream in = new java.io.FileInputStream(new File(dir, "report.txt")); OutputStream out = getContentResolver().openOutputStream(data.getData(), "wt")) {
+                if (out != null) copy(in, out);
+            } catch (Exception e) {
+                Log.e(TAG, "report copy failed", e);
+            }
+            return;
+        }
         if (requestCode == PICK_ROM) {
             if (resultCode == RESULT_OK && data != null && data.getData() != null) readRom(data.getData());
             return;

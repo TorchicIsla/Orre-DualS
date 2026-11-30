@@ -213,7 +213,12 @@ void TestGame(Game game, uint32_t hint) {
   std::vector<uint8_t> bad = file;
   bad[kSectorsPerSlot * kSectorSize + 6 * kSectorSize + 0x100] ^= 1;
   Save b;
-  check(!ReadSave(bad, Game::Unknown, b, error, warnings), "a damaged newest slot is refused" + tag);
+  check(ReadSave(bad, Game::Unknown, b, error, warnings) && b.slot == 0 && b.counter == 10 && b.PartyCount() == 2,
+        "a damaged newest slot: the older one is used, as the game does" + tag);
+  std::vector<uint8_t> onlyBad = bad;
+  std::memset(onlyBad.data(), 0xFF, kSectorsPerSlot * kSectorSize); // no older slot to fall back on
+  Save c;
+  check(!ReadSave(onlyBad, Game::Unknown, c, error, warnings), "a damaged newest slot and no older one is refused" + tag);
 }
 
 void TestPicking() {

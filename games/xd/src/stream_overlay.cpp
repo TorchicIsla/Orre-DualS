@@ -1304,6 +1304,15 @@ void CompanionLive(int tick) {
     }
   }
   PortXD_CompanionGba(sFolder.string().c_str(), tick, quiet ? 1 : 0); // Gen 3 trade (companion_gba.cpp)
+  static bool redoOnce = false; // 0.3.1: Mew's models were made with a black face; made again with the face fixed
+  if (!redoOnce) {
+    redoOnce = true;
+    std::error_code ec;
+    if (!fs::exists(sFolder / "faces" / ".remade1", ec)) {
+      for (const char* kind : {"still", "idle", "spin"}) fs::remove(sFolder / "faces" / (std::string("151_") + kind + ".txt"), ec);
+      WriteWhole(sFolder / "faces" / ".remade1", "Mew\n");
+    }
+  }
   PortXD_CompanionBattle(sFolder.string().c_str(), tick); // battle page (companion_battle.cpp)
   SlotTick(tick);
   /* Companion setting "make every Pokemon's 3D model": a still pose for each species, one at a time while quiet */
@@ -1385,15 +1394,21 @@ void CompanionLive(int tick) {
      that); otherwise they read as garbage. Write orre.js while it is open, again whenever it opens. */
   static bool mapWasOpen = false;
   static bool oldRemoved = false;
-  if (!oldRemoved) { // an earlier build wrote it from the tables while they held garbage
-    std::error_code ec;
-    fs::remove(sFolder / "orre.js", ec);
+  if (!oldRemoved) { // an early build wrote it from the tables while they held garbage: only a file without our mark goes
+    std::ifstream f(sFolder / "orre.js");
+    char head[48] = {};
+    if (f) f.read(head, sizeof head - 1);
+    f.close();
+    if (head[0] != 0 && std::strstr(head, "\"v\":2") == nullptr) {
+      std::error_code ec;
+      fs::remove(sFolder / "orre.js", ec);
+    }
     oldRemoved = true;
   }
   if (mapOpen && !mapWasOpen) mapDone = false;
   mapWasOpen = mapOpen;
   if (mapOpen && !mapDone && tick % 30 == 10 && worldmapXD_data != nullptr && worldmapXD_data_number != nullptr && *worldmapXD_data_number > 0) {
-    std::string t = "window.XDOrre&&XDOrre({\"places\":[";
+    std::string t = "window.XDOrre&&XDOrre({\"v\":2,\"places\":[";
     sMapXYZ.clear(), sMapIds.clear();
     const int n = *worldmapXD_data_number;
     const int cams = worldmap_cameradata_number != nullptr ? static_cast<int>(*worldmap_cameradata_number) : 0;
@@ -1695,7 +1710,7 @@ void CompanionStatus(int tick, bool dexDone, int nextFace) {
     faces = sSmallHave.size();
   }
   const bool data = pokemon_data != nullptr && pokemon_data_number != nullptr;
-  std::string t = "window.XDStatus&&XDStatus({\"build\":\"companion-17\",\"game_data\":" + std::string(data ? "1" : "0") +
+  std::string t = "window.XDStatus&&XDStatus({\"build\":\"companion-18\",\"game_data\":" + std::string(data ? "1" : "0") +
                   ",\"in_game\":" + (floordata != nullptr && GSfloorGetCurrent() != 0 ? "1" : "0") + ",\"disc_face\":" + JNum(sDiscFaceState) +
                   ",\"faces\":" + JNum(static_cast<int>(faces)) + ",\"next_face\":" + JNum(nextFace) + ",\"rows\":" + JNum(data ? *pokemon_data_number : 0) +
                   ",\"poke_face\":" + (poke_face != nullptr ? "1" : "0") + ",\"pieces\":" + (fs::exists(sFolder / "ui" / "hp2.png", ec) ? "1" : "0") +

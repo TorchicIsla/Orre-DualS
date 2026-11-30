@@ -51,6 +51,29 @@ final class CompanionPresentation extends Presentation {
             else if ("rom".equals(action)) ((XdActivity) c).pickRom();
         }
 
+        /** The status screen's SAVE A REPORT: the page's own part; the app adds its log and offers to save the file. */
+        @JavascriptInterface
+        public void report(String pageText) {
+            if (pageText == null || pageText.length() > 200000) return;
+            if (outer instanceof XdActivity) ((XdActivity) outer).exportReport(pageText);
+        }
+
+        /** A copy of something the page keeps (its achievements) in the companion folder: keep_<name>.js, read back at start. */
+        @JavascriptInterface
+        public void keep(String name, String json) {
+            if (name == null || json == null || !name.matches("[a-z]{1,10}") || json.length() > 65536) return;
+            String clean;
+            try { clean = new org.json.JSONObject(json).toString(); } catch (Exception e) { return; }
+            java.io.File tmp = new java.io.File(folder, "keep_" + name + ".js.part");
+            String js = "window.XDKeep&&XDKeep(\"" + name + "\"," + clean + ");\n";
+            try (java.io.FileOutputStream out = new java.io.FileOutputStream(tmp)) {
+                out.write(js.getBytes(java.nio.charset.StandardCharsets.UTF_8));
+            } catch (Exception e) {
+                return;
+            }
+            tmp.renameTo(new java.io.File(folder, "keep_" + name + ".js"));
+        }
+
         /** Companion settings the game side reads (companion_settings.txt): "premake=1". */
         @JavascriptInterface
         public void setting(String lines) {

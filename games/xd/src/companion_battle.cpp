@@ -17,14 +17,23 @@
 #include <cstdio>
 #include <cstring>
 #include <filesystem>
+#include <atomic>
+#include <chrono>
 #include <fstream>
+#include <mutex>
 #include <string>
+
+#include <imgui.h>
 
 #include <game/shared/menu_work.h>
 
 #include "xd_pokedex.h"
 
 extern "C" {
+void PortVideo_SetFrameDrawer(void (*draw)());
+void PortMenu_PictureRect(float* x, float* y, float* scale);
+float PortXD_GameTextWidth(const char* text, float scale);
+void PortXD_GameText(float x, float y, const char* text, uint8_t r, uint8_t g, uint8_t b, uint8_t a, float scale);
 uint8_t fightIsFight(void);
 void* fightFloorGetGcHeroFightTrainerPtr(void* floor);
 uint16_t fightFloorGetFightTrainerFightOutPokemonPtrAry(void* floor, void* trainer, void** ary, uint8_t ally, uint8_t fightOut);
@@ -94,6 +103,54 @@ bool sHideSetting = true; // companion_settings.txt hidebm=0 turns it off
 bool sReveal = false;     // a choice was handed to the top screen: show the menu until it closes
 int sMenuGone = 0;
 bool sHide = false;
+/* the top screen's sign while the menu is hidden ("CHOOSE ON THE BOTTOM SCREEN"): companion_settings.txt bsign=0 turns it
+   off. It shows at the bottom edge, then after 3 seconds slides down until only its top shows. Drawn on the render thread. */
+bool sSignSetting = true;
+std::atomic<bool> sSignOn{false};
+std::atomic<long long> sSignSince{0};
+std::mutex sSignLock;
+std::string sSignName;
+long long NowMs() {
+  return std::chrono::duration_cast<std::chrono::milliseconds>(std::chrono::steady_clock::now().time_since_epoch()).count();
+}
+void DrawSign() {
+  if (!sSignOn.load()) return;
+  std::string name;
+  {
+    std::lock_guard<std::mutex> l(sSignLock);
+    name = sSignName;
+  }
+  float x0 = 0, y0 = 0, sc = 1;
+  PortMenu_PictureRect(&x0, &y0, &sc);
+  if (sc <= 0.f) return;
+  ImDrawList* dl = ImGui::GetForegroundDrawList();
+  auto P = [&](float x, float y) { return ImVec2(x0 + x * sc, y0 + y * sc); };
+  const char* text = "CHOOSE ON THE BOTTOM SCREEN";
+  const float ts = 0.72f, ns = 0.6f;
+  const float tw = PortXD_GameTextWidth(text, ts), nw = name.empty() ? 0.f : PortXD_GameTextWidth(name.c_str(), ns);
+  const float h = 30.f, tab = name.empty() ? 0.f : nw + 14.f;
+  const float w = 6.f + 8.f + tab + (tab > 0.f ? 10.f : 0.f) + tw + 12.f + 12.f + 8.f + 6.f;
+  /* 3 s at the bottom edge, then 0.35 s down until 8 units show */
+  const float t = static_cast<float>(NowMs() - sSignSince.load()) / 1000.f;
+  const float k = t < 3.f ? 0.f : t > 3.35f ? 1.f : (t - 3.f) / 0.35f;
+  const float top = 440.f + (472.f - 440.f) * (k * k * (3.f - 2.f * k));
+  const float left = 320.f - w * 0.5f;
+  dl->AddRectFilled(P(left, top + 2.f), P(left + w, top + h + 2.f), IM_COL32(0, 0, 0, 110), 9.f * sc);           // shadow
+  dl->AddRectFilled(P(left, top), P(left + w, top + h), IM_COL32(190, 190, 197, 255), 9.f * sc);           // the game's grey frame
+  dl->AddRectFilled(P(left + 4.f, top + 4.f), P(left + w - 4.f, top + h - 4.f), IM_COL32(16, 16, 20, 255), 6.f * sc);
+  float x = left + 4.f + 6.f;
+  if (tab > 0.f) {
+    dl->AddRectFilled(P(x, top + 7.f), P(x + tab, top + h - 7.f), IM_COL32(214, 34, 40, 255), 3.f * sc);
+    PortXD_GameText(x + 7.f, top + 8.f, name.c_str(), 255, 255, 255, 255, ns);
+    x += tab + 10.f;
+  }
+  PortXD_GameText(x, top + 6.f, text, 255, 255, 255, 255, ts);
+  x += tw + 12.f;
+  dl->AddTriangleFilled(P(x, top + 11.f), P(x + 12.f, top + 11.f), P(x + 6.f, top + 19.f), IM_COL32(255, 216, 74, 255));
+}
+struct SignRegister {
+  SignRegister() { PortVideo_SetFrameDrawer(&DrawSign); }
+} sSignRegister;
 
 std::string Esc(const std::string& s) {
   std::string o = "\"";
@@ -287,9 +344,11 @@ extern "C" void PortXD_CompanionBattle(const char* dirText, int tick) {
   if (tick % 300 == 140) {
     std::ifstream f(dir / "companion_settings.txt");
     std::string line;
-    sHideSetting = true;
-    while (f && std::getline(f, line))
+    sHideSetting = true, sSignSetting = true;
+    while (f && std::getline(f, line)) {
       if (line.rfind("hidebm=0", 0) == 0) sHideSetting = false;
+      if (line.rfind("bsign=0", 0) == 0) sSignSetting = false;
+    }
   }
   {
     const bool menuUp = fight && windowGetActiveID() == kTopMenu;
@@ -299,6 +358,9 @@ extern "C" void PortXD_CompanionBattle(const char* dirText, int tick) {
       sMenuGone = 0;
     }
     sHide = fight && hero != nullptr && !online && sHideSetting && sPageShown && !sReveal;
+    const bool sign = sHide && sSignSetting && menuUp && sPend.kind == 0;
+    if (sign && !sSignOn.load()) sSignSince.store(NowMs());
+    sSignOn.store(sign);
   }
   if (tick % 10 != 3 && !(sPend.kind == 0 && !sResult.empty() && tick % 2 == 0)) return;
   std::string t = "window.XDBattle&&XDBattle({\"on\":" + std::string(fight && hero != nullptr ? "1" : "0");
@@ -318,6 +380,12 @@ extern "C" void PortXD_CompanionBattle(const char* dirText, int tick) {
         if (static_cast<const void*>(fightOutPokemonGetNicknamePtr(ours[i])) == static_cast<const void*>(name)) ask = SlotOf(hero, ours[i]) + 1;
       for (uint16_t i = 0; i < nOurs && i < 8 && ask == 0; i++)
         if (SameName(name, static_cast<const uint16_t*>(fightOutPokemonGetNicknamePtr(ours[i])))) ask = SlotOf(hero, ours[i]) + 1;
+      for (uint16_t i = 0; i < nOurs && i < 8; i++) // the sign's name tab: the Pokemon that is choosing
+        if (ask != 0 && SlotOf(hero, ours[i]) + 1 == ask)
+          if (void* p = fightOutPokemonGetPokemonPtr(ours[i])) {
+            std::lock_guard<std::mutex> l(sSignLock);
+            sSignName = MonText(p);
+          }
       t += ",\"run\":" + std::to_string(reinterpret_cast<const uint8_t*>(w->params[0])[0x16]);
     }
     t += ",\"ask\":" + std::to_string(ask) + ",\"ours\":[";

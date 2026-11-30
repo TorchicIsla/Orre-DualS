@@ -2,6 +2,28 @@
 
 The version is in `DS_VERSION`. Each push to `dual-screen` builds that version; its section below becomes the release notes on GitHub. Raise the version for a new release; a rebuild of the same version replaces that release's APK.
 
+## v0.3.1
+
+A bugfix update.
+
+### Fixed
+- **Pokédex search:** the bottom screen can't open the phone's keyboard, so search now has its own letter pad (A–Z, 0–9, . and -). Tap the search bar; DONE or Select+B closes it.
+- **Pokédex TYPE menu** no longer snaps shut, and the list no longer jumps to the top: the Pokédex only redraws when it changes.
+- **The Orre map** is kept between launches (it was cleared every time the game started). Open the world map once more after updating.
+- **Mew's face** on the companion's 3D model was black. Mew's models are made again once.
+- **GBA trade:** a save whose newest copy is damaged now uses the older copy, as the GBA game does, instead of being refused. Backups no longer pile up (the newest 10 are kept) and two trades in the same second no longer share one.
+- **Widescreen summary:** the header band now reaches the edges. The status screen lists every piece of a full-screen menu, to fix the rest.
+
+### New
+- **Battle, top screen:** while the menu is hidden, a small "Choose on the bottom screen" sign shows at the bottom edge, then slides down after 3 seconds. It can be turned off in ⚙ (Battle).
+- **SAVE A REPORT** on the status screen (tap the ball 3 times): one text file with the status, the app's recent log and any page errors, saved where you choose.
+- If something on the bottom screen breaks, the ball gets a small red mark, and the error goes into the report.
+- Achievements, trades and places visited are also kept in the companion folder, so they come back if Android clears the companion's storage.
+- The version and build number show in ⚙ and on the status screen.
+
+### Changed
+- The battle page opens sooner when a battle starts.
+
 ## v0.3
 
 ### New

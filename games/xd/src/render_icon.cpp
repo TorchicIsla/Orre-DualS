@@ -457,10 +457,17 @@ float PoseFrame() {
 
 uint32_t sShownFrame = 0;
 extern "C" uint32_t* __hsd_rand_seed_hold;
-void FreezeTexAnim(_GSmodel* m) {
+/* live (the companion's models): the face's texture animation (eyes, mouth) first plays a few frames, as in the game,
+   and is then held where it is. Holding it at frame 0 from the start drew some faces black (Mew: "a ski mask"). */
+void FreezeTexAnim(_GSmodel* m, uint32_t frame) {
+  if (sLive && frame - sShownFrame < 12) {
+    if (GSmodelCanAnimate(m) != 0) GSmodelSetAnimRate(m, 0.f), GSmodelSetAnimFrame(m, PoseFrame());
+    return;
+  }
+  const float tex = sLive ? m->texAnimFrame : 0.f;
   GSmodelStopTexAnimation(m);
   GSmodelSetTexAnimRate(m, 0.f);
-  GSmodelSetTexAnimFrame(m, 0.f);
+  GSmodelSetTexAnimFrame(m, tex);
   if (GSmodelCanAnimate(m) != 0) {
     GSmodelSetAnimRate(m, 0.f);
     GSmodelSetAnimFrame(m, PoseFrame());
@@ -469,14 +476,14 @@ void FreezeTexAnim(_GSmodel* m) {
 void ReseedEffects(uint32_t frame) {
   if (PoseFrame() < 0.f || sStep < Step::Settle || sStep > Step::Drawn) return;
   if (sLive) {
-    if (sCurrent < sJobs.size() && sJobs[sCurrent].model != nullptr) FreezeTexAnim(sJobs[sCurrent].model);
+    if (sCurrent < sJobs.size() && sJobs[sCurrent].model != nullptr) FreezeTexAnim(sJobs[sCurrent].model, frame);
     return;
   }
   if (__hsd_rand_seed_hold == nullptr) return;
   uint32_t h = static_cast<uint32_t>(sCurrent) * 2654435761u + (frame - sShownFrame) * 40503u + 0x6D2B79F5u;
   h ^= h >> 15, h *= 2246822519u, h ^= h >> 13;
   *__hsd_rand_seed_hold = h;
-  if (sCurrent < sJobs.size() && sJobs[sCurrent].model != nullptr) FreezeTexAnim(sJobs[sCurrent].model);
+  if (sCurrent < sJobs.size() && sJobs[sCurrent].model != nullptr) FreezeTexAnim(sJobs[sCurrent].model, frame);
 }
 
 void PoseLog(const char* what, const Job& job) {
@@ -1135,7 +1142,7 @@ void OnFrame(uint32_t frame) {
       }
       if (PoseFrame() >= 0.f && !job.posed && GSmodelCanAnimate(job.model) != 0) {
         GSmodelSetAnimFrame(job.model, PoseFrame());
-        GSmodelSetTexAnimFrame(job.model, 0.f);
+        if (!sLive) GSmodelSetTexAnimFrame(job.model, 0.f);
         job.posed = true;
         PoseLog("posed", job);
         sStepFrame = frame - 16;

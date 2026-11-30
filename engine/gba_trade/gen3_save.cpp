@@ -239,6 +239,69 @@ void Save::RegisterInDex(uint16_t national, uint32_t pid) {
   }
 }
 
+namespace {
+bool ReadSlot(const std::vector<uint8_t>& bytes, const SlotScan& slot, int use, Game forced, Save& out, std::string& error,
+              std::vector<std::string>& warnings) {
+  Save s;
+  s.file = bytes;
+  s.slot = use;
+  s.counter = slot.counter;
+  s.firstSector = slot.firstSector;
+  for (int id = 0; id < kSectorsPerSlot; id++) {
+    std::memcpy(s.sections[id].data(), slot.sector[id], kSectorDataSize);
+  }
+
+  const uint32_t hint = Rd32(s.Sb2(0xAC));
+  const Game hinted = hint == 0 ? Game::RubySapphire : hint == 1 ? Game::FireRedLeafGreen : Game::Emerald;
+  Game chosen = Game::Unknown;
+  int bestScore = -1;
+  for (Game g : {hinted, Game::RubySapphire, Game::Emerald, Game::FireRedLeafGreen}) {
+    s.game = g;
+    const int score = LayoutScore(s);
+    if (score > bestScore) {
+      bestScore = score;
+      chosen = g;
+    }
+  }
+  if (forced != Game::Unknown) {
+    s.game = forced;
+    const int score = LayoutScore(s);
+    if (score < 0) {
+      error = std::string("this save doesn't look like ") + GameName(forced) +
+              " (its party can't be read that way)" +
+              (chosen != Game::Unknown && bestScore >= 0 ? std::string("; it looks like ") + GameName(chosen) : "");
+      return false;
+    }
+    if (chosen != forced && bestScore > score) {
+      warnings.push_back(std::string("the save fits ") + GameName(chosen) + " better than " + GameName(forced) +
+                         " (used " + GameName(forced) + " as asked)");
+    }
+  } else {
+    if (bestScore < 0) {
+      error = "the save's party can't be read with any of the GBA games' layouts (an empty party, a damaged "
+              "save, or not Ruby/Sapphire/Emerald/FireRed/LeafGreen)";
+      return false;
+    }
+    if (bestScore < 20) {
+      warnings.push_back("the save's three Pokedex copies don't agree; guessed it is " + std::string(GameName(chosen)));
+    }
+    s.game = chosen;
+  }
+
+  for (int id = 0; id < kSectorsPerSlot; id++) {
+    const uint16_t len = MatchingLength(slot.sector[id], s.L(), id);
+    if (len == 0) {
+      error = "the save is damaged: section " + std::to_string(id) +
+              " fails its checksum (load and save it in the game or emulator once, then try again)";
+      return false;
+    }
+    s.checksumLength[id] = len;
+  }
+  out = std::move(s);
+  return true;
+}
+}
+
 bool ReadSave(const std::vector<uint8_t>& bytes, Game forced, Save& out, std::string& error,
               std::vector<std::string>& warnings) {
   if (bytes.size() < kFlashSize || bytes.size() > kFlashSize + 0x100) {
@@ -280,64 +343,26 @@ bool ReadSave(const std::vector<uint8_t>& bytes, Game forced, Save& out, std::st
     }
   }
 
-  Save s;
-  s.file = bytes;
-  s.slot = best;
-  s.counter = slots[best].counter;
-  s.firstSector = slots[best].firstSector;
-  for (int id = 0; id < kSectorsPerSlot; id++) {
-    std::memcpy(s.sections[id].data(), slots[best].sector[id], kSectorDataSize);
+  /* the newest slot first; if one of its sections fails its checksum, the older slot, as the GBA game itself does */
+  std::string firstError;
+  for (int attempt = 0; attempt < 2; attempt++) {
+    const int use = attempt == 0 ? best : 1 - best;
+    if (attempt == 1 && !slots[use].valid) break;
+    std::string why;
+    std::vector<std::string> notes;
+    Save s;
+    if (!ReadSlot(bytes, slots[use], use, forced, s, why, notes)) {
+      if (attempt == 0) firstError = why;
+      if (why.rfind("the save is damaged", 0) != 0) break; // a game that doesn't fit: the older slot won't fit either
+      continue;
+    }
+    for (std::string& n : notes) warnings.push_back(std::move(n));
+    if (attempt == 1) warnings.push_back("the newest save slot is damaged; used the older one, as the game would");
+    out = std::move(s);
+    return true;
   }
-
-  const uint32_t hint = Rd32(s.Sb2(0xAC));
-  const Game hinted = hint == 0 ? Game::RubySapphire : hint == 1 ? Game::FireRedLeafGreen : Game::Emerald;
-  Game chosen = Game::Unknown;
-  int bestScore = -1;
-  for (Game g : {hinted, Game::RubySapphire, Game::Emerald, Game::FireRedLeafGreen}) {
-    s.game = g;
-    const int score = LayoutScore(s);
-    if (score > bestScore) {
-      bestScore = score;
-      chosen = g;
-    }
-  }
-  if (forced != Game::Unknown) {
-    s.game = forced;
-    const int score = LayoutScore(s);
-    if (score < 0) {
-      error = std::string("this save doesn't look like ") + GameName(forced) +
-              " (its party can't be read that way)" +
-              (chosen != Game::Unknown && bestScore >= 0 ? std::string("; it looks like ") + GameName(chosen) : "");
-      return false;
-    }
-    if (chosen != forced && bestScore > score) {
-      warnings.push_back(std::string("the save fits ") + GameName(chosen) + " better than " + GameName(forced) +
-                         " (used " + GameName(forced) + " as asked)");
-    }
-  } else {
-    if (bestScore < 0) {
-      error = "the save's party can't be read with any of the GBA games' layouts (an empty party, a damaged "
-              "save, or not Ruby/Sapphire/Emerald/FireRed/LeafGreen)";
-      return false;
-    }
-    if (bestScore < 20) {
-      warnings.push_back("the save's three Pokedex copies don't agree; guessed it is " + std::string(GameName(chosen)));
-    }
-    s.game = chosen;
-  }
-
-  for (int id = 0; id < kSectorsPerSlot; id++) {
-    const uint16_t len = MatchingLength(slots[best].sector[id], s.L(), id);
-    if (len == 0) {
-      error = "the save is damaged: section " + std::to_string(id) +
-              " of the newest slot fails its checksum (a game would use the older slot or call the save "
-              "corrupted; load and save it in the game or emulator once, then try again)";
-      return false;
-    }
-    s.checksumLength[id] = len;
-  }
-  out = std::move(s);
-  return true;
+  error = firstError;
+  return false;
 }
 
 std::vector<uint8_t> WriteSave(const Save& save, std::string& error) {

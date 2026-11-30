@@ -550,6 +550,22 @@ extern "C" void PortXD_WideMenuSprite(const void* window, const void* sprite) {
 /* Full-screen menus (the summary, the PC, ...) are drawn for 4:3: the field showed at the sides. Their backdrop (a picture
    covering the whole 640x480 screen) is drawn wider, out to the edges of the wide picture, with the same texture area
    (stretched sideways); everything on it stays where it was. The caller restores x and w after drawing. */
+/* for the companion's status screen: what the last full-screen menu drew (its tall pictures), so a menu the stretch
+   misses can be seen and handled */
+static char sWideNote[200] = "";
+static uint32_t sWideNoteFlip = 0;
+static void NoteWide(const WinWorkLayout* w, const Box& b) {
+  if (b.y1 - b.y0 < 60) return;
+  const uint32_t flip = PortVI_GetFlipCount();
+  if (flip != sWideNoteFlip) {
+    sWideNoteFlip = flip;
+    std::snprintf(sWideNote, sizeof sWideNote, "menu 0x%X:", static_cast<unsigned>(w->menuID));
+  }
+  const size_t n = std::strlen(sWideNote);
+  if (n + 24 < sizeof sWideNote) std::snprintf(sWideNote + n, sizeof sWideNote - n, " %d-%dx%d-%d", b.x0, b.x1, b.y0, b.y1);
+}
+extern "C" const char* PortXD_WideNote(void) { return sWideNote; }
+
 extern "C" int PortXD_WideBackdropBegin(const void* window, void* sprite, int16_t* saveX, int16_t* saveW) {
   sStretch = 0;
   float wide = 1.f;
@@ -559,15 +575,18 @@ extern "C" int PortXD_WideBackdropBegin(const void* window, void* sprite, int16_
   auto* sp = static_cast<SpriteWorkLayout*>(sprite);
   if (!picture(sp) || hook(sp)) return 0;
   const Box b = box_of(p->w, sp);
-  if (b.x0 > 16 || b.x1 < 624 || b.y1 - b.y0 < 240) return 0;
+  NoteWide(p->w, b);
+  /* a backdrop: a tall picture that reaches the left and / or right edge of the 4:3 screen (one picture or several) */
+  const bool left = b.x0 <= 16, right = b.x1 >= 624;
+  if ((!left && !right) || b.y1 - b.y0 < 120) return 0;
   const int bar = static_cast<int>(320.0f * (wide - 1.0f) + 0.5f);
   if (bar <= 0) return 0;
   *saveX = sp->x;
   *saveW = sp->w;
-  const int w = std::abs(static_cast<int>(sp->w)) + 2 * bar;
-  sp->x = static_cast<s16>(sp->x - bar);
+  const int w = std::abs(static_cast<int>(sp->w)) + (left ? bar : 0) + (right ? bar : 0);
+  if (left) sp->x = static_cast<s16>(sp->x - bar);
   sp->w = static_cast<s16>(sp->w < 0 ? -w : w);
-  sStretch = bar;
+  sStretch = left && right ? bar : 0; // only a full-width picture opens the scissor
   return 1;
 }
 

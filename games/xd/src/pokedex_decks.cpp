@@ -23,6 +23,7 @@
 
 extern "C" {
 u32 getDeckResourceID(u8 kind);
+u32 floorGetPlaceName(u32 floorID);
 u16* GSmsgGetGSchar(u32 msg);
 }
 
@@ -153,7 +154,11 @@ std::string BattlePlace(uint32_t b, std::string* who) {
   if (!sDecksRead) ReadDecks();
   const FightEncountData& fe = static_cast<const FightEncountData*>(fight_encount_data)[b];
   const auto* floors = static_cast<const FightFloorData*>(fight_floor_data);
-  const std::string arena = floors != nullptr && fe.fightFloorDataId < *fight_floor_data_number ? Words(floors[fe.fightFloorDataId].name) : std::string();
+  const bool known = floors != nullptr && fe.fightFloorDataId < *fight_floor_data_number;
+  /* the map's own place name (as the game shows it); the battle floor's name is an internal one, Japanese for some */
+  const uint32_t placeMsg = known && floors[fe.fightFloorDataId].floorDataId != 0 ? floorGetPlaceName(floors[fe.fightFloorDataId].floorDataId) : 0;
+  const std::string place = placeMsg != 0 ? Words(placeMsg) : std::string();
+  const std::string arena = !place.empty() ? place : known ? Words(floors[fe.fightFloorDataId].name) : std::string();
   for (int slot = 0; slot < 4 && who != nullptr && who->empty(); slot++) {
     const uint32_t ids = fe.trainerInfo[slot].ids;
     const uint32_t grp = ids >> 16, trainerIndex = ids & 0xFFFF;
@@ -162,7 +167,8 @@ std::string BattlePlace(uint32_t b, std::string* who) {
     if (deck == sDecks.end() || trainerIndex >= deck->second.size()) continue;
     *who = Words(deck->second[trainerIndex].nameMsg);
   }
-  return arena.empty() ? arena : PlaceOf(arena);
+  if (place.empty() && who != nullptr && Plain(*who) && !Plain(arena)) return std::string(); // an internal (Japanese) name in a Western game: none
+  return arena.empty() || !place.empty() ? arena : PlaceOf(arena);
 }
 
 void AddTrainerPlaces(std::map<uint16_t, ep::Where>& where) {

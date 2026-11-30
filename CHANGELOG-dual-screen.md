@@ -2,6 +2,19 @@
 
 The version is in `DS_VERSION`. Each push to `dual-screen` builds that version; its section below becomes the release notes on GitHub. Raise the version for a new release; a rebuild of the same version replaces that release's APK.
 
+## v0.2
+
+### New
+- **15 more achievements (43 in all):** the story (bosses beaten, finishing the game), trainer battles won, the Colosseums, Mt. Battle, Battle CDs, Battle Bingo and the Lucky Egg quest.
+
+### Fixed
+- **Home tiles were empty on the device** (Pokédex, Purification, map and trade pictures). The home layout now uses fixed sizes the device's browser handles.
+- **TIPS showed internal Japanese place names** (e.g. "アゲトビレッジ2"). It now uses the map's own place name as the game shows it, or none.
+- **Widescreen menus:** the backdrop stretch now also covers screens built from several pictures. The status screen (tap the ball 3 times) shows what a full-screen menu drew ("wide"), to help with any screen it still misses.
+- **Snag and purify counts** count the 83 story Shadow Pokémon.
+- **Three settings and launcher texts showed a path without its backslash** (and never matched their translations).
+- **Battle page:** taps are checked before the game uses them.
+
 ## v0.1
 
 The first public release of **Pokémon XD Dual Screen**: the Android build of the Pokémon XD PC Port with a companion on the second screen, made for dual-screen handhelds like the AYN Thor. The game runs on the top screen; the bottom screen is a live companion in the native XD style that reads everything from your own game as you play.

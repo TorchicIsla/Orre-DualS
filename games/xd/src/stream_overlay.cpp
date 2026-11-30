@@ -72,6 +72,7 @@ BOOL darkPokemonBiosGetFightFlag(u16 id);
 BOOL darkPokemonBiosGetSnatchSuccessFlag(u16 id);
 BOOL darkPokemonBiosGetReliveFlag(u16 id);
 int PortXD_StoryStepCount(void);
+const char* PortXD_WideNote(void);
 int PortXD_GameProgress(int* v, int n);
 int PortXD_StoryStep(int i, unsigned* battle, unsigned* story);
 f32 pokemonGetDp(void* pokemon);
@@ -1584,7 +1585,7 @@ void CompanionStatus(int tick, bool dexDone, int nextFace) {
                   ",\"poke_face\":" + (poke_face != nullptr ? "1" : "0") + ",\"pieces\":" + (fs::exists(sFolder / "ui" / "hp2.png", ec) ? "1" : "0") +
                   ",\"fonts\":" + (fs::exists(sFolder / "font" / "xd1.ttf", ec) ? "1" : "0") + ",\"dex\":" + (dexDone ? "1" : "0") +
                   ",\"dex_species\":" + JNum(sDexCount) + ",\"face_hits\":" + JNum(sDiscFaceHits) + ",\"face_misses\":" + JNum(sDiscFaceMisses) +
-                  ",\"face_note\":" + JsonString(sDiscFaceNote) + ",\"models\":" + JsonString(PortXD_CompanionModelsNote()) + ",\"orre_writes\":" + JNum(sOrreWrites) + ",\"map\":" + JsonString(PortXD_CompanionMapNote()) + ",\"party_writes\":" + JNum(static_cast<int>(sWrites)) + ",\"folder\":" + JsonString(sFolder.string()) + "});\n";
+                  ",\"face_note\":" + JsonString(sDiscFaceNote) + ",\"models\":" + JsonString(PortXD_CompanionModelsNote()) + ",\"orre_writes\":" + JNum(sOrreWrites) + ",\"map\":" + JsonString(PortXD_CompanionMapNote()) + ",\"wide\":" + JsonString(PortXD_WideNote()) + ",\"party_writes\":" + JNum(static_cast<int>(sWrites)) + ",\"folder\":" + JsonString(sFolder.string()) + "});\n";
   static std::string last;
   if (t != last && WriteWhole(sFolder / "status.js", t)) last = t;
 }

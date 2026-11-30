@@ -4,6 +4,7 @@
 # Runs on every push to the dual-screen branch, or by hand (Actions > Android dual-screen build > Run workflow).
 # Every run also pushes its logs to the branch "ci-logs" (logs/<run number>/), so they can be read with plain git.
 # No game data is needed, used or uploaded: the game's code is built from the public decompilation.
+# (Rebuild 27: an empty commit does not start this workflow, because of the paths filter.)
 name: Android dual-screen build
 
 on:

@@ -1,4 +1,4 @@
-# Orre DualS
+# Orre - DualS
 
 **A new way to explore Orre, built for dual-screen Android handhelds.**
 

@@ -97,6 +97,7 @@ void* wazaDataBiosGetPtr(u16 id);
 u32 wazaDataBiosGetName(void* waza);
 void* pokemonSeikakuDataBiosGetPtr(u32 id);
 uint32_t floorGetPlaceName(uint32_t floorID);
+u32 GSflagGet(u32 id);
 void GSmodelGetPosition(void* model, void* out);
 int PortXD_CompanionMapCapture(const char* dir, const float* places, const int* ids, int n);
 const char* PortXD_CompanionMapNote(void);
@@ -1244,6 +1245,37 @@ void CompanionLive(int tick) {
   static bool captured = false;
   if (mapOpen && mapDone && !captured && sMapIds.size() >= 3)
     captured = PortXD_CompanionMapCapture(sFolder.string().c_str(), sMapXYZ.data(), sMapIds.data(), static_cast<int>(sMapIds.size())) != 0;
+  /* Item boxes: the game's own list (each box's room, item, count, and the flag set once it is opened) */
+  if (tick % 300 == 200 && floor != 0 && !battle && floor_tresure_list != nullptr && floor_tresure_list_number != nullptr) {
+    struct TreasureView {
+      u8 bits, count;
+      s16 angle;
+      u16 floorID, eventFlag, flagB;
+      u8 pad[2];
+      u32 item;
+      f32 x, y, z;
+    };
+    static_assert(sizeof(TreasureView) == 28, "FloorTresure is 28 bytes");
+    const auto* list = static_cast<const TreasureView*>(floor_tresure_list);
+    const u32 n = *floor_tresure_list_number;
+    std::string t = "window.XDItems&&XDItems({\"items\":[";
+    bool first = true;
+    for (u32 i = 0; i < n && i < 1024; i++) {
+      const TreasureView& b = list[i];
+      if (b.item == 0 || b.item > 0xFFFF || b.floorID == 0) continue;
+      const u32 key = floorGetPlaceName(b.floorID);
+      const std::string place = key != 0 ? Utf8Of(GSmsgGetGSchar(key)) : std::string();
+      void* ip = itemDataBiosGetPtr(static_cast<u16>(b.item));
+      const std::string name = ip != nullptr ? Utf8Of(GSmsgGetGSchar(itemDataBiosGetName(ip))) : std::string();
+      if (place.empty() || name.empty()) continue;
+      const bool got = b.eventFlag != 0 && GSflagGet(b.eventFlag) != 0;
+      t += std::string(first ? "" : ",") + "[" + JsonString(place) + "," + JsonString(name) + "," + JNum(b.count ? b.count : 1) + "," + (got ? "1" : "0") + "," + JNum(b.floorID) + "]";
+      first = false;
+    }
+    t += "]});\n";
+    static std::string last;
+    if (!first && t != last && WriteWhole(sFolder / "items.js", t)) last = t;
+  }
   if (tick % 30 == 15 && floor != 0 && !battle) {
     const u32 key = floorGetPlaceName(static_cast<uint32_t>(floor));
     const std::string place = key != 0 ? Utf8Of(GSmsgGetGSchar(key)) : std::string();
@@ -1267,7 +1299,7 @@ void CompanionExtras() {
       bool have;
       {
         std::lock_guard<std::mutex> g(sMu);
-        have = sSmallHave.count(nextFace) != 0 && sSilHave.count(nextFace) != 0;
+        have = sSmallHave.count(nextFace) != 0;
       }
       if (!have && pokemon_data[nextFace].numPokemon != 0) TryGameFace(nextFace);
     }
@@ -1350,7 +1382,7 @@ void CompanionStatus(int tick, bool dexDone, int nextFace) {
     faces = sSmallHave.size();
   }
   const bool data = pokemon_data != nullptr && pokemon_data_number != nullptr;
-  std::string t = "window.XDStatus&&XDStatus({\"build\":\"companion-12\",\"game_data\":" + std::string(data ? "1" : "0") +
+  std::string t = "window.XDStatus&&XDStatus({\"build\":\"companion-13\",\"game_data\":" + std::string(data ? "1" : "0") +
                   ",\"in_game\":" + (floordata != nullptr && GSfloorGetCurrent() != 0 ? "1" : "0") + ",\"disc_face\":" + JNum(sDiscFaceState) +
                   ",\"faces\":" + JNum(static_cast<int>(faces)) + ",\"next_face\":" + JNum(nextFace) + ",\"rows\":" + JNum(data ? *pokemon_data_number : 0) +
                   ",\"poke_face\":" + (poke_face != nullptr ? "1" : "0") + ",\"pieces\":" + (fs::exists(sFolder / "ui" / "hp2.png", ec) ? "1" : "0") +

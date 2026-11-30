@@ -152,7 +152,7 @@ body{display:grid;place-items:center;font-family:var(--f);color:var(--ink);-webk
 .mtabs button.on{background:linear-gradient(180deg,#f0423e,var(--red));color:#fff;box-shadow:inset 0 0 0 2px #111}
 .ent.unk{background:#141417}.ent.unk b{color:#666;letter-spacing:2px}.ent.unk .ic{box-shadow:inset 0 0 0 3px #333}
 .ent.unk .ic img{filter:var(--sil)}.ent.unk .lt{color:#222}
-:root{--sil:drop-shadow(0 0 1.5px rgba(170,190,240,.8))}
+:root{--sil:grayscale(1) brightness(.55) contrast(.9)}
 .ent.unk .ic,.sf.unk,.f3.unk,.mosaic span.s,.pic.unk{background:radial-gradient(circle at 50% 40%,#4a5266,#1a1d26 78%)}
 .sf.unk img,.f3.unk img,.mosaic span.s img,.pic.unk img{filter:var(--sil)}
 .here{display:flex;align-items:center;gap:18px;margin-bottom:14px}
@@ -205,6 +205,9 @@ body{display:grid;place-items:center;font-family:var(--f);color:var(--ink);-webk
 .tipbar{margin-top:16px;height:60px;border-radius:16px;background:#050506;box-shadow:inset 0 0 0 3px #6a6a70;display:flex;align-items:center;gap:16px;padding:0 20px;font:600 22px var(--f)}
 .tipbar b{padding:4px 12px;border-radius:8px;background:var(--red);font:800 18px var(--f)}
 .orre2{position:absolute;inset:0}
+.itm{display:flex;align-items:center;gap:12px;padding:8px 4px;border-bottom:1px solid #222;font:700 24px var(--f);color:#fff}
+.itm small{margin-left:auto;font:600 16px var(--f);color:#888}.itm .ib{width:30px;text-align:center;color:#5fe3ff}
+.itm.got{color:#666}.itm.got .ib{color:#4c4}.isum{font:800 18px var(--f);color:#ffd84a;margin-bottom:6px}
 .orre2{container-type:size}
 .zoomable{touch-action:none}
 .zoomable .osq{transform:translate(-50%,-50%) translate(var(--tx,0px),var(--ty,0px)) scale(var(--z,1));transform-origin:50% 50%}
@@ -299,13 +302,17 @@ function party(){
 let PLACE='',viewPlace=null,VISITED=[],mapAll=false;
 try{VISITED=JSON.parse(localStorage.getItem('xdvisited')||'[]')}catch(e){}
 const norm=t=>String(t||'').trim().toLowerCase();
+const pn=t=>norm(t).replace(/[éè]/g,'e').replace(/[^a-z0-9]+/g,' ').trim();
+function placeMatch(a,place){const x=pn(a),p=pn(place);return !!p&&(x===p||x.startsWith(p+' ')||p.startsWith(x+' '))}
+let ITEMS=null;window.XDItems=o=>{if(!o||!o.items)return;const k=JSON.stringify(o.items);if(ITEMS&&k===JSON.stringify(ITEMS))return;ITEMS=o.items;if(PAGES[cur]==='p1')map();if(PAGES[cur]==='ph')home()};
+function itemsAt(place){return (ITEMS||[]).filter(i=>placeMatch(i[0],place))}
 function places(){const out=[];if(DEX)for(const k in DEX)for(const w of DEX[k].ws){if(w[1]&&!out.some(x=>norm(x)===norm(w[1])))out.push(w[1])}
  for(const v of VISITED)if(!out.some(x=>norm(x)===norm(v)))out.push(v);return out}
-function shadowsAt(place){const out=[];if(!DEX)return out;for(const k in DEX){const d=DEX[k];for(const w of d.ws){if(norm(w[1])!==norm(place))continue;
- const id=+k,s=CAUGHT.has(id)?'snag':SEEN.has(id)?'seen':'no';out.push({id,who:w[0],lv:w[2],s,name:s==='no'?'?????':d.name})}}return out}
+function shadowsAt(place){const out=[];if(!DEX)return out;for(const k in DEX){const d=DEX[k];for(const w of d.ws){if(!placeMatch(w[1],place))continue;
+ const id=+k,s=CAUGHT.has(id)?'snag':SEEN.has(id)?'seen':'no';out.push({id,who:w[0],lv:w[2],s,at:w[1],name:s==='no'?'?????':d.name})}}return out}
 function map(){
  if(mapAll){$('p1').innerHTML=`<div class="here"><div class="pin2"></div><div><h2 class="tx">ORRE</h2><p class="tx">Every place · red: you are here · yellow: visited</p></div><button class="livechip off" id="golive">MY AREA</button></div>
-  <div class="frame" style="height:540px;position:relative;overflow:hidden"><div class="orre2 zoomable">${orreDots(true)||'<span style="position:absolute;inset:0;display:grid;place-items:center;color:#888;font:700 26px var(--f);text-align:center;padding:40px">Open the world map in the game once: the places are read while it is on screen.</span>'}</div></div>
+  <div class="frame" style="height:800px;position:relative;overflow:hidden"><div class="orre2 zoomable">${orreDots(true)||'<span style="position:absolute;inset:0;display:grid;place-items:center;color:#888;font:700 26px var(--f);text-align:center;padding:40px">Open the world map in the game once: the places are read while it is on screen.</span>'}</div></div>
   ${ORRE&&!OMAP?`<details style="margin-top:8px;font:600 16px monospace;color:#9f9"><summary style="font:700 18px var(--f);color:#5fe3ff">Raw map data (for checking)</summary><div style="max-height:300px;overflow:auto;white-space:pre-wrap;word-break:break-all;background:#000;padding:10px;border-radius:8px">${esc(ORRERAW)}\n${ORRE.slice(0,40).map(q=>`${q.i} floor ${q.floor} cam ${q.cam} sel ${q.sel} flag ${q.flag} | ${q.name} | ${q.place||''} | ${(q.p||[]).join(', ')}`).map(esc).join('\n')}</div></details>`:''}
   <div class="tx" style="font:600 16px var(--f);color:#5fe3ff;margin-top:6px">Pinch to zoom, drag to move, double-tap to reset.</div>`;requestAnimationFrame(()=>{zoomApply();declutter()});return}
  const place=viewPlace||PLACE||(data.area||'');
@@ -315,8 +322,9 @@ function map(){
  const live=!viewPlace;
  $('p1').innerHTML=`<div class="here"><div class="pin2"></div><div><h2 class="tx">${esc(place.toUpperCase()||'—')}</h2><p class="tx">${live?'You are here':'Looking ahead'}</p></div><button class="livechip ${live?'':'off'}" id="golive">${live?'● LIVE':'BACK TO LIVE'}</button></div>
  <div class="tx" style="font:800 22px var(--f);margin-bottom:16px">SHADOWS ${sn}/${sh.length} SNAGGED<div class="pb"><i style="width:${sh.length?sn/sh.length*100:0}%;background:linear-gradient(#c48cff,#7a2cd6)"></i></div></div>
- <div class="two" style="height:600px"><div class="memo list"><div class="tab tx">SHADOW POKéMON HERE</div><div class="box">${sh.length?sh.map(x=>`<div class="sp tx" ${x.id?`data-n="${x.id}"`:''}><span class="sf ${x.s==='no'?'unk':''}">${x.id?`<img src="faces/${x.id}${x.s==='no'?'_sil':'_small'}.png" alt="" onerror="this.remove()">`:'?'}</span><div>${esc(x.name)}<small>${esc(x.who)}${x.lv?` · Lv ${x.lv}`:''}</small></div><span class="mk ${x.s==='snag'?'sn':x.s==='seen'?'sn2':'no'}" style="margin-left:auto">${x.s==='snag'?'SNAGGED':x.s==='seen'?'SEEN':'NOT MET'}</span></div>`).join(''):'<div class="tx" style="font:600 26px/1.5 var(--f);color:#888">No Shadow Pokémon here.</div>'}</div></div>
- <div class="memo list"><div class="tab tx">ITEMS HERE</div><div class="box tx" style="font:600 26px/1.5 var(--f);color:#888">Item spots for each area come in a later build.</div></div></div>
+ <div class="two" style="height:600px"><div class="memo list"><div class="tab tx">SHADOW POKéMON HERE</div><div class="box">${sh.length?sh.map(x=>`<div class="sp tx" ${x.id?`data-n="${x.id}"`:''}><span class="sf ${x.s==='no'?'unk':''}">${x.id?`<img src="faces/${x.id}_small.png" alt="" onerror="this.remove()">`:'?'}</span><div>${esc(x.name)}<small>${esc(x.who)}${x.lv?` · Lv ${x.lv}`:''}${x.at&&pn(x.at)!==pn(place)?` · ${esc(x.at)}`:''}</small></div><span class="mk ${x.s==='snag'?'sn':x.s==='seen'?'sn2':'no'}" style="margin-left:auto">${x.s==='snag'?'SNAGGED':x.s==='seen'?'SEEN':'NOT MET'}</span></div>`).join(''):'<div class="tx" style="font:600 26px/1.5 var(--f);color:#888">No Shadow Pokémon here.</div>'}</div></div>
+ <div class="memo list"><div class="tab tx">ITEMS HERE</div><div class="box tx">${(()=>{const it=itemsAt(place);if(!ITEMS)return '<div style="font:600 26px/1.5 var(--f);color:#888">Reading the item boxes…</div>';if(!it.length)return '<div style="font:600 26px/1.5 var(--f);color:#888">No item boxes here.</div>';
+ const left=it.filter(i=>!i[3]).length;return `<div class="isum">${left} of ${it.length} still to find</div>`+it.slice().sort((a,b)=>a[3]-b[3]).map(i=>`<div class="itm ${i[3]?'got':''}"><span class="ib">${i[3]?'✓':'◆'}</span><span>${esc(i[1])}${i[2]>1?` ×${i[2]}`:''}</span>${pn(i[0])!==pn(place)?`<small>${esc(i[0])}</small>`:''}</div>`).join('')})()}</div></div></div>
  <div class="ar"><button data-all="1">ALL PLACES</button>${places().map(a=>`<button data-place="${esc(a)}" class="${norm(a)===norm(place)?'on':VISITED.some(v=>norm(v)===norm(a))?'v':''}">${esc(a.toUpperCase())}</button>`).join('')}</div>`;
 }
 $('p1').onclick=e=>{if(e.target.closest('[data-all]')){mapAll=true;map();return}const b=e.target.closest('[data-place]');if(b){viewPlace=norm(b.dataset.place)===norm(PLACE)?null:b.dataset.place;map();return}
@@ -375,11 +383,11 @@ function home(){
  const place=PLACE||data.area||'';const sh=place?shadowsAt(place):[];const sn=sh.filter(x=>x.s==='snag').length;
  const caught=[...CAUGHT],seenN=SEEN.size||data.memo.length;
  let rest=[];try{rest=national().filter(e=>!CAUGHT.has(e.id)).map(e=>e.id)}catch(e){}
- const mos=Array.from({length:18},(_,k)=>{const id=caught[k],sid=rest[k-caught.length];return id?`<span><img src="faces/${id}_small.png" alt="" onerror="this.remove()"></span>`:`<span class="s">${sid?`<img src="faces/${sid}_sil.png" alt="" onerror="this.remove()">`:''}</span>`}).join('');
+ const mos=Array.from({length:18},(_,k)=>{const id=caught[k],sid=rest[k-caught.length];return id?`<span><img src="faces/${id}_small.png" alt="" onerror="this.remove()"></span>`:`<span class="s">${sid?`<img src="faces/${sid}_small.png" alt="" onerror="this.remove()">`:''}</span>`}).join('');
  const shp=P.filter(m=>m.shadow).slice(0,3);
  $('ph').innerHTML=`<div class="strip2">${sl}</div>
  <button class="tile here2" id="yah"><div class="hrow"><div class="pin3"></div><div style="flex:1;min-width:0"><div class="yah">YOU ARE HERE</div><div class="pl tx">${esc((place||'—').toUpperCase())}</div><div class="sub">${place?'Tap to open this area':'Waiting for the game…'}</div></div><span class="go tx">AREA ▶</span></div>
-  <div class="hstats"><div class="hs tx"><b>${sn}/${sh.length}</b>Shadows snagged here<span class="faces3">${sh.slice(0,4).map(x=>`<span class="f3 ${x.s==='snag'?'sn':x.s==='no'?'unk':''}"><img src="faces/${x.id}${x.s==='no'?'_sil':'_small'}.png" alt="" onerror="this.remove()"></span>`).join('')}</span></div><div class="hs tx"><b>${VISITED.length}</b>Places visited</div></div></button>
+  <div class="hstats"><div class="hs tx"><b>${sn}/${sh.length}</b>Shadows snagged here<span class="faces3">${sh.slice(0,4).map(x=>`<span class="f3 ${x.s==='snag'?'sn':x.s==='no'?'unk':''}"><img src="faces/${x.id}_small.png" alt="" onerror="this.remove()"></span>`).join('')}</span></div><div class="hs tx"><b>${VISITED.length}</b>Places visited</div></div></button>
  <div class="row3">
   <button class="tile" data-go="4"><div class="art"><div class="mosaic">${mos}</div><span class="badge">${CAUGHT.size} / 386</span></div><div><h3 class="tx"><i></i>Pokédex</h3><p>${seenN} seen · caught, where</p></div></button>
   <button class="tile" data-go="3"><div class="art"><div class="hg tx">${shp.length?shp.map(m=>`<div><span class="f">${pic(m)}</span><span>${esc(m.name)}<span class="g5">${[0,1,2,3,4].map(k=>`<i class="${k<m.heart?'on':''}"></i>`).join('')}</span></span></div>`).join(''):'<div style="display:block;color:#888;font:700 20px var(--f);text-align:center">No Shadow Pokémon in your party</div>'}</div></div><div><h3 class="tx"><i></i>Purification</h3><p>Heart gauges</p></div></button>
@@ -393,18 +401,18 @@ $('ph').onclick=e=>{const s=e.target.closest('[data-slot]');if(s){sel=+s.dataset
 setInterval(()=>{tipN++;if(PAGES[cur]==='ph'){const t=document.querySelector('#ph .tipbar');if(t)t.innerHTML='<b>TIP</b>'+esc(TIPS[tipN%TIPS.length])}},12000);
 function tips(){$('p2').innerHTML=data.tips.length?data.tips.map(t=>memo(esc(t[0]),`<span class="tx">${esc(t[1])}</span>`,'tip')).join(''):memo('TIPS','<div class="tx" style="font:600 28px/1.5 var(--f);color:#888">Tips for each area come in a later build.</div>','tip')}
 /* ---- Strategy Memo: met order, or National 1-386 with silhouettes ---- */
-let DEX=null,memoFilter='all',memoMode='met',SEEN=new Set(),CAUGHT=new Set();
+let DEX=null,memoFilter='all',memoMode='nat',SEEN=new Set(),CAUGHT=new Set();
 const nameOf=id=>DEX&&DEX[id]?DEX[id].name:'';
 function national(){if(!DEX)return[];const by={};for(const k in DEX){const d=DEX[k];if(d.n>=1&&d.n<=386&&!(d.n in by))by[d.n]=+k}
  return Object.keys(by).map(Number).sort((a,b)=>a-b).map(n=>{const id=by[n],s=CAUGHT.has(id)?(DEX[id].sh?'snag':'caught'):SEEN.has(id)?'seen':'unk';
-  return {n,id,s,name:s==='unk'?'?????':DEX[id].name,pic:`faces/${id}${s==='unk'?'_sil':'_small'}.png`}})}
+  return {n,id,s,name:s==='unk'?'?????':DEX[id].name,pic:`faces/${id}_small.png`}})}
 function currentList(){return memoMode==='nat'?national():data.memo}
 function findEntry(id){return currentList().find(x=>x.id===id)||data.memo.find(x=>x.id===id)||national().find(x=>x.id===id)}
 function dex(){
  const L=data.memo,c=L.filter(e=>e.s!=='seen').length,n=L.filter(e=>e.s==='snag').length;
  const list=currentList().filter(e=>memoFilter==='all'||(memoFilter==='caught'?(e.s==='caught'||e.s==='snag'):e.s==='snag'));
  $('p3').innerHTML=`<div class="two" style="grid-template-columns:repeat(3,minmax(0,1fr));margin-bottom:14px">${row('SEEN',L.length)}${row('CAUGHT',c)}${row('SNAGGED',n)}</div>
- <div class="chips">${[['met','MET'],['nat','NATIONAL']].map(f=>`<button class="chip2 ${memoMode===f[0]?'on':''}" data-m="${f[0]}">${f[1]}</button>`).join('')}<span style="width:24px"></span>${[['all','ALL'],['caught','CAUGHT'],['snag','SNAGGED']].map(f=>`<button class="chip2 ${memoFilter===f[0]?'on':''}" data-f="${f[0]}">${f[1]}</button>`).join('')}</div>
+ <div class="chips">${[['nat','NATIONAL'],['met','MET']].map(f=>`<button class="chip2 ${memoMode===f[0]?'on':''}" data-m="${f[0]}">${f[1]}</button>`).join('')}<span style="width:24px"></span>${[['all','ALL'],['caught','CAUGHT'],['snag','SNAGGED']].map(f=>`<button class="chip2 ${memoFilter===f[0]?'on':''}" data-f="${f[0]}">${f[1]}</button>`).join('')}</div>
  <div class="frame" style="height:740px;padding:14px;overflow:auto">${list.length?`<div class="grid">${list.map(e=>`<div class="ent ${e.s} tx" data-n="${e.id}" role="button" tabindex="0"><span class="ic">${pic(e)}</span>${e.s==='unk'?'':'<span class="mark"></span>'}<small>No.${String(e.n).padStart(3,'0')}</small><b>${esc(e.name)}</b></div>`).join('')}</div>`:`<div class="tx" style="padding:30px;font:700 28px var(--f);color:#888">${memoMode==='nat'&&!DEX?"Waiting for the game's data…":'Nothing here yet.'}</div>`}</div>`;
 }
 const SN=['HP','ATTACK','DEFENSE','SP. ATK','SP. DEF','SPEED'],SC=['#ff5959','#f5ac78','#fae078','#9db7f5','#a7db8d','#fa92b2'];
@@ -418,18 +426,17 @@ function info(id){ /* sample entries, or the live species from dex.js */
 let entryTab='moves',entryId=0;const WANT=new Set();
 function wantModel(row){if(!row||WANT.has(row))return;WANT.add(row);try{window.XDNative&&XDNative.want([...WANT].slice(-40).join(','))}catch(e){}} /* 25 = a still pose, i25 = its idle loop, s25 = its turn */
 function entry(id){
- const e=findEntry(id);if(!e)return;entryId=id;const unk=e.s==='unk';const d=unk?null:info(id);
+ const e=findEntry(id);if(!e)return;entryId=id;const unk=e.s==='unk';const d=info(id);
  if(!unk)wantModel(id);
  const st=e.s==='snag'?'<span class="mk sn" style="margin:0">SNAGGED</span>':e.s==='caught'?'<span class="mk ok" style="margin:0">CAUGHT</span>':e.s==='seen'?'<span class="mk sn2" style="margin:0">SEEN</span>':'<span class="mk no" style="margin:0">NOT SEEN</span>';
  const tabs=`<div class="mtabs">${[['moves','MOVES'],['where','WHERE'],['entry','ENTRY']].map(t=>`<button class="${entryTab===t[0]?'on':''}" data-tab="${t[0]}">${t[1]}</button>`).join('')}</div>`;
  const right=!d?'':entryTab==='moves'?memo('LEVEL-UP MOVES',d.moves.map(m=>`<div class="lm tx"><b>${m[0]}</b><span>${esc(m[1])}</span><span class="ty" style="background:${tyc(m[2])}">${esc((m[2]||'').toUpperCase())}</span></div>`).join('')||'<div class="tx" style="color:#888">—</div>')
   :entryTab==='where'?memo('WHERE',`<div class="where tx">${(d.ws||[]).map(w=>`<div><b>SHADOW</b> ${esc(w[0])} · ${esc(w[1])}${w[2]?` · Lv${w[2]}`:''}</div>`).join('')}${(d.wp||[]).map(w=>`<div><b>POKé SPOT</b> ${esc(w[0])}${w[1]?` · ${esc(w[1])}`:''}</div>`).join('')}${!(d.ws||[]).length&&!(d.wp||[]).length?'<span style="color:#888">Nothing listed.</span>':''}</div>`)
   :memo(esc((d.cat||'').toUpperCase()||'ENTRY'),`<div class="where tx">${esc(d.e||'—')}</div>`);
- const body=unk?`<div class="memo" style="height:500px;margin-top:14px"><div class="tab tx">DATA</div><div class="box tx" style="font:600 28px/1.5 var(--f);color:#888">Not discovered yet.</div></div>`
- :!d?`<div class="memo" style="height:500px;margin-top:14px"><div class="tab tx">DATA</div><div class="box tx" style="font:600 28px/1.5 var(--f)">Waiting for the game's data…</div></div>`
+ const body=!d?`<div class="memo" style="height:500px;margin-top:14px"><div class="tab tx">DATA</div><div class="box tx" style="font:600 28px/1.5 var(--f)">Waiting for the game's data…</div></div>`
  :`<div class="dbot"><div style="display:grid;grid-template-rows:auto 1fr;gap:14px;min-height:0">
    ${memo('BASE STATS',d.stats.map((v,k)=>`<div class="bs tx"><span>${SN[k]}</span><b>${v}</b><div class="t"><i style="width:${Math.min(100,v/1.6)}%;background:${SC[k]}"></i></div></div>`).join(''))}
-   ${memo('EVOLUTION',d.evo.length>1?`<div class="evo tx">${d.evo.map((x,k)=>(k===1?'<span>▶</span>':'')+`<span class="e ${x[0]===d.name?'me':''}">${esc(x[0])}${x[1]?` <small>${esc(x[1])}</small>`:''}</span>`).join('')}</div>`:'<div class="evo tx" style="color:#888">Does not evolve.</div>')}
+   ${memo('EVOLUTION',d.evo.length>1?`<div class="evo tx">${d.evo.map((x,k)=>(k===1?'<span>▶</span>':'')+`<span class="e ${x[0]===d.name?'me':''}">${esc(unk&&x[0]===d.name?'?????':x[0])}${x[1]?` <small>${esc(x[1])}</small>`:''}</span>`).join('')}</div>`:'<div class="evo tx" style="color:#888">Does not evolve.</div>')}
   </div><div style="position:relative;min-height:0">${right}${tabs}</div></div>`;
  $('dexs').innerHTML=`<button class="back" id="bk"><i>B</i>BACK</button>
  <div class="dtop"><div class="frame info"><div class="hd tx"><span class="lv">No.${String(e.n).padStart(3,'0')}</span><span>${esc(e.name)}</span></div><div class="pic${unk?' unk':''}">${unk?pic(e):modelBox(id,e)}</div></div>
@@ -513,10 +520,10 @@ let dexLoaded=false;
 const load=(f,id)=>{const o=$(id);if(o)o.remove();const sc=document.createElement('script');sc.id=id;sc.src=f+'?t='+Date.now();document.head.append(sc)};
 if(location.protocol!=='https:'){
  load('party.js','feed');setInterval(()=>load('party.js','feed'),1000);
- const slow=()=>{if(!dexLoaded)load('dex.js','dexf');load('memo.js','memof');load('status.js','statf');load('models.js','modf');load('where.js','wheref');load('orre.js','orref');load('orre_map.js','omapf')};slow();setInterval(slow,3000);
+ const slow=()=>{if(!dexLoaded)load('dex.js','dexf');load('memo.js','memof');load('status.js','statf');load('models.js','modf');load('where.js','wheref');load('orre.js','orref');load('orre_map.js','omapf');load('items.js','itemsf')};slow();setInterval(slow,3000);
 }
 let taps=0;$('ball').onclick=()=>{if(++taps<3)return setTimeout(()=>taps=0,900);taps=0;const p=$('stat');
- if(p.classList.toggle('on'))p.textContent='Companion status (tap the ball 3 times to close)\npage: companion-12\n\n'+(STATUS?JSON.stringify(STATUS,null,1):'status.js not written yet')+'\n\ndex: '+(dexLoaded?Object.keys(DEX).length+' species':'not loaded')+'\nmemo: '+data.memo.length+' entries\npieces: '+PIECES};
+ if(p.classList.toggle('on'))p.textContent='Companion status (tap the ball 3 times to close)\npage: companion-13\n\n'+(STATUS?JSON.stringify(STATUS,null,1):'status.js not written yet')+'\n\ndex: '+(dexLoaded?Object.keys(DEX).length+' species':'not loaded')+'\nmemo: '+data.memo.length+' entries\npieces: '+PIECES};
 const pi=new Image();pi.onload=()=>{PIECES=true;$('stage').classList.add('pieces');party()};pi.src='ui/hp2.png';
 let start=0;try{start=+localStorage.getItem('xdpage')||0}catch(e){}show(start);
 }

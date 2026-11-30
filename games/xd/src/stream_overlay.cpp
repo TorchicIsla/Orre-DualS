@@ -1429,9 +1429,19 @@ void CompanionExtras() {
   }
   if (!dexDone && tick % 60 == 30 && floordata != nullptr && GSfloorGetCurrent() != 0) {
     const auto& all = xd::pokedex::All();
-    int named = 0;
-    for (const engine::pokedex::Species& sp : all) named += sp.name.empty() ? 0 : 1;
+    int named = 0, noMoves = 0;
+    for (const engine::pokedex::Species& sp : all) {
+      named += sp.name.empty() ? 0 : 1;
+      if (sp.national >= 1 && sp.national <= 386 && !sp.name.empty()) {
+        bool level = false;
+        for (const engine::pokedex::LearnedMove& lm : sp.moves) level = level || lm.source == engine::pokedex::MoveSource::Level;
+        noMoves += level ? 0 : 1;
+      }
+    }
+    static int movesRetries = 0;
+    if (noMoves > 0) std::fprintf(stderr, "[companion] dex: %d of the 386 have no level-up moves yet\n", noMoves);
     if (named < 100) xd::pokedex::Invalidate(); // built before the game's text was there: build again later
+    else if (noMoves > 20 && movesRetries++ < 10) xd::pokedex::Invalidate(); // the move tables weren't all there yet: again later
     else {
       dexDone = true;
       std::string t = "window.XDDex&&XDDex({\"species\":[";

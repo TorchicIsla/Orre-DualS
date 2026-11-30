@@ -48,6 +48,7 @@ final class CompanionPresentation extends Presentation {
             if (!(c instanceof XdActivity)) return;
             if ("pick".equals(action)) ((XdActivity) c).pickGba();
             else if ("export".equals(action)) ((XdActivity) c).exportGba();
+            else if ("rom".equals(action)) ((XdActivity) c).pickRom();
         }
 
         /** Companion settings the game side reads (companion_settings.txt): "premake=1". */

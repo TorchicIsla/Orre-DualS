@@ -127,6 +127,7 @@ body{display:grid;place-items:center;font-family:var(--f);color:var(--ink);-webk
 .dbot{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:22px;margin-top:18px;height:556px}
 .bs{display:grid;grid-template-columns:130px 56px minmax(0,1fr);gap:10px;align-items:center;height:40px;font:700 22px var(--f);white-space:nowrap}
 .bs b{font:800 24px var(--n);text-align:right}.bs .t{height:16px;background:#1c1c20}.bs .t i{display:block;height:100%}
+.hw{margin-top:16px;font:800 17px var(--f);color:#a9a9b2;letter-spacing:1px}.hw b{color:#fff}
 .evo{display:flex;flex-wrap:wrap;align-items:center;gap:8px 10px;font:700 24px var(--f);padding-top:6px}
 .memo.mstat{flex:none}.memo.mevo .evo{font-size:21px;gap:6px 8px}.memo.mevo .evo .e{padding:4px 12px}.memo.mevo .evo small{font-size:16px}.memo.mevo{flex:1;min-height:0;display:flex;flex-direction:column}.memo.mevo .box{flex:1;min-height:0;overflow-y:auto;touch-action:pan-y;-webkit-overflow-scrolling:touch}
 .evo .e[data-evo]{cursor:pointer;box-shadow:inset 0 0 0 2px #6a6a70}.evo .e[data-n]:active{translate:0 2px}
@@ -559,16 +560,20 @@ function info(id){ /* sample entries, or the live species from dex.js */
  const found=d.ws.length?`Shadow · ${d.ws[0][0]}`:d.wp.length?`Poké Spot · ${d.wp[0][0]}`:'';
  return {name:d.name,types:[...new Set((d.t||[]).map(t=>String(t).toUpperCase()))],ability:d.ab.join(' / '),found,stats:d.b,evo,moves:d.mv,cat:d.cat,e:d.e,ws:d.ws,wp:d.wp};
 }
+let ENT=null,ROMST=null,entT=0;window.XDEntries=o=>{if(o&&o.e){ENT=o.e;if($('dexs').classList.contains('on'))entry(entryId);if(PAGES[cur]==='p5')settings()}};
+window.XDRom=o=>{if(!o)return;const was=ROMST&&ROMST.t;ROMST=o;if(o.ok&&o.t!==was)load('entries.js','entf');if(PAGES[cur]==='p5')settings()};
+const entOf=id=>{const n=DEX&&DEX[id]?DEX[id].n:id;return ENT&&ENT[n]||null};
 let entryTab='moves',entryId=0;const WANT=new Set();
 function wantModel(row){if(!row)return;if(WANT.has(row)){if(typeof row!=='string')return;WANT.delete(row)}WANT.add(row);try{window.XDNative&&XDNative.want([...WANT].slice(-40).join(','))}catch(e){}} /* 25 = a still pose, i25 = its idle loop, s25 = its turn */
 function entry(id){
- const e=findEntry(id);if(!e)return;entryId=id;const unk=e.s==='unk';const d=info(id);
+ const e=findEntry(id);if(!e)return;if(id!==entryId)entryTab=entOf(id)?'entry':'moves';entryId=id;const unk=e.s==='unk';const d=info(id);
  wantModel(id);
  const st=e.s==='snag'?'<span class="mk sn" style="margin:0">SNAGGED</span>':e.s==='caught'?'<span class="mk ok" style="margin:0">CAUGHT</span>':e.s==='seen'?'<span class="mk sn2" style="margin:0">SEEN</span>':'<span class="mk no" style="margin:0">NOT SEEN</span>';
  const tabs=`<div class="mtabs">${[['moves','LEVEL-UP MOVES'],['where','WHERE'],['entry','ENTRY']].map(t=>`<button class="${entryTab===t[0]?'on':''}" data-tab="${t[0]}">${t[1]}</button>`).join('')}</div>`;
  const right=!d?'':entryTab==='moves'?memo('LEVEL-UP MOVES',d.moves.map(m=>`<div class="lm tx"><b>${m[0]}</b><span>${esc(m[1])}</span><span class="ty" style="background:${tyc(m[2])}">${esc((m[2]||'').toUpperCase())}</span></div>`).join('')||'<div class="tx" style="color:#888">—</div>','mtabbed')
   :entryTab==='where'?memo('WHERE',`<div class="where tx">${(d.ws||[]).map(w=>`<div><b>SHADOW</b> ${esc(w[0])} · ${esc(w[1])}${w[2]?` · Lv${w[2]}`:''}</div>`).join('')}${(d.wp||[]).map(w=>`<div><b>POKé SPOT</b> ${esc(w[0])}${w[1]?` · ${esc(w[1])}`:''}</div>`).join('')}${!(d.ws||[]).length&&!(d.wp||[]).length?'<span style="color:#888">Nothing listed.</span>':''}</div>`,'mtabbed')
-  :memo(esc((d.cat||'').toUpperCase()||'ENTRY'),`<div class="where tx">${esc(d.e||'—')}</div>`,'mtabbed');
+  :(()=>{const x=entOf(id),cat=x?x[0]:(d.cat||''),txt=x?x[3]:(d.e||''),hw=x?`<div class="hw">HEIGHT <b>${(x[1]/10).toFixed(1)} m</b> · WEIGHT <b>${(x[2]/10).toFixed(1)} kg</b></div>`:'';
+   return memo(esc(cat.toUpperCase()||'ENTRY'),`<div class="where tx">${txt?esc(txt):`<span style="color:#888">${ENT?'No entry for this one.':'Add your Pokémon Emerald ROM in ⚙ settings to see Pokédex entries.'}</span>`}${hw}</div>`,'mtabbed')})();
  const body=!d?`<div class="memo" style="height:500px;margin-top:14px"><div class="tab tx">DATA</div><div class="box tx" style="font:600 28px/1.5 var(--f)">Waiting for the game's data…</div></div>`
  :`<div class="dbot"><div style="display:flex;flex-direction:column;gap:14px;min-height:0">
    ${memo('BASE STATS',d.stats.map((v,k)=>`<div class="bs tx"><span>${SN[k]}</span><b>${v}</b><div class="t"><i style="width:${Math.min(100,v/1.6)}%;background:${SC[k]}"></i></div></div>`).join(''),'mstat')}
@@ -686,8 +691,9 @@ function settings(){const row=(k,t,sub,extra='')=>`<div class="setr"><div>${t}<s
  $('p5').innerHTML=memo('COMPANION',`${row('premake','Make every Pokémon’s 3D model','A still pose for all 386, made in the background while you stand still in the field (about 20–30 minutes in total, a little storage). The Pokédex then shows each model at once.',prog)}
  ${row('autoplay','Play idle animations right away','Models start moving without tapping ▶ PLAY. Each one is made the first time it is shown, so it takes a moment.')}
  ${row('tips','Tips on the home screen','The tip bar at the bottom of the home screen.')}
+ <div class="setr"><div>Pokédex entries<small>${ENT?`From your Pokémon Emerald ROM: ${Object.keys(ENT).length} entries.`:ROMST&&!ROMST.ok?esc(ROMST.msg||'That ROM could not be read.'):'Pick your own Pokémon Emerald ROM (.gba). It is read once for the entries and not kept.'}</small></div><button class="g3btn" data-rom="1">${ENT?'CHANGE ROM':'CHOOSE ROM'}</button></div>
  ${row('hidebm','Hide the battle menu on the top screen','While the battle page is open, the game’s FIGHT / POKéMON menu isn’t drawn (it still works with the controller). It comes back when a choice is handed to the top screen.')}`,'')}
-$('p5').addEventListener('click',e=>{const b=e.target.closest('[data-set]');if(!b)return;const k=b.dataset.set;SET[k]=!SET[k];sendSettings();settings();if(k==='tips')home()});
+$('p5').addEventListener('click',e=>{if(e.target.closest('[data-rom]')){try{XDNative.gba('rom')}catch(_){}return}const b=e.target.closest('[data-set]');if(!b)return;const k=b.dataset.set;SET[k]=!SET[k];sendSettings();settings();if(k==='tips')home()});
 sendSettings();
 /* ---- battle page (companion_battle.cpp): shows itself when a battle starts ---- */
 let BAT=null,BV='top',BPICK=null,BASK=null,BN=0,BMSG='',BCLS='',BEFORE=0;
@@ -825,11 +831,12 @@ let dexLoaded=false;
 const load=(f,id)=>{const o=$(id);if(o)o.remove();const sc=document.createElement('script');sc.id=id;sc.src=f+'?t='+Date.now();document.head.append(sc)};
 if(location.protocol!=='https:'){
  load('party.js','feed');setInterval(()=>load('party.js','feed'),1000);
- const slow=()=>{if(!dexLoaded)load('dex.js','dexf');load('memo.js','memof');load('status.js','statf');load('models.js','modf');load('where.js','wheref');load('orre.js','orref');load('orre_map.js','omapf');load('items.js','itemsf');load('gba.js','gbaf');load('purify.js','purf');load('premake.js','pref')};
+ load('entries.js','entf');
+ const slow=()=>{load('rom.js','romf');if(!dexLoaded)load('dex.js','dexf');load('memo.js','memof');load('status.js','statf');load('models.js','modf');load('where.js','wheref');load('orre.js','orref');load('orre_map.js','omapf');load('items.js','itemsf');load('gba.js','gbaf');load('purify.js','purf');load('premake.js','pref')};
 setInterval(()=>load('battle.js','batf'),700);slow();setInterval(slow,3000);
 }
 let taps=0;$('ball').onclick=()=>{if(++taps<3)return setTimeout(()=>taps=0,900);taps=0;const p=$('stat');
- if(p.classList.toggle('on'))p.textContent='Companion status (tap the ball 3 times to close)\npage: companion-17\n\n'+(STATUS?JSON.stringify(STATUS,null,1):'status.js not written yet')+'\n\ndex: '+(dexLoaded?Object.keys(DEX).length+' species':'not loaded')+'\nmemo: '+data.memo.length+' entries\npieces: '+PIECES};
+ if(p.classList.toggle('on'))p.textContent='Companion status (tap the ball 3 times to close)\npage: companion-17\n\n'+(STATUS?JSON.stringify(STATUS,null,1):'status.js not written yet')+'\n\ndex: '+(dexLoaded?Object.keys(DEX).length+' species, '+Object.values(DEX).filter(d=>d.n>=1&&d.n<=386&&!(d.mv||[]).length).length+' without level-up moves':'not loaded')+'\nentries: '+(ENT?Object.keys(ENT).length+' (Emerald ROM)':ROMST&&!ROMST.ok?'ROM refused: '+ROMST.msg:'none')+'\nmemo: '+data.memo.length+' entries\npieces: '+PIECES};
 const pi=new Image();pi.onload=()=>{PIECES=true;$('stage').classList.add('pieces');party()};pi.src='ui/hp2.png';
 /* text that is wider than its box: shrink it (to 72%), then for value fields wrap to two lines; nothing is cut off */
 const FIT='.val,.slot b,.ent b,.mini2 .nm2,.pl,.bside .t,.bc .lab,.chs,.g3k b,.g3nm,.g3r>div,.g3save>div,.hd,.evo .e,.bv,.setr>div';

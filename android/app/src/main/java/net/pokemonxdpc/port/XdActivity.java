@@ -35,7 +35,7 @@ public final class XdActivity extends BorealisActivity implements DisplayManager
     private DisplayManager displays;
     private CompanionPresentation companion;
     private boolean pageCopied;
-    private static final int PICK_GBA = 0x5801, EXPORT_GBA = 0x5802;
+    private static final int PICK_GBA = 0x5801, EXPORT_GBA = 0x5802, PICK_ROM = 0x5803;
 
     private final Runnable poll = new Runnable() {
         @Override public void run() {
@@ -163,6 +163,53 @@ public final class XdActivity extends BorealisActivity implements DisplayManager
         });
     }
 
+    /** Pokédex entries from the player's Emerald ROM (GbaDexEntries): the ROM is read once and not kept. */
+    void pickRom() {
+        runOnUiThread(() -> {
+            try {
+                Intent i = new Intent(Intent.ACTION_OPEN_DOCUMENT);
+                i.addCategory(Intent.CATEGORY_OPENABLE);
+                i.setType("*/*");
+                startActivityForResult(i, PICK_ROM);
+            } catch (Exception e) {
+                Log.e(TAG, "no file picker", e);
+            }
+        });
+    }
+
+    private void readRom(Uri uri) {
+        String dir = null;
+        try { dir = Os.getenv("XD_COMPANION_DIR"); } catch (Exception ignored) { }
+        if (dir == null || dir.isEmpty()) return;
+        final File folder = new File(dir);
+        new Thread(() -> {
+            String status;
+            try (InputStream in = getContentResolver().openInputStream(uri)) {
+                if (in == null) throw new IllegalArgumentException("The file couldn't be opened.");
+                java.io.ByteArrayOutputStream buf = new java.io.ByteArrayOutputStream(0x1000000);
+                byte[] b = new byte[1 << 16];
+                for (int n; (n = in.read(b)) > 0; ) {
+                    buf.write(b, 0, n);
+                    if (buf.size() > 0x2000000) throw new IllegalArgumentException("That file is too big to be a GBA ROM.");
+                }
+                String js = GbaDexEntries.read(buf.toByteArray());
+                writeText(new File(folder, "entries.js"), js);
+                status = "window.XDRom&&XDRom({\"ok\":1,\"t\":" + System.currentTimeMillis() + "});\n";
+            } catch (Exception e) {
+                String m = e instanceof IllegalArgumentException ? e.getMessage() : "The ROM couldn't be read.";
+                status = "window.XDRom&&XDRom({\"ok\":0,\"t\":" + System.currentTimeMillis() + ",\"msg\":\"" + m.replace("\\", "").replace("\"", "'") + "\"});\n";
+                Log.w(TAG, "ROM entries", e);
+            }
+            try { writeText(new File(folder, "rom.js"), status); } catch (Exception ignored) { }
+        }, "xd-rom").start();
+    }
+
+    private static void writeText(File f, String s) throws java.io.IOException {
+        File part = new File(f.getPath() + ".part");
+        try (OutputStream out = new FileOutputStream(part)) { out.write(s.getBytes(java.nio.charset.StandardCharsets.UTF_8)); }
+        if (!part.renameTo(f)) throw new java.io.IOException("rename");
+    }
+
     void exportGba() {
         runOnUiThread(() -> {
             File g = gbaDir();
@@ -204,6 +251,10 @@ public final class XdActivity extends BorealisActivity implements DisplayManager
 
     @Override
     protected void onActivityResult(int requestCode, int resultCode, Intent data) {
+        if (requestCode == PICK_ROM) {
+            if (resultCode == RESULT_OK && data != null && data.getData() != null) readRom(data.getData());
+            return;
+        }
         if (requestCode != PICK_GBA && requestCode != EXPORT_GBA) {
             super.onActivityResult(requestCode, resultCode, data);
             return;

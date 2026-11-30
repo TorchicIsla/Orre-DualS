@@ -50,6 +50,19 @@ final class CompanionPresentation extends Presentation {
             else if ("export".equals(action)) ((XdActivity) c).exportGba();
         }
 
+        /** Companion settings the game side reads (companion_settings.txt): "premake=1". */
+        @JavascriptInterface
+        public void setting(String lines) {
+            if (lines == null || lines.length() > 400 || !lines.matches("([a-z]{1,20}=[01]\\n?)*")) return;
+            java.io.File tmp = new java.io.File(folder, "companion_settings.txt.part");
+            try (java.io.FileOutputStream out = new java.io.FileOutputStream(tmp)) {
+                out.write(lines.getBytes(java.nio.charset.StandardCharsets.US_ASCII));
+            } catch (Exception e) {
+                return;
+            }
+            tmp.renameTo(new java.io.File(folder, "companion_settings.txt"));
+        }
+
         @JavascriptInterface
         public void trade(String line) {
             if (line == null || !line.matches("-?[0-9]{1,2},[0-9]{1,2},[0-9],[0-9]{1,15}")) return;

@@ -8,6 +8,7 @@
 #include "xd_test_run.h"
 #include "ui_kit2.h"
 #include "xd_user_folder.h"
+#include "xd_pc_boxes.h"
 #include <xd_save.h>
 
 #include <gs_formats.h>
@@ -116,6 +117,23 @@ struct CompanionWorldMapCamera {
 extern s32* worldmapXD_data_number;
 extern u32* worldmap_cameradata_number;
 }
+
+/* the game's Purify Chamber and PC boxes (classes in the game code) */
+struct CReliveStage {
+  s32 getTempo();
+  s32 getDancerQuantity();
+  Pokemon* getDancerPointer(s32);
+  Pokemon* getVisitorPointer();
+  s32 getPassion();
+};
+struct CReliveHall {
+  static CReliveHall* getPointer();
+  CReliveStage* getStage(s32);
+};
+struct PCBOX {
+  static PCBOX* getPointer();
+  Pokemon* getPokemon(signed char, signed char);
+};
 
 namespace xd::stream {
 
@@ -1161,8 +1179,55 @@ void CompanionLive(int tick) {
     }
   }
   PortXD_CompanionGba(sFolder.string().c_str(), tick, quiet ? 1 : 0); // Gen 3 trade (companion_gba.cpp)
+  /* Companion setting "make every Pokemon's 3D model": a still pose for each species, one at a time while quiet */
+  static bool premake = false;
+  static std::vector<uint16_t> preRows;
+  static size_t preAt = 0;
+  static int preSince = 0, preDone = 0;
+  static uint16_t preWaiting = 0;
+  std::string preWant;
+  if (tick % 300 == 120) {
+    std::ifstream f(sFolder / "companion_settings.txt");
+    std::string line;
+    premake = false;
+    while (f && std::getline(f, line))
+      if (line.rfind("premake=1", 0) == 0) premake = true;
+  }
+  if (preRows.empty() && pokemon_data != nullptr && pokemon_data_number != nullptr && floor != 0 && tick % 300 == 150) {
+    for (uint16_t r = 1; r < *pokemon_data_number && r < 0x2000; r++) {
+      if (pokemon_data[r].numPokemon == 0) continue;
+      int nat = 0;
+      std::string nm;
+      SpeciesInfo(r, nat, nm);
+      if (nat >= 1 && nat <= 386 && !nm.empty()) preRows.push_back(r);
+    }
+    if (preRows.size() < 100) preRows.clear(); // the names were not there yet: again later
+  }
+  const auto haveStill = [&](uint16_t r) {
+    std::error_code ec2;
+    return fs::exists(sFolder / "faces" / (std::to_string(r) + "_still.txt"), ec2) || fs::exists(sFolder / "faces" / (std::to_string(r) + "_idle.txt"), ec2);
+  };
+  if (!preRows.empty() && tick % 600 == 300) {
+    preDone = 0;
+    for (uint16_t r : preRows) preDone += haveStill(r) ? 1 : 0;
+    const std::string t = "window.XDPremake&&XDPremake({\"done\":" + std::to_string(preDone) + ",\"total\":" + std::to_string(preRows.size()) +
+                          ",\"on\":" + (premake ? "1" : "0") + ",\"quiet\":" + (quiet ? "1" : "0") + "});\n";
+    static std::string lastPre;
+    if (t != lastPre && WriteWhole(sFolder / "premake.js", t)) lastPre = t;
+  }
+  if (premake && quiet && !preRows.empty() && tick % 60 == 45) {
+    const bool waiting = preWaiting != 0 && !haveStill(preWaiting) && tick - preSince < 2400;
+    if (!waiting) {
+      preWaiting = 0;
+      for (size_t k = 0; k < preRows.size() && preWaiting == 0; k++) {
+        const uint16_t r = preRows[(preAt + k) % preRows.size()];
+        if (!haveStill(r)) preWaiting = r, preAt = (preAt + k + 1) % preRows.size();
+      }
+      if (preWaiting != 0) preWant = std::to_string(preWaiting), preSince = tick;
+    }
+  }
   const std::string faces = (sFolder / "faces").string();
-  PortXD_CompanionModels(faces.c_str(), changed ? want.c_str() : nullptr, quiet ? 1 : 0, floor);
+  PortXD_CompanionModels(faces.c_str(), changed ? want.c_str() : !preWant.empty() ? preWant.c_str() : nullptr, quiet ? 1 : 0, floor);
   if (tick % 120 == 30) {
     std::string t = "window.XDModels&&XDModels({";
     bool first = true;
@@ -1247,6 +1312,59 @@ void CompanionLive(int tick) {
   static bool captured = false;
   if (mapOpen && mapDone && !captured && sMapIds.size() >= 3)
     captured = PortXD_CompanionMapCapture(sFolder.string().c_str(), sMapXYZ.data(), sMapIds.data(), static_cast<int>(sMapIds.size())) != 0;
+  /* Purification: the Purify Chamber's nine sets and the Shadow Pokemon still in the PC boxes */
+  if (tick % 120 == 90 && floor != 0 && !battle) {
+    auto mon = [](void* rec, std::string& out) {
+      if (rec == nullptr || !(pokemonCheckValid(rec) & 0xFF)) return false;
+      const uint16_t row = pokemonBiosGetPokemonDataId(rec);
+      if (row == 0) return false;
+      int nat = 0;
+      std::string name;
+      SpeciesInfo(row, nat, name);
+      const std::string nick = Utf8Of(reinterpret_cast<const uint16_t*>(pokemonBiosGetNicknamePtr(rec)));
+      out = "{\"row\":" + JNum(row) + ",\"name\":" + JsonString(nick.empty() ? name : nick) + ",\"lv\":" + JNum(pokemonBiosGetLevel(rec));
+      if (pokemonIsDarkPokemon(rec) != 0) {
+        const f32 dp = pokemonGetDp(rec);
+        out += ",\"shadow\":1,\"heart\":" + JNum(dp > 0 ? static_cast<int>(dp) : 0);
+      }
+      out += "}";
+      return true;
+    };
+    std::string t = "window.XDPurify&&XDPurify({\"stages\":[";
+    if (CReliveHall* hall = CReliveHall::getPointer()) {
+      for (int i = 0; i < 9; i++) {
+        CReliveStage* st = hall->getStage(i);
+        t += i ? ",{" : "{";
+        std::string v;
+        if (st != nullptr && mon(st->getVisitorPointer(), v)) t += "\"shadow\":" + v + ",";
+        t += "\"normal\":[";
+        bool f = true;
+        for (int k = 0; st != nullptr && k < 4; k++) {
+          std::string d;
+          if (mon(st->getDancerPointer(k), d)) t += std::string(f ? "" : ",") + d, f = false;
+        }
+        t += "],\"tempo\":" + JNum(st != nullptr ? st->getTempo() : 0) + "}";
+      }
+    }
+    t += "],\"boxes\":[";
+    bool first = true;
+    if (PCBOX* pc = PCBOX::getPointer()) {
+      const int boxes = xd::pcboxes::Count();
+      for (int b = 0; b < boxes; b++)
+        for (int k = 0; k < xd::pcboxes::kSlots; k++) {
+          void* rec = pc->getPokemon(static_cast<signed char>(b), static_cast<signed char>(k));
+          if (rec == nullptr || pokemonIsDarkPokemon(rec) == 0) continue;
+          std::string d;
+          if (!mon(rec, d)) continue;
+          d.insert(d.size() - 1, ",\"box\":" + JNum(b + 1));
+          t += std::string(first ? "" : ",") + d;
+          first = false;
+        }
+    }
+    t += "]});\n";
+    static std::string last;
+    if (t != last && WriteWhole(sFolder / "purify.js", t)) last = t;
+  }
   /* Item boxes: the game's own list (each box's room, item, count, and the flag set once it is opened) */
   if (tick % 300 == 200 && floor != 0 && !battle && floor_tresure_list != nullptr && floor_tresure_list_number != nullptr) {
     struct TreasureView {
@@ -1384,7 +1502,7 @@ void CompanionStatus(int tick, bool dexDone, int nextFace) {
     faces = sSmallHave.size();
   }
   const bool data = pokemon_data != nullptr && pokemon_data_number != nullptr;
-  std::string t = "window.XDStatus&&XDStatus({\"build\":\"companion-14\",\"game_data\":" + std::string(data ? "1" : "0") +
+  std::string t = "window.XDStatus&&XDStatus({\"build\":\"companion-15\",\"game_data\":" + std::string(data ? "1" : "0") +
                   ",\"in_game\":" + (floordata != nullptr && GSfloorGetCurrent() != 0 ? "1" : "0") + ",\"disc_face\":" + JNum(sDiscFaceState) +
                   ",\"faces\":" + JNum(static_cast<int>(faces)) + ",\"next_face\":" + JNum(nextFace) + ",\"rows\":" + JNum(data ? *pokemon_data_number : 0) +
                   ",\"poke_face\":" + (poke_face != nullptr ? "1" : "0") + ",\"pieces\":" + (fs::exists(sFolder / "ui" / "hp2.png", ec) ? "1" : "0") +

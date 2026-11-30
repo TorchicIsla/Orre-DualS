@@ -41,7 +41,7 @@ body{display:grid;place-items:center;font-family:var(--f);color:var(--ink);-webk
 .tag{height:100%;border-radius:12px 4px 4px 12px;background:linear-gradient(180deg,#f0423e,var(--red) 50%,#9e0f14);border:3px solid #111;
  display:grid;place-items:center;font:800 26px var(--f);letter-spacing:.5px;text-shadow:2px 2px 0 #5a0003}
 .val{height:100%;border-radius:4px 12px 12px 4px;background:linear-gradient(180deg,#4a4a50,#2e2e33);border:3px solid #111;display:flex;align-items:center;gap:12px;padding:0 18px;font:700 30px var(--f);white-space:nowrap;overflow:hidden}
-.ty{padding:4px 16px;border-radius:6px;font:800 22px var(--f);color:#fff;border:2px solid #111;text-shadow:1px 1px 0 #000}
+.ty{display:inline-flex;align-items:center;justify-content:center;height:34px;padding:0 16px;border-radius:6px;font:800 22px/1 var(--f);color:#fff;border:2px solid #111;text-shadow:1px 1px 0 #000;box-sizing:border-box;vertical-align:middle}
 .memo{position:relative;padding-top:44px}
 .memo .tab{position:absolute;left:0;top:0;height:48px;padding:0 26px;border-radius:12px 12px 0 0;background:linear-gradient(180deg,#5a5a60,#36363b);border:3px solid #111;border-bottom:0;display:grid;place-items:center;font:800 24px var(--f)}
 .memo .box{height:100%;border-radius:0 14px 14px 14px;background:#050506;border:3px solid #6a6a70;padding:14px 22px;overflow:auto}
@@ -65,8 +65,8 @@ body{display:grid;place-items:center;font-family:var(--f);color:var(--ink);-webk
 .info .hd{height:62px;display:flex;align-items:center;gap:14px;padding:0 20px;border-bottom:3px solid #111;font:800 32px var(--f)}
 .info .hd .lv{font:800 28px var(--n);color:#ffd84a}
 .pic{flex:1;margin:14px;border-radius:12px;background:radial-gradient(circle at 50% 60%,#3a3a40,#16161a 70%);display:grid;place-items:center;font:800 150px var(--f);color:#2c2c32;overflow:hidden}
-.hpw{flex:1;display:flex;align-items:center;gap:10px}
-.hpl{flex:none;width:58px;height:34px;background:#000;display:grid;place-items:center;font:800 20px var(--f);color:#ffd84a}
+.hpw{flex:1;display:flex;align-items:center;gap:0}.hpw .nums{margin-left:12px}
+.hpl{flex:none;width:58px;height:34px;background:#000;border-radius:6px 0 0 6px;display:grid;place-items:center;font:800 20px var(--f);color:#ffd84a}
 .trk{flex:1;height:34px;background:#000;padding:4px}
 .fill{height:100%;background:linear-gradient(#10ff42 0 8%,#7bff94 8% 17%,#00e729 17% 83%,#00d629 83% 91%,#00b521 91%);transition:width .5s}
 .fill.y{background:linear-gradient(#ffff10 0 8%,#ffff7b 8% 17%,#e7e700 17% 83%,#d6d600 83% 91%,#b5b500 91%)}
@@ -125,6 +125,8 @@ body{display:grid;place-items:center;font-family:var(--f);color:var(--ink);-webk
 .bs{display:grid;grid-template-columns:130px 56px minmax(0,1fr);gap:10px;align-items:center;height:40px;font:700 22px var(--f);white-space:nowrap}
 .bs b{font:800 24px var(--n);text-align:right}.bs .t{height:16px;background:#1c1c20}.bs .t i{display:block;height:100%}
 .evo{display:flex;flex-wrap:wrap;align-items:center;gap:8px 10px;font:700 24px var(--f);padding-top:6px}
+.memo.mstat{flex:none}.memo.mevo .evo{font-size:21px;gap:6px 8px}.memo.mevo .evo .e{padding:4px 12px}.memo.mevo .evo small{font-size:16px}.memo.mevo{flex:1;min-height:0;display:flex;flex-direction:column}.memo.mevo .box{flex:1;min-height:0;overflow-y:auto;touch-action:pan-y;-webkit-overflow-scrolling:touch}
+.evo .e[data-evo]{cursor:pointer;box-shadow:inset 0 0 0 2px #6a6a70}.evo .e[data-n]:active{translate:0 2px}
 .evo .e{padding:6px 14px;border-radius:8px;background:linear-gradient(180deg,#46464c,#2b2b30);border:2px solid #111}
 .evo .e.me{background:linear-gradient(180deg,#f0423e,var(--red));}
 .evo small{color:var(--dim);font:600 19px var(--f)}
@@ -147,9 +149,9 @@ body{display:grid;place-items:center;font-family:var(--f);color:var(--ink);-webk
 .dexs .dtop .tag{font-size:22px}
 .dexs .dbot{height:484px;margin-top:12px}
 .dexs .bs{height:34px}
-.mtabs{position:absolute;right:10px;top:4px;display:flex;gap:8px;z-index:2}
-.mtabs button{height:36px;padding:0 14px;border-radius:18px;border:0;background:#111;box-shadow:inset 0 0 0 2px #555;font:800 16px var(--f);color:#bbb}
-.mtabs button.on{background:linear-gradient(180deg,#f0423e,var(--red));color:#fff;box-shadow:inset 0 0 0 2px #111}
+.mtabs{position:absolute;left:0;top:0;display:flex;gap:6px;z-index:2;height:48px;align-items:flex-end}
+.mtabs button{height:46px;padding:0 20px;border-radius:12px 12px 0 0;border:3px solid #6a6a70;border-bottom:0;background:linear-gradient(180deg,#3a3a40,#232327);font:800 20px var(--f);color:#bbb}
+.mtabs button.on{background:linear-gradient(180deg,#5a5a60,#36363b);color:#fff;text-shadow:1px 1px 0 #000}.mtabbed>.tab{display:none}
 .ent.unk{background:#141417}.ent.unk b{color:#666;letter-spacing:2px}.ent.unk .ic{box-shadow:inset 0 0 0 3px #333}
 .ent.unk .ic img{filter:var(--sil)}.ent.unk .lt{color:#222}
 :root{--sil:grayscale(1) brightness(.55) contrast(.9)}
@@ -204,7 +206,14 @@ body{display:grid;place-items:center;font-family:var(--f);color:var(--ink);-webk
 .row3 .tile h3{font-size:28px}
 .head .pages,.head .lr{display:none}
 .homebtn{display:none;margin-left:auto;height:62px;padding:0 28px;border-radius:31px;border:0;background:#111;color:#fff;font:800 26px var(--f);box-shadow:inset 0 0 0 3px #6a6a70}
-.homebtn.on{display:block}.homebtn:active{translate:0 2px}
+.homebtn.on{display:block}
+.gear{margin-left:auto;width:62px;height:62px;border-radius:50%;border:0;background:#111;color:#fff;font:400 34px var(--f);box-shadow:inset 0 0 0 3px #6a6a70}.gear.off{display:none}
+.setr{display:flex;align-items:center;gap:20px;padding:20px 6px;border-top:2px solid #222}.setr:first-child{border-top:0}
+.setr div{flex:1;font:800 26px var(--f);color:#fff}.setr small{display:block;font:600 19px/1.4 var(--f);color:#a9a9b2;margin-top:4px}
+.sw{flex:none;width:96px;height:52px;border-radius:26px;border:0;background:#333;box-shadow:inset 0 0 0 3px #555;position:relative}
+.sw::after{content:'';position:absolute;left:6px;top:6px;width:40px;height:40px;border-radius:50%;background:#bbb;transition:left .15s}
+.sw.on{background:var(--red);box-shadow:inset 0 0 0 3px #111}.sw.on::after{left:50px;background:#fff}
+.prog{height:14px;background:#000;border-radius:7px;margin-top:10px;box-shadow:inset 0 0 0 2px #444;overflow:hidden}.prog i{display:block;height:100%;background:linear-gradient(90deg,#5fe3ff,#2a9fd6)}.homebtn:active{translate:0 2px}
 .g3art{position:absolute;inset:0;display:grid;place-items:center;font:900 84px var(--f);color:#8c7cff;text-shadow:0 4px 0 #000}
 .g3top{display:flex;align-items:center;gap:16px;margin-bottom:14px}
 .g3save{flex:1;min-height:64px;border-radius:14px;background:linear-gradient(180deg,#2a2a30,#151518);box-shadow:inset 0 0 0 3px #6a6a70;display:flex;align-items:center;gap:14px;padding:8px 20px;font:800 26px var(--f);color:#fff}
@@ -230,6 +239,15 @@ body{display:grid;place-items:center;font-family:var(--f);color:var(--ink);-webk
 .tipbar{margin-top:16px;height:60px;border-radius:16px;background:#050506;box-shadow:inset 0 0 0 3px #6a6a70;display:flex;align-items:center;gap:16px;padding:0 20px;font:600 22px var(--f)}
 .tipbar b{padding:4px 12px;border-radius:8px;background:var(--red);font:800 18px var(--f)}
 .orre2{position:absolute;inset:0}
+.chg{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+.ch{position:relative;border-radius:12px;background:linear-gradient(180deg,#2a2a30,#151518);box-shadow:inset 0 0 0 2px #444;padding:8px;min-height:168px;display:flex;flex-direction:column;align-items:center;gap:4px}
+.ch.on{box-shadow:inset 0 0 0 3px #8a3cff,0 0 10px rgba(138,60,255,.4)}.ch.ready{box-shadow:inset 0 0 0 3px #ffd84a,0 0 12px rgba(255,216,74,.5)}
+.chn{position:absolute;left:8px;top:6px;font:800 18px var(--f);color:#888}.che{margin:30px 0 8px;font:700 18px var(--f);color:#666}
+.chs{font:800 16px var(--f);text-align:center;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.chs .g5{margin-top:4px}
+.chd{display:flex;gap:4px;margin-top:auto}
+.pf{position:relative;width:34px;height:34px;border-radius:50%;overflow:hidden;background:#000;box-shadow:inset 0 0 0 2px #555;display:grid;place-items:center;font:800 14px var(--f);color:#888}
+.pf img{position:absolute;inset:0;width:100%;height:100%;object-fit:contain}.pf.big{width:62px;height:62px;box-shadow:inset 0 0 0 3px #8a3cff}.pf.none{opacity:.35}
+.sp .g5{margin-left:auto;width:140px}
 .itm{display:flex;align-items:center;gap:12px;padding:8px 4px;border-bottom:1px solid #222;font:700 24px var(--f);color:#fff}
 .itm small{margin-left:auto;font:600 16px var(--f);color:#888}.itm .ib{width:30px;text-align:center;color:#5fe3ff}
 .itm.got{color:#666}.itm.got .ib{color:#4c4}.isum{font:800 18px var(--f);color:#ffd84a;margin-bottom:6px}
@@ -244,6 +262,8 @@ body{display:grid;place-items:center;font-family:var(--f);color:var(--ink);-webk
 .optr{position:absolute;width:64px;height:64px;margin:-64px 0 0 -32px;animation:bob2 1.2s ease-in-out infinite;pointer-events:none;filter:drop-shadow(0 4px 6px #000a)}
 @keyframes bob2{0%,100%{transform:translateY(-6px)}50%{transform:translateY(4px)}}
 @media(prefers-reduced-motion:reduce){.optr{animation:none}}
+.zoomable .dot,.zoomable .lbl{cursor:pointer;pointer-events:auto}
+.subt{display:flex;flex-wrap:wrap;gap:8px;margin:-4px 0 12px}.subt button{height:44px;padding:0 18px;border-radius:22px;border:0;background:#111;color:#ccc;font:800 19px var(--f);box-shadow:inset 0 0 0 3px #555}.subt button.on{background:var(--red);color:#fff;box-shadow:inset 0 0 0 3px #111}
 .orre2 .dot{position:absolute;width:14px;height:14px;margin:-7px 0 0 -7px;border-radius:50%;background:#fff;box-shadow:0 0 0 3px #111}
 .orre2 .dot.v{background:#ffd84a}.orre2 .dot.on{background:#ff4b3a;box-shadow:0 0 0 3px #111,0 0 16px #ff4b3a}
 .orre2 .lbl{position:absolute;transform:translate(-50%,10px);font:700 14px var(--f);color:#ddd;white-space:nowrap;text-shadow:1px 1px 0 #000}
@@ -274,6 +294,7 @@ button:focus-visible{outline:4px solid #ffd84a;outline-offset:2px}
   </div>
   <button class="lr" id="pr" aria-label="Next page">R</button>
   <button class="homebtn" id="hb" aria-label="Home">⌂ HOME</button>
+  <button class="gear" id="gear" aria-label="Companion settings">⚙</button>
  </div>
  <section class="panel" id="ph"></section>
  <section class="panel" id="p0"></section>
@@ -281,6 +302,7 @@ button:focus-visible{outline:4px solid #ffd84a;outline-offset:2px}
  <section class="panel" id="p2"></section>
  <section class="panel" id="p3"></section>
  <section class="panel" id="p4"></section>
+ <section class="panel" id="p5"></section>
  <section class="dexs" id="dexs"></section>
  <div id="stat"></div>
  <div class="note">Sample data</div>
@@ -326,15 +348,15 @@ function party(){
  $('p0').querySelector('.memo').style.height='360px';$('p0').querySelector('.memo').style.marginTop='22px';
 }
 /* ---- Map: the room you are in (where.js), Shadow Pokemon of that place from the Pokedex data ---- */
-let PLACE='',viewPlace=null,VISITED=[],mapAll=false;
+let PLACE='',viewPlace=null,VISITED=[],mapAll=false,viewSub='';
 try{VISITED=JSON.parse(localStorage.getItem('xdvisited')||'[]')}catch(e){}
 const norm=t=>String(t||'').trim().toLowerCase();
 const pn=t=>norm(t).replace(/[éè]/g,'e').replace(/[^a-z0-9]+/g,' ').trim();
 function placeMatch(a,place){const x=pn(a),p=pn(place);return !!p&&(x===p||x.startsWith(p+' ')||p.startsWith(x+' '))}
 let ITEMS=null;window.XDItems=o=>{if(!o||!o.items)return;const k=JSON.stringify(o.items);if(ITEMS&&k===JSON.stringify(ITEMS))return;ITEMS=o.items;if(PAGES[cur]==='p1')map();if(PAGES[cur]==='ph')home()};
 function itemsAt(place){return (ITEMS||[]).filter(i=>placeMatch(i[0],place))}
-function places(){const out=[];if(DEX)for(const k in DEX)for(const w of DEX[k].ws){if(w[1]&&!out.some(x=>norm(x)===norm(w[1])))out.push(w[1])}
- for(const v of VISITED)if(!out.some(x=>norm(x)===norm(v)))out.push(v);return out}
+function places(){const out=[];const main=t=>String(t||'').split(',')[0].trim();if(DEX)for(const k in DEX)for(const w of DEX[k].ws){const m=main(w[1]);if(m&&!out.some(x=>norm(x)===norm(m)))out.push(m)}
+ for(const v of VISITED){const m=main(v);if(m&&!out.some(x=>norm(x)===norm(m)))out.push(m)}return out}
 function shadowsAt(place){const out=[];if(!DEX)return out;for(const k in DEX){const d=DEX[k];for(const w of d.ws){if(!placeMatch(w[1],place))continue;
  const id=+k,s=CAUGHT.has(id)?'snag':SEEN.has(id)?'seen':'no';out.push({id,who:w[0],lv:w[2],s,at:w[1],name:s==='no'?'?????':d.name})}}return out}
 function map(){
@@ -344,25 +366,40 @@ function map(){
   <div class="tx" style="font:600 16px var(--f);color:#5fe3ff;margin-top:6px">Pinch to zoom, drag to move, double-tap to reset.</div>`;requestAnimationFrame(()=>{zoomApply();declutter()});return}
  const place=viewPlace||PLACE||(data.area||'');
  if(!place&&!DEX){$('p1').innerHTML=`<div class="memo" style="height:300px"><div class="tab tx">MAP</div><div class="box tx" style="font:600 28px/1.5 var(--f)">Waiting for the game's data…</div></div>`;return}
- const sh=DEX?shadowsAt(place):data.shadows.map(x=>({id:0,who:'',lv:0,s:x[1]==='snag'?'snag':x[1]==='seen'?'seen':'no',name:x[0]}));
+ const shAll=DEX?shadowsAt(place):data.shadows.map(x=>({id:0,who:'',lv:0,s:x[1]==='snag'?'snag':x[1]==='seen'?'seen':'no',name:x[0]}));
+ /* the area's parts ("PHENAC CITY, STADIUM" -> STADIUM): from its Shadow Pokemon and item boxes */
+ const subOf=a=>{const x=String(a||''),p=pn(place),q=pn(x);if(!q||q===p)return '';const c=x.indexOf(',');return c>0?x.slice(c+1).trim():x};
+ const itAll=itemsAt(place),subs=[...new Set([...shAll.map(x=>subOf(x.at)),...itAll.map(i=>subOf(i[0]))].filter(Boolean))];
+ if(viewSub&&!subs.includes(viewSub))viewSub='';
+ const inSub=a=>!viewSub||subOf(a)===viewSub;
+ const sh=shAll.filter(x=>inSub(x.at)),itSel=itAll.filter(i=>inSub(i[0]));
  const sn=sh.filter(x=>x.s==='snag').length;
  const live=!viewPlace;
  $('p1').innerHTML=`<div class="here"><div class="pin2"></div><div><h2 class="tx">${esc(place.toUpperCase()||'—')}</h2><p class="tx">${live?'You are here':'Looking ahead'}</p></div><button class="livechip ${live?'':'off'}" id="golive">${live?'● LIVE':'BACK TO LIVE'}</button></div>
  <div class="tx" style="font:800 22px var(--f);margin-bottom:16px">SHADOWS ${sn}/${sh.length} SNAGGED<div class="pb"><i style="width:${sh.length?sn/sh.length*100:0}%;background:linear-gradient(#c48cff,#7a2cd6)"></i></div></div>
- <div class="two" style="height:600px"><div class="memo list"><div class="tab tx">SHADOW POKéMON HERE</div><div class="box">${sh.length?sh.map(x=>`<div class="sp tx" ${x.id?`data-n="${x.id}"`:''}><span class="sf ${x.s==='no'?'unk':''}">${x.id?`<img src="faces/${x.id}_small.png" alt="" onerror="this.remove()">`:'?'}</span><div>${esc(x.name)}<small>${esc(x.who)}${x.lv?` · Lv ${x.lv}`:''}${x.at&&pn(x.at)!==pn(place)?` · ${esc(x.at)}`:''}</small></div><span class="mk ${x.s==='snag'?'sn':x.s==='seen'?'sn2':'no'}" style="margin-left:auto">${x.s==='snag'?'SNAGGED':x.s==='seen'?'SEEN':'NOT MET'}</span></div>`).join(''):'<div class="tx" style="font:600 26px/1.5 var(--f);color:#888">No Shadow Pokémon here.</div>'}</div></div>
- <div class="memo list"><div class="tab tx">ITEMS HERE</div><div class="box tx">${(()=>{const it=itemsAt(place);if(!ITEMS)return '<div style="font:600 26px/1.5 var(--f);color:#888">Reading the item boxes…</div>';if(!it.length)return '<div style="font:600 26px/1.5 var(--f);color:#888">No item boxes here.</div>';
- const left=it.filter(i=>!i[3]).length;return `<div class="isum">${left} of ${it.length} still to find</div>`+it.slice().sort((a,b)=>a[3]-b[3]).map(i=>`<div class="itm ${i[3]?'got':''}"><span class="ib">${i[3]?'✓':'◆'}</span><span>${esc(i[1])}${i[2]>1?` ×${i[2]}`:''}</span>${pn(i[0])!==pn(place)?`<small>${esc(i[0])}</small>`:''}</div>`).join('')})()}</div></div></div>
+ ${subs.length?`<div class="subt"><button data-sub="" class="${viewSub?'':'on'}">ALL</button>${subs.map(x=>`<button data-sub="${esc(x)}" class="${viewSub===x?'on':''}">${esc(x.toUpperCase())}</button>`).join('')}</div>`:''}
+ <div class="two" style="height:${subs.length?548:600}px"><div class="memo list"><div class="tab tx">SHADOW POKéMON HERE</div><div class="box">${sh.length?sh.map(x=>`<div class="sp tx" ${x.id?`data-n="${x.id}"`:''}><span class="sf ${x.s==='no'?'unk':''}">${x.id?`<img src="faces/${x.id}_small.png" alt="" onerror="this.remove()">`:'?'}</span><div>${esc(x.name)}<small>${esc(x.who)}${x.lv?` · Lv ${x.lv}`:''}${!viewSub&&subOf(x.at)?` · ${esc(subOf(x.at))}`:''}</small></div><span class="mk ${x.s==='snag'?'sn':x.s==='seen'?'sn2':'no'}" style="margin-left:auto">${x.s==='snag'?'SNAGGED':x.s==='seen'?'SEEN':'NOT MET'}</span></div>`).join(''):'<div class="tx" style="font:600 26px/1.5 var(--f);color:#888">No Shadow Pokémon here.</div>'}</div></div>
+ <div class="memo list"><div class="tab tx">ITEMS HERE</div><div class="box tx">${(()=>{const it=itSel;if(!ITEMS)return '<div style="font:600 26px/1.5 var(--f);color:#888">Reading the item boxes…</div>';if(!it.length)return '<div style="font:600 26px/1.5 var(--f);color:#888">No item boxes here.</div>';
+ const left=it.filter(i=>!i[3]).length;return `<div class="isum">${left} of ${it.length} still to find</div>`+it.slice().sort((a,b)=>a[3]-b[3]).map(i=>`<div class="itm ${i[3]?'got':''}"><span class="ib">${i[3]?'✓':'◆'}</span><span>${esc(i[1])}${i[2]>1?` ×${i[2]}`:''}</span>${!viewSub&&subOf(i[0])?`<small>${esc(subOf(i[0]))}</small>`:''}</div>`).join('')})()}</div></div></div>
  <div class="ar"><button data-all="1">ALL PLACES</button>${places().map(a=>`<button data-place="${esc(a)}" class="${norm(a)===norm(place)?'on':VISITED.some(v=>norm(v)===norm(a))?'v':''}">${esc(a.toUpperCase())}</button>`).join('')}</div>`;
 }
-$('p1').onclick=e=>{if(e.target.closest('[data-all]')){mapAll=true;map();return}const b=e.target.closest('[data-place]');if(b){viewPlace=norm(b.dataset.place)===norm(PLACE)?null:b.dataset.place;map();return}
+$('p1').onclick=e=>{if(e.target.closest('[data-all]')){mapAll=true;map();return}const sb=e.target.closest('[data-sub]');if(sb){viewSub=sb.dataset.sub;map();return}const b=e.target.closest('[data-place]');if(b){viewPlace=norm(b.dataset.place)===norm(PLACE)?null:b.dataset.place;mapAll=false;viewSub='';map();return}
  if(e.target.closest('#golive')){viewPlace=null;mapAll=false;map();return}const r=e.target.closest('[data-n]');if(r&&findEntry(+r.dataset.n)){entry(+r.dataset.n)}};
 $('p1').addEventListener('dblclick',()=>{});
 const TIPS=['Walk with Shadow Pokémon in your party: every step opens their hearts a little.','Call to a Shadow Pokémon in battle when it slips into Hyper Mode to bring it back.','Shadow Pokémon gain experience while their hearts are closed, and get it all at once when purified.','Snag a Shadow Pokémon before its trainer\u2019s other Pokémon if your Poké Balls are running low.','The Strategy Memo fills in as you meet Pokémon: check the National view for the gaps.'];
-let tipN=0;function purify(){
+let tipN=0,PUR=null;window.XDPurify=o=>{if(!o)return;const k=JSON.stringify(o);if(PUR&&k===JSON.stringify(PUR))return;PUR=o;if(PAGES[cur]==='p2')purify()};
+function pface(m,cls=''){return `<span class="pf ${cls}"><span class="lt">${esc((m.name||'?')[0])}</span>${m.row?`<img src="faces/${m.row}_small.png" alt="" onerror="this.remove()">`:''}</span>`}
+function hearts(n){return `<div class="g5">${[0,1,2,3,4].map(k=>`<i class="${k<n?'on':''}"></i>`).join('')}</div>`}
+function purify(){
  const sh=data.party.filter(m=>m.shadow);
- $('p2').innerHTML=sh.length?`<div class="pur">${sh.map(m=>{const ready=m.heart<=0;return `<div class="pcard tx"><span class="f">${pic(m)}</span><div>${esc(m.name)}<div class="g5">${[0,1,2,3,4].map(k=>`<i class="${k<m.heart?'on':''}"></i>`).join('')}</div><small>Lv${m.level} · heart ${ready?'open':m.heart+' of 5 bars closed'}</small></div><span class="pst ${ready?'ready':''}">${ready?'READY TO PURIFY':'NOT YET'}</span></div>`}).join('')}</div>
- <div class="memo" style="margin-top:18px;height:220px"><div class="tab tx">PURIFY CHAMBER</div><div class="box tx" style="font:600 26px/1.5 var(--f);color:#888">The Purify Chamber's contents come in a later build. Shadow Pokémon in your PC boxes too.</div></div>`
- :memo('PURIFICATION','<div class="tx" style="font:600 28px/1.5 var(--f);color:#888">No Shadow Pokémon in your party.</div>');
+ const party=sh.length?`<div class="pur">${sh.map(m=>{const ready=m.heart<=0;return `<div class="pcard tx"><span class="f">${pic(m)}</span><div>${esc(m.name)}${hearts(m.heart)}<small>Lv${m.level} · heart ${ready?'open':m.heart+' of 5 bars closed'}</small></div><span class="pst ${ready?'ready':''}">${ready?'READY TO PURIFY':'NOT YET'}</span></div>`}).join('')}</div>`
+  :'<div class="tx" style="font:600 24px var(--f);color:#888;margin-bottom:10px">No Shadow Pokémon in your party.</div>';
+ const st=PUR&&PUR.stages||[];
+ const chamber=st.length?`<div class="chg">${st.map((x,i)=>`<div class="ch ${x.shadow?(x.shadow.heart<=0?'ready':'on'):''}"><div class="chn tx">${i+1}</div>${x.shadow?`${pface(x.shadow,'big')}<div class="chs tx">${esc(x.shadow.name)}${hearts(x.shadow.heart)}</div>`:'<div class="che tx">empty</div>'}<div class="chd">${(x.normal||[]).map(m=>pface(m)).join('')}${'<span class="pf none"></span>'.repeat(Math.max(0,4-(x.normal||[]).length))}</div></div>`).join('')}</div>`
+  :'<div class="tx" style="font:600 24px/1.5 var(--f);color:#888">Reading the Purify Chamber…</div>';
+ const bx=PUR&&PUR.boxes||[];
+ const boxes=bx.length?bx.map(m=>`<div class="sp tx"><span class="sf">${m.row?`<img src="faces/${m.row}_small.png" alt="" onerror="this.remove()">`:''}</span><div>${esc(m.name)}<small>BOX ${m.box} · Lv${m.lv}</small></div>${hearts(m.heart)}</div>`).join(''):`<div class="tx" style="font:600 24px var(--f);color:#888">${PUR?'No Shadow Pokémon in your PC boxes.':'Reading the PC boxes…'}</div>`;
+ $('p2').innerHTML=`${party}<div class="two" style="height:${sh.length?650:760}px;grid-template-columns:minmax(0,1.35fr) minmax(0,1fr)">${memo('PURIFY CHAMBER',chamber)}${memo('IN YOUR PC',boxes)}</div>`;
 }
 let ORRE=null;
 let orreKey='',ORRERAW='';window.XDOrre=o=>{if(!o||!o.places||!o.places.length)return;const k=JSON.stringify(o.places);if(k===orreKey)return;orreKey=k;ORRE=o.places;ORRERAW=o.raw||'';if(PAGES[cur]==='ph')home();if(PAGES[cur]==='p1')map()};
@@ -396,13 +433,13 @@ let OMAP=null;window.XDOrreMap=m=>{if(!m||!m.pts||(OMAP&&OMAP.v===m.v))return;OM
 function orreDots(withLabels){
  if(OMAP&&ORRE){const by={};for(const q of ORRE)by[q.i]=q;
   const cl=v=>Math.min(0.97,Math.max(0.03,v));const dots=OMAP.pts.filter(p=>by[p[0]]).map(p=>{const q=by[p[0]],off=p[1]<0||p[1]>1||p[2]<0||p[2]>1,nm=(q.place||q.name)+(off?' ➜':''),L=cl(p[1])*100,T=cl(p[2])*100,on=norm(nm)===norm(PLACE),v=VISITED.some(x=>norm(x)===norm(nm));
-   return `<span class="dot ${on?'on':v?'v':''}" style="left:${L}%;top:${T}%"></span>${on?`<img class="optr" src="orre_pointer.png?v=${OMAP.v}" alt="" style="left:${L}%;top:${T}%" onerror="this.replaceWith(Object.assign(document.createElement('span'),{className:'ptr',style:this.style.cssText}))">`:''}${withLabels?`<span class="lbl${off&&T>50?' up':''}" style="left:${L}%;top:${T}%">${esc(nm)}</span>`:''}`}).join('');
+   return `<span class="dot ${on?'on':v?'v':''}" data-place="${esc(nm.replace(' ➜',''))}" style="left:${L}%;top:${T}%"></span>${on?`<img class="optr" src="orre_pointer.png?v=${OMAP.v}" alt="" style="left:${L}%;top:${T}%" onerror="this.replaceWith(Object.assign(document.createElement('span'),{className:'ptr',style:this.style.cssText}))">`:''}${withLabels?`<span class="lbl${off&&T>50?' up':''}" data-place="${esc(nm.replace(' ➜',''))}" style="left:${L}%;top:${T}%">${esc(nm)}</span>`:''}`}).join('');
   return `<div class="osq" style="--a:${OMAP.a||1}"><img class="omap" src="orre_map.png?v=${OMAP.v}" alt="">${dots}</div>`}
  const P=(ORRE||[]).filter(x=>x.p&&(x.place||x.name));if(!P.length)return '';
  let x0=1e9,x1=-1e9,z0=1e9,z1=-1e9;for(const q of P){x0=Math.min(x0,q.p[0]);x1=Math.max(x1,q.p[0]);z0=Math.min(z0,q.p[2]);z1=Math.max(z1,q.p[2])}
  const W=(x1-x0)||1,H=(z1-z0)||1;
  return P.map(q=>{const L=8+84*(q.p[0]-x0)/W,T=10+78*(q.p[2]-z0)/H,on=norm(q.name)===norm(PLACE)||(q.place&&norm(q.place)===norm(PLACE)),v=VISITED.some(x=>norm(x)===norm(q.name)||(q.place&&norm(x)===norm(q.place)));
-  return `<span class="dot ${on?'on':v?'v':''}" style="left:${L}%;top:${T}%"></span>${on?`<span class="ptr" style="left:${L}%;top:${T}%"></span>`:''}${withLabels?`<span class="lbl" style="left:${L}%;top:${T}%">${esc(q.place||q.name)}</span>`:''}`}).join('');
+  return `<span class="dot ${on?'on':v?'v':''}" data-place="${esc(q.place||q.name)}" style="left:${L}%;top:${T}%"></span>${on?`<span class="ptr" style="left:${L}%;top:${T}%"></span>`:''}${withLabels?`<span class="lbl" data-place="${esc(q.place||q.name)}" style="left:${L}%;top:${T}%">${esc(q.place||q.name)}</span>`:''}`}).join('');
 }
 function home(){
  const P=data.party,sl=Array.from({length:6},(_,i)=>{const m=P[i];if(!m)return '<div class="mini2 empty2"></div>';const p=pct(m.hp,m.max_hp);
@@ -421,7 +458,7 @@ function home(){
   <button class="tile" data-go="2" data-all="1"><div class="art"><div class="orre2">${orreDots(false)||'<span style="position:absolute;inset:0;display:grid;place-items:center;color:#888;font:700 20px var(--f)">Orre map</span>'}</div></div><div><h3 class="tx"><i></i>Orre map</h3><p>Every place, at a glance</p></div></button>
   <button class="tile" data-go="5"><div class="art"><div class="g3art">⇄</div></div><div><h3 class="tx"><i></i>Gen 3 trade</h3><p>${GBA&&GBA.game?esc(GBA.game+' · '+(GBA.trainer||'')):'Ruby · Sapphire · Emerald · FR/LG'}</p></div></button>
  </div>
- <div class="tipbar tx"><b>TIP</b>${esc(TIPS[tipN%TIPS.length])}</div>`;
+ ${SET.tips?`<div class="tipbar tx"><b>TIP</b>${esc(TIPS[tipN%TIPS.length])}</div>`:''}`;
 }
 $('ph').onclick=e=>{const s=e.target.closest('[data-slot]');if(s){sel=+s.dataset.slot;show(1);return}
  if(e.target.closest('#yah')){viewPlace=null;mapAll=false;show(2);return}
@@ -447,37 +484,37 @@ const SN=['HP','ATTACK','DEFENSE','SP. ATK','SP. DEF','SPEED'],SC=['#ff5959','#f
 function info(id){ /* sample entries, or the live species from dex.js */
  if(!DEX)return data.dexinfo[id]||null;const d=DEX[id];if(!d)return null;
  let root=id,guard=0;while(DEX[root]&&DEX[root].from&&DEX[DEX[root].from]&&guard++<5)root=DEX[root].from;
- const evo=[[DEX[root]?DEX[root].name:d.name,'']],walk=(x,k)=>{if(k>4||!DEX[x])return;for(const e of DEX[x].ev){evo.push([e[1],e[2]]);walk(e[0],k+1)}};walk(root,0);
+ const evo=[[DEX[root]?DEX[root].name:d.name,'',root]],walk=(x,k)=>{if(k>4||!DEX[x])return;for(const e of DEX[x].ev){evo.push([e[1],e[2],e[0]]);walk(e[0],k+1)}};walk(root,0);
  const found=d.ws.length?`Shadow · ${d.ws[0][0]}`:d.wp.length?`Poké Spot · ${d.wp[0][0]}`:'';
- return {name:d.name,types:d.t,ability:d.ab.join(' / '),found,stats:d.b,evo,moves:d.mv,cat:d.cat,e:d.e,ws:d.ws,wp:d.wp};
+ return {name:d.name,types:[...new Set((d.t||[]).map(t=>String(t).toUpperCase()))],ability:d.ab.join(' / '),found,stats:d.b,evo,moves:d.mv,cat:d.cat,e:d.e,ws:d.ws,wp:d.wp};
 }
 let entryTab='moves',entryId=0;const WANT=new Set();
 function wantModel(row){if(!row||WANT.has(row))return;WANT.add(row);try{window.XDNative&&XDNative.want([...WANT].slice(-40).join(','))}catch(e){}} /* 25 = a still pose, i25 = its idle loop, s25 = its turn */
 function entry(id){
  const e=findEntry(id);if(!e)return;entryId=id;const unk=e.s==='unk';const d=info(id);
- if(!unk)wantModel(id);
+ wantModel(id);
  const st=e.s==='snag'?'<span class="mk sn" style="margin:0">SNAGGED</span>':e.s==='caught'?'<span class="mk ok" style="margin:0">CAUGHT</span>':e.s==='seen'?'<span class="mk sn2" style="margin:0">SEEN</span>':'<span class="mk no" style="margin:0">NOT SEEN</span>';
- const tabs=`<div class="mtabs">${[['moves','MOVES'],['where','WHERE'],['entry','ENTRY']].map(t=>`<button class="${entryTab===t[0]?'on':''}" data-tab="${t[0]}">${t[1]}</button>`).join('')}</div>`;
- const right=!d?'':entryTab==='moves'?memo('LEVEL-UP MOVES',d.moves.map(m=>`<div class="lm tx"><b>${m[0]}</b><span>${esc(m[1])}</span><span class="ty" style="background:${tyc(m[2])}">${esc((m[2]||'').toUpperCase())}</span></div>`).join('')||'<div class="tx" style="color:#888">—</div>')
-  :entryTab==='where'?memo('WHERE',`<div class="where tx">${(d.ws||[]).map(w=>`<div><b>SHADOW</b> ${esc(w[0])} · ${esc(w[1])}${w[2]?` · Lv${w[2]}`:''}</div>`).join('')}${(d.wp||[]).map(w=>`<div><b>POKé SPOT</b> ${esc(w[0])}${w[1]?` · ${esc(w[1])}`:''}</div>`).join('')}${!(d.ws||[]).length&&!(d.wp||[]).length?'<span style="color:#888">Nothing listed.</span>':''}</div>`)
-  :memo(esc((d.cat||'').toUpperCase()||'ENTRY'),`<div class="where tx">${esc(d.e||'—')}</div>`);
+ const tabs=`<div class="mtabs">${[['moves','LEVEL-UP MOVES'],['where','WHERE'],['entry','ENTRY']].map(t=>`<button class="${entryTab===t[0]?'on':''}" data-tab="${t[0]}">${t[1]}</button>`).join('')}</div>`;
+ const right=!d?'':entryTab==='moves'?memo('LEVEL-UP MOVES',d.moves.map(m=>`<div class="lm tx"><b>${m[0]}</b><span>${esc(m[1])}</span><span class="ty" style="background:${tyc(m[2])}">${esc((m[2]||'').toUpperCase())}</span></div>`).join('')||'<div class="tx" style="color:#888">—</div>','mtabbed')
+  :entryTab==='where'?memo('WHERE',`<div class="where tx">${(d.ws||[]).map(w=>`<div><b>SHADOW</b> ${esc(w[0])} · ${esc(w[1])}${w[2]?` · Lv${w[2]}`:''}</div>`).join('')}${(d.wp||[]).map(w=>`<div><b>POKé SPOT</b> ${esc(w[0])}${w[1]?` · ${esc(w[1])}`:''}</div>`).join('')}${!(d.ws||[]).length&&!(d.wp||[]).length?'<span style="color:#888">Nothing listed.</span>':''}</div>`,'mtabbed')
+  :memo(esc((d.cat||'').toUpperCase()||'ENTRY'),`<div class="where tx">${esc(d.e||'—')}</div>`,'mtabbed');
  const body=!d?`<div class="memo" style="height:500px;margin-top:14px"><div class="tab tx">DATA</div><div class="box tx" style="font:600 28px/1.5 var(--f)">Waiting for the game's data…</div></div>`
- :`<div class="dbot"><div style="display:grid;grid-template-rows:auto 1fr;gap:14px;min-height:0">
-   ${memo('BASE STATS',d.stats.map((v,k)=>`<div class="bs tx"><span>${SN[k]}</span><b>${v}</b><div class="t"><i style="width:${Math.min(100,v/1.6)}%;background:${SC[k]}"></i></div></div>`).join(''))}
-   ${memo('EVOLUTION',d.evo.length>1?`<div class="evo tx">${d.evo.map((x,k)=>(k===1?'<span>▶</span>':'')+`<span class="e ${x[0]===d.name?'me':''}">${esc(unk&&x[0]===d.name?'?????':x[0])}${x[1]?` <small>${esc(x[1])}</small>`:''}</span>`).join('')}</div>`:'<div class="evo tx" style="color:#888">Does not evolve.</div>')}
+ :`<div class="dbot"><div style="display:flex;flex-direction:column;gap:14px;min-height:0">
+   ${memo('BASE STATS',d.stats.map((v,k)=>`<div class="bs tx"><span>${SN[k]}</span><b>${v}</b><div class="t"><i style="width:${Math.min(100,v/1.6)}%;background:${SC[k]}"></i></div></div>`).join(''),'mstat')}
+   ${memo('EVOLUTION',d.evo.length>1?`<div class="evo tx">${d.evo.map((x,k)=>(k===1?'<span>▶</span>':'')+`<span class="e ${x[0]===d.name?'me':''}" ${x[2]&&x[2]!==entryId?`data-evo="${x[2]}"`:''}>${esc(unk&&x[0]===d.name?'?????':x[0])}${x[1]?` <small>${esc(x[1])}</small>`:''}</span>`).join('')}</div>`:'<div class="evo tx" style="color:#888">Does not evolve.</div>','mevo')}
   </div><div style="position:relative;min-height:0">${right}${tabs}</div></div>`;
  $('dexs').innerHTML=`<button class="back" id="bk"><i>B</i>BACK</button>
- <div class="dtop"><div class="frame info"><div class="hd tx"><span class="lv">No.${String(e.n).padStart(3,'0')}</span><span>${esc(e.name)}</span></div><div class="pic${unk?' unk':''}">${unk?pic(e):modelBox(id,e)}</div></div>
+ <div class="dtop"><div class="frame info"><div class="hd tx"><span class="lv">No.${String(e.n).padStart(3,'0')}</span><span>${esc(e.name)}</span></div><div class="pic">${modelBox(id,e)}</div></div>
  <div class="rows">${row('TYPE',d?d.types.map(t=>`<span class="ty" style="background:${tyc(t)}">${esc(t.toUpperCase())}</span>`).join(''):'—')}${row('ABILITY',d?esc(d.ability):'—')}${row('MEMO',st)}${row('FOUND',d&&d.found?esc(d.found):'—')}</div></div>${body}`;
  $('dexs').classList.add('on');$('title').textContent='POKéMON DATA';$('hb').classList.add('on');
- $('dexs').querySelectorAll('.dbot .memo').forEach(m=>m.style.height='100%');
+ $('dexs').querySelectorAll('.dbot .memo.mtabbed').forEach(m=>m.style.height='100%');
  $('bk').onclick=closeDex;
 }
-$('dexs').addEventListener('click',e=>{const t=e.target.closest('[data-tab]');if(t){entryTab=t.dataset.tab;entry(entryId)}});
+$('dexs').addEventListener('click',e=>{const v=e.target.closest('[data-evo]');if(v){entry(+v.dataset.evo);return}const t=e.target.closest('[data-tab]');if(t){entryTab=t.dataset.tab;entry(entryId)}});
 /* ---- 3D models: idle loop and turntable strips the game draws into faces/ (models.js says which are ready) ---- */
 let MODELS={};const IMGS={};
 function strip(row,kind){const k=row+'_'+kind;if(!IMGS[k]){const im=new Image();im.src=`faces/${k}.png?v=${(MODELS[row]&&MODELS[row][kind]||[]).join('_')}`;IMGS[k]=im}return IMGS[k]}
-const MVR={};function mst(row){return MVR[row]||(MVR[row]={mode:'still',paused:true,spin:0,t0:0,pt:0,vel:0,want:''})}
+const MVR={};function mst(row){if(!MVR[row]){MVR[row]={mode:'still',paused:true,spin:0,t0:0,pt:0,vel:0,want:''};if(SET.autoplay){MVR[row].want='idle';wantModel('i'+row)}}return MVR[row]}
 function playLabel(row){const st=mst(row);return st.want==='idle'?'… LOADING':st.mode==='idle'&&!st.paused?'❚❚ PAUSE':'▶ PLAY'}
 function modelBox(row,m){
  const M=row&&MODELS[row];
@@ -545,15 +582,26 @@ $('p4').addEventListener('click',e=>{const t=e.target.closest('[data-g3t]'),r=e.
  if(act==='pick'||act==='export'){try{window.XDNative&&XDNative.gba(act)}catch(_){}return}
  if(act==='trade'&&G3.px&&G3.pg){const m=G3.px.match(/^b(\d+)s(\d+)$/),xb=m?+m[1]:-1,xs=m?+m[2]:+G3.px.slice(1),gs=+G3.pg.slice(1);G3.n=Date.now()%1e12;G3.msg='';G3.done=false;
   try{XDNative.trade(`${xb},${xs},${gs},${G3.n}`)}catch(_){G3.n=0}gen3()}});
+/* ---- companion settings (kept on the phone; the game side gets them through companion_settings.txt) ---- */
+const SET=(()=>{let o={};try{o=JSON.parse(localStorage.getItem('xdset')||'{}')}catch(e){}return Object.assign({premake:false,autoplay:false,tips:true},o)})();
+function sendSettings(){try{localStorage.setItem('xdset',JSON.stringify(SET))}catch(e){}try{window.XDNative&&XDNative.setting&&XDNative.setting(`premake=${SET.premake?1:0}`)}catch(e){}}
+let PRE=null;window.XDPremake=o=>{PRE=o;if(PAGES[cur]==='p5')settings()};
+function settings(){const row=(k,t,sub,extra='')=>`<div class="setr"><div>${t}<small>${sub}</small>${extra}</div><button class="sw ${SET[k]?'on':''}" data-set="${k}" aria-pressed="${SET[k]}"></button></div>`;
+ const prog=PRE&&PRE.total?`<div class="prog"><i style="width:${Math.min(100,PRE.done/PRE.total*100)}%"></i></div><small>${PRE.done} of ${PRE.total} made${SET.premake&&PRE.done<PRE.total?(PRE.quiet?' · making now':' · waits until you stand still in the field'):''}</small>`:'';
+ $('p5').innerHTML=memo('COMPANION',`${row('premake','Make every Pokémon’s 3D model','A still pose for all 386, made in the background while you stand still in the field (about 20–30 minutes in total, a little storage). The Pokédex then shows each model at once.',prog)}
+ ${row('autoplay','Play idle animations right away','Models start moving without tapping ▶ PLAY. Each one is made the first time it is shown, so it takes a moment.')}
+ ${row('tips','Tips on the home screen','The tip bar at the bottom of the home screen.')}`,'')}
+$('p5').addEventListener('click',e=>{const b=e.target.closest('[data-set]');if(!b)return;const k=b.dataset.set;SET[k]=!SET[k];sendSettings();settings();if(k==='tips')home()});
+sendSettings();
 function closeDex(){$('dexs').classList.remove('on');$('title').textContent=TITLES[cur];$('hb').classList.toggle('on',cur!==0)}
 $('p3').onclick=e=>{const f=e.target.closest('.chip2');if(f){if(f.dataset.m)memoMode=f.dataset.m;else memoFilter=f.dataset.f;dex();return}const t=e.target.closest('.ent');if(t)entry(+t.dataset.n)};
-const PAGES=['ph','p0','p1','p2','p3','p4'],TITLES=['POKéMON XD','PARTY','MAP','PURIFICATION','STRATEGY MEMO','GEN 3 TRADE'];let cur=0;
-function show(i){closeDex();cur=(i+PAGES.length)%PAGES.length;$('title').textContent=TITLES[cur];if(PAGES[cur]==='ph')home();if(PAGES[cur]==='p4')gen3();$('hb').classList.toggle('on',cur!==0);
+const PAGES=['ph','p0','p1','p2','p3','p4','p5'],TITLES=['POKéMON XD','PARTY','MAP','PURIFICATION','STRATEGY MEMO','GEN 3 TRADE','COMPANION SETTINGS'];let cur=0;
+function show(i){closeDex();cur=(i+PAGES.length)%PAGES.length;$('title').textContent=TITLES[cur];if(PAGES[cur]==='ph')home();if(PAGES[cur]==='p4')gen3();if(PAGES[cur]==='p5')settings();$('gear').classList.toggle('off',cur!==0);if(PAGES[cur]==='p2')purify();if(PAGES[cur]==='p1')map();$('hb').classList.toggle('on',cur!==0);
  document.querySelectorAll('.pg').forEach(b=>b.setAttribute('aria-selected',+b.dataset.p===cur));
  document.querySelectorAll('.panel').forEach(p=>p.classList.toggle('on',p.id===PAGES[cur]));
  try{localStorage.setItem('xdpage',cur)}catch(e){}}
 document.querySelectorAll('.pg').forEach(b=>b.onclick=()=>show(+b.dataset.p));
-$('pl').onclick=()=>show(cur-1);$('pr').onclick=()=>show(cur+1);$('hb').onclick=()=>show(0);
+$('pl').onclick=()=>show(cur-1);$('pr').onclick=()=>show(cur+1);$('hb').onclick=()=>show(0);$('gear').onclick=()=>show(6);
 $('p0').onclick=e=>{const s=e.target.closest('.slot');if(s){sel=+s.dataset.i;party()}};
 addEventListener('keydown',e=>{if(e.key==='Escape'||e.key==='b')closeDex();if(e.key==='Enter'&&e.target.dataset&&e.target.dataset.n)entry(+e.target.dataset.n);if(e.key==='q')show(cur-1);if(e.key==='e')show(cur+1);if(cur===0&&(e.key==='ArrowLeft'||e.key==='ArrowRight')){sel=(sel+(e.key==='ArrowRight'?1:-1)+data.party.length)%data.party.length;party()}});
 const fit=()=>{const s=Math.min(innerWidth/1240,innerHeight/1080);$('stage').style.transform=`scale(${s})`;$('stage').style.margin=`${(1080*s-1080)/2}px ${(1240*s-1240)/2}px`};
@@ -576,10 +624,10 @@ let dexLoaded=false;
 const load=(f,id)=>{const o=$(id);if(o)o.remove();const sc=document.createElement('script');sc.id=id;sc.src=f+'?t='+Date.now();document.head.append(sc)};
 if(location.protocol!=='https:'){
  load('party.js','feed');setInterval(()=>load('party.js','feed'),1000);
- const slow=()=>{if(!dexLoaded)load('dex.js','dexf');load('memo.js','memof');load('status.js','statf');load('models.js','modf');load('where.js','wheref');load('orre.js','orref');load('orre_map.js','omapf');load('items.js','itemsf');load('gba.js','gbaf')};slow();setInterval(slow,3000);
+ const slow=()=>{if(!dexLoaded)load('dex.js','dexf');load('memo.js','memof');load('status.js','statf');load('models.js','modf');load('where.js','wheref');load('orre.js','orref');load('orre_map.js','omapf');load('items.js','itemsf');load('gba.js','gbaf');load('purify.js','purf');load('premake.js','pref')};slow();setInterval(slow,3000);
 }
 let taps=0;$('ball').onclick=()=>{if(++taps<3)return setTimeout(()=>taps=0,900);taps=0;const p=$('stat');
- if(p.classList.toggle('on'))p.textContent='Companion status (tap the ball 3 times to close)\npage: companion-14\n\n'+(STATUS?JSON.stringify(STATUS,null,1):'status.js not written yet')+'\n\ndex: '+(dexLoaded?Object.keys(DEX).length+' species':'not loaded')+'\nmemo: '+data.memo.length+' entries\npieces: '+PIECES};
+ if(p.classList.toggle('on'))p.textContent='Companion status (tap the ball 3 times to close)\npage: companion-15\n\n'+(STATUS?JSON.stringify(STATUS,null,1):'status.js not written yet')+'\n\ndex: '+(dexLoaded?Object.keys(DEX).length+' species':'not loaded')+'\nmemo: '+data.memo.length+' entries\npieces: '+PIECES};
 const pi=new Image();pi.onload=()=>{PIECES=true;$('stage').classList.add('pieces');party()};pi.src='ui/hp2.png';
 let start=0;try{start=+localStorage.getItem('xdpage')||0}catch(e){}show(start);
 }

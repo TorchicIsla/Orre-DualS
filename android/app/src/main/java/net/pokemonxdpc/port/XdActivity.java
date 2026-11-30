@@ -12,6 +12,7 @@ import android.os.Looper;
 import android.system.Os;
 import android.util.Log;
 import android.view.Display;
+import android.view.KeyEvent;
 
 import dev.encounter.borealis.BorealisActivity;
 
@@ -42,6 +43,31 @@ public final class XdActivity extends BorealisActivity implements DisplayManager
             handler.postDelayed(this, companion == null ? 500 : 3000);
         }
     };
+
+    /* Select + B / L / R drive the companion (B: back, L / R: previous / next page). The game never sees those B, L or R
+       presses; Select itself still reaches the game as usual. */
+    private boolean selectHeld;
+    private final java.util.HashSet<Integer> swallowed = new java.util.HashSet<>();
+
+    @Override
+    public boolean dispatchKeyEvent(KeyEvent e) {
+        final int k = e.getKeyCode(), a = e.getAction();
+        if (k == KeyEvent.KEYCODE_BUTTON_SELECT) {
+            if (a == KeyEvent.ACTION_DOWN) selectHeld = true;
+            else if (a == KeyEvent.ACTION_UP) selectHeld = false;
+            return super.dispatchKeyEvent(e);
+        }
+        final boolean ours = k == KeyEvent.KEYCODE_BUTTON_B || k == KeyEvent.KEYCODE_BUTTON_L1 || k == KeyEvent.KEYCODE_BUTTON_R1;
+        if (ours && companion != null && a == KeyEvent.ACTION_DOWN && (selectHeld || swallowed.contains(k))) {
+            if (e.getRepeatCount() == 0) {
+                swallowed.add(k);
+                companion.key(k == KeyEvent.KEYCODE_BUTTON_B ? "b" : k == KeyEvent.KEYCODE_BUTTON_L1 ? "l" : "r");
+            }
+            return true;
+        }
+        if (ours && a == KeyEvent.ACTION_UP && swallowed.remove(k)) return true; // its press went to the companion
+        return super.dispatchKeyEvent(e);
+    }
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {

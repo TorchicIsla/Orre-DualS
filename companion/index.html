@@ -799,6 +799,11 @@ function show(i){closeDex();cur=(i+PAGES.length)%PAGES.length;bview(PAGES[cur]==
 document.querySelectorAll('.pg').forEach(b=>b.onclick=()=>show(+b.dataset.p));
 $('pl').onclick=()=>show(cur-1);$('pr').onclick=()=>show(cur+1);$('hb').onclick=()=>show(0);$('gear').onclick=()=>show(6);$('troph').onclick=()=>show(8);
 $('p0').onclick=e=>{const s=e.target.closest('.slot');if(s){sel=+s.dataset.i;party()}};
+/* controller shortcuts from the app (Select held + B / L / R; XdActivity.java) */
+window.XDKey=k=>{if(k==='b'){if($('dexs').classList.contains('on')){closeDex();return}
+  if(PAGES[cur]==='p6'&&BASK){BASK=null;battle();return}if(PAGES[cur]==='p6'&&BV!=='top'){BV='top';battle();return}
+  if(PAGES[cur]==='p4'&&G3I){G3I=null;gen3();return}if(cur!==0)show(0);return}
+ if(k==='l'||k==='r')show(cur+(k==='r'?1:-1))};
 addEventListener('keydown',e=>{if(e.key==='Escape'||e.key==='b')closeDex();if(e.key==='Enter'&&e.target.dataset&&e.target.dataset.n)entry(+e.target.dataset.n);if(e.key==='q')show(cur-1);if(e.key==='e')show(cur+1);if(cur===0&&(e.key==='ArrowLeft'||e.key==='ArrowRight')){sel=(sel+(e.key==='ArrowRight'?1:-1)+data.party.length)%data.party.length;party()}});
 const fit=()=>{const s=Math.min(innerWidth/1240,innerHeight/1080);$('stage').style.transform=`scale(${s})`;$('stage').style.margin=`${(1080*s-1080)/2}px ${(1240*s-1240)/2}px`};
 addEventListener('resize',fit);fit();

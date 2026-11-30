@@ -121,4 +121,10 @@ final class CompanionPresentation extends Presentation {
         if (web != null) { web.stopLoading(); web.destroy(); web = null; }
         super.dismiss();
     }
+
+    /** A controller shortcut for the page (Select held + B, L or R): "b", "l" or "r". */
+    void key(String k) {
+        if (web != null && ("b".equals(k) || "l".equals(k) || "r".equals(k)))
+            web.evaluateJavascript("window.XDKey&&XDKey('" + k + "')", null);
+    }
 }

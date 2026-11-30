@@ -67,7 +67,7 @@ with sync_playwright() as p:
     pg.wait_for_timeout(1500); pg.add_style_tag(content=":root{--f:\"DejaVu Sans\",sans-serif!important}")
     pg.evaluate("d => { XDDex(d.dex); XDMemo(d.memo); XDParty(d.party); XDWhere(d.where); XDGba(d.gba); XDBattle(d.battle); }", data)
     pg.wait_for_timeout(200)
-    pages = ["ph","p0","p1","p2","p3","p4","p5","p6","p7"]
+    pages = ["ph","p0","p1","p2","p3","p4","p5","p6","p7","p8"]
     results = {}
     for i, name in enumerate(pages):
         pg.evaluate(f"show({i})")

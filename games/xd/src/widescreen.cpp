@@ -555,7 +555,7 @@ extern "C" void PortXD_WideMenuSprite(const void* window, const void* sprite) {
 static char sWideNote[640] = "";
 static uint32_t sWideNoteFlip = 0;
 static void NoteWide(const WinWorkLayout* w, const Box& b) {
-  if (b.y1 - b.y0 < 60) return;
+  if (b.y1 - b.y0 < 20) return;
   const uint32_t flip = PortVI_GetFlipCount();
   if (flip != sWideNoteFlip) {
     sWideNoteFlip = flip;
@@ -578,8 +578,12 @@ extern "C" int PortXD_WideBackdropBegin(const void* window, void* sprite, int16_
   NoteWide(p->w, b);
   /* a backdrop: a tall picture that reaches the left and / or right edge of the 4:3 screen (one picture or several) */
   const bool left = b.x0 <= 16, right = b.x1 >= 624;
-  /* a strip across the whole width (the summary's header band) counts from 40 high; one edge only, from 120 */
-  if ((!left && !right) || b.y1 - b.y0 < (left && right ? 40 : 120)) return 0;
+  /* a picture that sits right on the screen's edge (x 0 or 640) is backdrop at any height from 8: the summary's lower
+     background is a stack of such bands. One that only comes near the edge (within 16) counts from 120 high, so the
+     menu's own pieces near the edges stay as they are. */
+  const bool onEdge = b.x0 <= 0 || b.x1 >= 640;
+  const int need = onEdge ? 8 : 120;
+  if ((!left && !right) || b.y1 - b.y0 < need) return 0;
   const int bar = static_cast<int>(320.0f * (wide - 1.0f) + 0.5f);
   if (bar <= 0) return 0;
   *saveX = sp->x;

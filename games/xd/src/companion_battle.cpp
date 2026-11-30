@@ -267,7 +267,8 @@ extern "C" void PortXD_CompanionBattle(const char* dirText, int tick) {
     long nonce = 0;
     if (std::sscanf(line.c_str(), "%c,%d,%d,%d,%ld", &kind, &sel, &target, &row, &nonce) == 5 && kind == 'v') {
       sPageShown = sel != 0; // the page left or came back to its battle view
-    } else if (std::sscanf(line.c_str(), "%c,%d,%d,%d,%ld", &kind, &sel, &target, &row, &nonce) == 5 && hero != nullptr && !online) {
+    } else if (std::sscanf(line.c_str(), "%c,%d,%d,%d,%ld", &kind, &sel, &target, &row, &nonce) == 5 && hero != nullptr && !online &&
+               (kind == 'm' ? sel >= 0 && sel < 4 : kind == 's' ? sel >= 0 && sel < 6 : true) && target >= 0 && target < 2 && row >= 0 && row <= 6) {
       sPend = Pending{};
       sPend.kind = kind, sPend.sel = sel, sPend.target = target, sPend.row = row, sPend.nonce = nonce;
       sPend.want = kind == 'm' ? 0 : kind == 's' ? 2 : sel; // 't': 1 bag, 3 run or call

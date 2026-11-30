@@ -13,8 +13,8 @@
 
     <application
         android:label="Pokémon XD Dual Screen"
-        android:icon="@mipmap/ic_xd_sunset"
-        android:roundIcon="@mipmap/ic_xd_sunset"
+        android:icon="@mipmap/ic_xd_feathers"
+        android:roundIcon="@mipmap/ic_xd_feathers"
         android:allowBackup="false"
         android:extractNativeLibs="true"
         android:hardwareAccelerated="true"
@@ -31,11 +31,11 @@
             android:theme="@android:style/Theme.Black.NoTitleBar.Fullscreen" />
 
         <!-- the home-screen icon: one of these four is on (the companion's settings pick it; XdActivity.setIcon) -->
-        <activity-alias android:name=".IconSunset" android:targetActivity=".XdActivity" android:exported="true" android:enabled="true"
+        <activity-alias android:name=".IconSunset" android:targetActivity=".XdActivity" android:exported="true" android:enabled="false"
             android:icon="@mipmap/ic_xd_sunset" android:roundIcon="@mipmap/ic_xd_sunset">
             <intent-filter><action android:name="android.intent.action.MAIN" /><category android:name="android.intent.category.LAUNCHER" /></intent-filter>
         </activity-alias>
-        <activity-alias android:name=".IconFeathers" android:targetActivity=".XdActivity" android:exported="true" android:enabled="false"
+        <activity-alias android:name=".IconFeathers" android:targetActivity=".XdActivity" android:exported="true" android:enabled="true"
             android:icon="@mipmap/ic_xd_feathers" android:roundIcon="@mipmap/ic_xd_feathers">
             <intent-filter><action android:name="android.intent.action.MAIN" /><category android:name="android.intent.category.LAUNCHER" /></intent-filter>
         </activity-alias>

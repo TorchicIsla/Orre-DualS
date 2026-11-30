@@ -63,6 +63,7 @@ extern u32* esabapokemondata_E2_number;
 extern void* esabapokemondata_E3;
 extern u32* esabapokemondata_E3_number;
 extern void* esabapokemondata_EX;
+int PortXD_SpotGuestRows(void);
 extern u32* esabapokemondata_EX_number;
 }
 
@@ -428,7 +429,9 @@ void BuildWhere() {
   for (const Spot& sp : spots) {
     if (sp.table == nullptr || sp.count == nullptr) continue;
     const auto* rows = static_cast<const EsaEntryView*>(sp.table);
-    for (u32 i = 0; i < *sp.count && i < 64; i++) {
+    /* the companion's two guest rows at the end of E1-E3 (they change daily) aren't the spot's own Pokemon */
+    const u32 own = sp.table != esabapokemondata_EX && *sp.count > static_cast<u32>(PortXD_SpotGuestRows()) ? *sp.count - PortXD_SpotGuestRows() : *sp.count;
+    for (u32 i = 0; i < own && i < 64; i++) {
       if (rows[i].id == 0) continue;
       ep::WhereLine l;
       l.place = Tr(sp.name);

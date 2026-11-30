@@ -2,6 +2,22 @@
 
 The version is in `DS_VERSION`. Each push to `dual-screen` builds that version; its section below becomes the release notes on GitHub. Raise the version for a new release; a rebuild of the same version replaces that release's APK.
 
+## v0.3
+
+### New
+- **Emerald in the slot:** like a GBA game in a DS slot. With your Pokémon Emerald ROM picked and the setting on (⚙, off by default), each Poké Spot gets two Hoenn Pokémon you can't find in XD, at 5% each, from the first boss on. They change every day: Anorith, Lileep, Absol, Seviper, Cacnea and Skarmory at the Rock spot; Feebas, Chimecho, Lotad, Luvdisc, Corphish and Relicanth at the Oasis; Bagon, Beldum, Shuppet, Whismur, Torkoal and Clamperl in the Cave (one your disc already has is skipped). Off, the spots are as before.
+- **Home:** what's next in the story (tap it for TIPS), live lines on the four tiles, and an "ALMOST" line in the tip bar for achievements you're close to.
+- **TIPS:** what's left to do where you are (Shadow Pokémon, item boxes, purification, today's Poké Spot guests), and tips that aren't the ones in the tip bar.
+- **Pokédex:** search by name or number, a type filter, and IN EMERALD (found in the wild in Emerald).
+- **Battle:** while the game plays a turn, the page shows your choice and the HP each Pokémon lost or gained. In double battles each move has a button per foe, with how well it works on each: one tap picks the move and the target.
+- **Gen 3 trade:** a "Trade these two?" step shows both Pokémon and where each one ends up before anything happens.
+- **Settings:** in groups, with the version at the bottom.
+
+### Changed
+- Pokédex tabs, move tabs and the achievements filter open where you left them.
+- The battle data is checked less often outside battles, to save battery.
+- Long party names on the home screen go onto two lines instead of getting tiny.
+
 ## v0.2
 
 ### New

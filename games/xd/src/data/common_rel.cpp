@@ -1325,6 +1325,21 @@ extern "C" void PortXD_RoomsFrame(void) {
 }
 extern "C" void PortXD_SetLiveCommonTables(const XDCommonTables* tables) { sLiveTables = tables; }
 
+/* dual-screen companion: a Poke Spot's live list (0 Rock, 1 Oasis, 2 Cave tables E1-E3), or null; and how many rows at
+   its end are the companion's own (0 when they weren't added, e.g. a pristine run) */
+static int sSpotGuestRows = 0;
+extern "C" int PortXD_SpotGuestRows(void) { return sSpotGuestRows; }
+extern "C" void* PortXD_SpotList(int spot, uint32_t* count) {
+  static const char* const kNames[3] = {"esabapokemondata_E1_top", "esabapokemondata_E2_top", "esabapokemondata_E3_top"};
+  if (spot < 0 || spot > 2 || sLiveTables == nullptr) return nullptr;
+  XDRelGlobalValue* top = global_named(const_cast<XDCommonTables*>(sLiveTables), kNames[spot]);
+  if (top == nullptr || top->value == nullptr) return nullptr;
+  EsaTable* t = static_cast<EsaTable*>(top->value);
+  if (t->head == nullptr || t->entries == nullptr) return nullptr;
+  if (count != nullptr) *count = t->head->count;
+  return t->entries;
+}
+
 extern "C" bool PortXD_CommonTableCounts(uint32_t* species, uint32_t* moves, uint32_t* items) {
   if (sCounts[0] == 0 || sCounts[1] == 0 || sCounts[2] == 0) return false;
   *species = sCounts[0], *moves = sCounts[1], *items = sCounts[2];
@@ -1580,6 +1595,21 @@ extern "C" bool PortXD_ConvertCommonRel(const uint8_t* relFile, size_t relSize, 
     c.sets = {0, 1, sModernType.kind, 2, 2, sModernType.sprite, 4, 2, sModernType.smallSprite, 8, 4, sModernType.name};
     sExtraRows.push_back(std::move(c));
   }
+  /* dual-screen companion ("Emerald in the slot"): two more rows at the end of each Poke Spot's list, copies of its first
+     Pokemon with no chance to appear; the companion sets who they are and their chances while the game runs */
+  const char* companion = std::getenv("XD_COMPANION");
+  const bool spotGuests = companion != nullptr && companion[0] == '1' && !sPristine;
+  if (spotGuests) {
+    for (const char* spot : {"esabapokemondata_E1", "esabapokemondata_E2", "esabapokemondata_E3"}) {
+      ExtraRowCopy c;
+      c.table = spot;
+      c.row = 0xFFFFFFFFu;
+      c.count = 2;
+      c.copyOf = 0;
+      c.sets = {4, 4, 0};
+      sExtraRows.push_back(std::move(c));
+    }
+  }
   if (!sExtraRows.empty() && !sPristine) {
     std::string problem;
     if (!apply_extra_rows(l, out, stores, n, problem)) {
@@ -1587,6 +1617,7 @@ extern "C" bool PortXD_ConvertCommonRel(const uint8_t* relFile, size_t relSize, 
       delete l;
       return fail(error, errorSize, problem);
     }
+    if (spotGuests) sSpotGuestRows = 2;
   }
   sExtraRows = extraKept;
   if (!sAddedRows.empty() && !sPristine) {

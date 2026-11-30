@@ -45,6 +45,7 @@ extern char** environ;
 #include <cstdio>
 #include <cstdlib>
 #include <cstring>
+#include <ctime>
 #include <deque>
 #include <filesystem>
 #include <fstream>
@@ -75,6 +76,8 @@ int PortXD_StoryStepCount(void);
 const char* PortXD_WideNote(void);
 int PortXD_GameProgress(int* v, int n);
 int PortXD_StoryStep(int i, unsigned* battle, unsigned* story);
+void* PortXD_SpotList(int spot, uint32_t* count);
+int PortXD_SpotGuestRows(void);
 f32 pokemonGetDp(void* pokemon);
 uint16_t pokemonBiosGetDarkpokemonDataId(void* pokemon);
 u32 darkPokemonBiosGetDarkPoint(u16 id);
@@ -1151,6 +1154,118 @@ std::set<int> sModelRows;
 int sOrreWrites = 0;
 std::vector<float> sMapXYZ;
 std::vector<int> sMapIds;
+
+/* "Emerald in the slot" (companion setting, needs the player's Emerald ROM and the first boss beaten): each Poke Spot's
+   last two rows (added at boot, common_rel.cpp) become two Hoenn guests at 5% each, changing daily; the natives are
+   scaled to 90. Off: the natives' own chances come back and the guests can't appear. slot.js tells the page. */
+struct SpotRowView {
+  u8 minLevel, maxLevel;
+  u16 id;
+  u32 prob, rate;
+};
+static_assert(sizeof(SpotRowView) == 12, "EsaEntry");
+int LocalDay() {
+  const std::time_t now = std::time(nullptr);
+  const std::tm* lt = std::localtime(&now);
+  if (lt == nullptr) return static_cast<int>(now / 86400);
+  int y = lt->tm_year + 1900;
+  const int m = lt->tm_mon + 1, d = lt->tm_mday;
+  y -= m <= 2;
+  const int era = (y >= 0 ? y : y - 399) / 400;
+  const int yoe = y - era * 400;
+  const int doy = (153 * (m + (m > 2 ? -3 : 9)) + 2) / 5 + d - 1;
+  const int doe = yoe * 365 + yoe / 4 - yoe / 100 + doy;
+  return era * 146097 + doe - 719468;
+}
+void SlotTick(int tick) {
+  if (tick % 600 != 450 || PortXD_SpotGuestRows() != 2) return;
+  static const int kPools[3][6] = {{347, 345, 359, 336, 331, 227}, {349, 358, 270, 370, 341, 369}, {371, 374, 353, 293, 324, 366}};
+  static std::vector<u32> original[3];
+  static bool lastOn = false;
+  bool setting = false, rom = false;
+  {
+    std::ifstream f(sFolder / "companion_settings.txt");
+    std::string line;
+    while (f && std::getline(f, line))
+      if (line.rfind("slot=1", 0) == 0) setting = true;
+  }
+  {
+    std::ifstream f(sFolder / "entries.js");
+    char head[96] = {};
+    if (f) f.read(head, sizeof head - 1);
+    rom = std::strstr(head, "\"game\":\"Emerald\"") != nullptr;
+  }
+  const bool boss = PortXD_StoryStep(0, nullptr, nullptr) != 0;
+  const bool on = setting && rom && boss;
+  /* national number -> species row, and what XD already gives (Shadow Pokemon, the spots' own rows) */
+  std::map<int, u16> rowOf;
+  std::set<int> inXd;
+  for (u16 r = 1; r < *pokemon_data_number && r < 0x2000; r++) {
+    const int nat = pokemon_data[r].numPokemon;
+    if (nat > 0 && !rowOf.count(nat)) rowOf[nat] = r;
+  }
+  for (uint32_t i = 1; i < darkPokemonList_number && i < 512; i++)
+    if (darkPokemonList[i] != 0 && darkPokemonList[i] < *pokemon_data_number) inXd.insert(pokemon_data[darkPokemonList[i]].numPokemon);
+  const int day = LocalDay();
+  std::string spots;
+  for (int sp = 0; sp < 3; sp++) {
+    uint32_t count = 0;
+    auto* rows = static_cast<SpotRowView*>(PortXD_SpotList(sp, &count));
+    if (rows == nullptr || count < 3 || count > 64) continue;
+    const uint32_t natives = count - 2;
+    for (uint32_t k = 0; k < natives; k++)
+      if (rows[k].id < *pokemon_data_number) inXd.insert(pokemon_data[rows[k].id].numPokemon);
+  }
+  for (int sp = 0; sp < 3; sp++) {
+    uint32_t count = 0;
+    auto* rows = static_cast<SpotRowView*>(PortXD_SpotList(sp, &count));
+    if (rows == nullptr || count < 3 || count > 64) {
+      spots += std::string(spots.empty() ? "" : ",") + "[]";
+      continue;
+    }
+    const uint32_t natives = count - 2;
+    if (original[sp].size() != natives) {
+      original[sp].clear();
+      for (uint32_t k = 0; k < natives; k++) original[sp].push_back(rows[k].prob);
+    }
+    std::vector<int> pool;
+    for (int nat : kPools[sp])
+      if (!inXd.count(nat) && rowOf.count(nat)) pool.push_back(nat);
+    int pick[2] = {0, 0};
+    if (pool.size() >= 2) {
+      const size_t pairs = pool.size() / 2, r = static_cast<size_t>(((day % static_cast<int>(pairs)) + static_cast<int>(pairs)) % static_cast<int>(pairs));
+      pick[0] = pool[2 * r], pick[1] = pool[2 * r + 1];
+    }
+    const bool live = on && pick[0] != 0;
+    u32 total = 0;
+    for (u32 p : original[sp]) total += p;
+    u32 given = 0;
+    for (uint32_t k = 0; k < natives; k++) {
+      u32 p = original[sp][k];
+      if (live && total > 0) p = static_cast<u32>((static_cast<uint64_t>(p) * 90 + total / 2) / total);
+      rows[k].prob = p, given += p;
+    }
+    if (live && total > 0 && given != 90) { // rounding: the largest native takes the difference
+      uint32_t big = 0;
+      for (uint32_t k = 1; k < natives; k++)
+        if (rows[k].prob > rows[big].prob) big = k;
+      rows[big].prob = static_cast<u32>(static_cast<int>(rows[big].prob) + 90 - static_cast<int>(given));
+    }
+    for (int g = 0; g < 2; g++) {
+      SpotRowView& row = rows[natives + g];
+      if (live) row.id = rowOf[pick[g]];
+      row.prob = live ? 5 : 0;
+    }
+    spots += std::string(spots.empty() ? "" : ",") + "[" + JNum(pick[0]) + "," + JNum(pick[1]) + "]";
+  }
+  if (on != lastOn) std::fprintf(stderr, "[companion] Emerald in the slot: %s\n", on ? "on" : "off");
+  lastOn = on;
+  const std::string why = !setting ? "setting" : !rom ? "rom" : !boss ? "story" : "";
+  const std::string t = "window.XDSlot&&XDSlot({\"on\":" + std::string(on ? "1" : "0") + ",\"why\":\"" + why + "\",\"day\":" + JNum(day) +
+                        ",\"spots\":[" + spots + "]});\n";
+  static std::string last;
+  if (t != last && WriteWhole(sFolder / "slot.js", t)) last = t;
+}
 void CompanionLive(int tick) {
   const int floor = floordata != nullptr ? static_cast<int>(GSfloorGetCurrent()) : 0;
   static int lastFloor = -1, sameSince = 0;
@@ -1190,6 +1305,7 @@ void CompanionLive(int tick) {
   }
   PortXD_CompanionGba(sFolder.string().c_str(), tick, quiet ? 1 : 0); // Gen 3 trade (companion_gba.cpp)
   PortXD_CompanionBattle(sFolder.string().c_str(), tick); // battle page (companion_battle.cpp)
+  SlotTick(tick);
   /* Companion setting "make every Pokemon's 3D model": a still pose for each species, one at a time while quiet */
   static bool premake = false;
   static std::vector<uint16_t> preRows;

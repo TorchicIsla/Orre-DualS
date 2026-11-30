@@ -138,7 +138,12 @@ RowOut build_row(Ctx& c, int nat, int standin, int rec, int pkx_row, std::vector
   while (evo.size() < 5) evo.push_back({0, 0, ""});
   std::vector<int> mcn, teach;
   for (int m : c.xd.tm_moves) mcn.push_back(std::any_of(learn.begin(), learn.end(), [&](auto& l) { return l.second == m; }) ? 1 : 0);
-  for (int m : c.xd.tutors) teach.push_back(std::any_of(learn.begin(), learn.end(), [&](auto& l) { return l.second == m; }) ? 1 : 0);
+  static constexpr int kTutorRowToMark[12] = {3, 5, 2, 7, 6, 4, 8, 0, 11, 9, 1, 10};
+  teach.assign(12, 0);
+  for (size_t i = 0; i < c.xd.tutors.size() && i < 12; i++) {
+    const int m = c.xd.tutors[i];
+    teach[kTutorRowToMark[i]] = std::any_of(learn.begin(), learn.end(), [&](auto& l) { return l.second == m; }) ? 1 : 0;
+  }
   Json row = Json::object();
   row.set("copy", Json(standin));
   row.set("growDataId", Json(p.growth));
@@ -330,6 +335,37 @@ bool write_pack_sounds(const RomFs& r, const std::string& pack_dir, std::string*
   return true;
 }
 
+std::string learnsets_gen7_text(Usum& u) {
+  std::map<int, int> evo;
+  for (int n = 1; n <= LAST; n++) {
+    for (const EvoRec& e : u.evolutions(n)) {
+      static const std::set<int> kNotByLevel = {1, 2, 3, 5, 6, 7, 8, 16, 17, 18, 19, 20, 21};
+      if (kNotByLevel.count(e.method)) continue;
+      if (e.species < 1 || e.species > 493 || (e.form != 0 && e.form != 255) || e.level <= 0 || evo.count(e.species)) continue;
+      evo[e.species] = e.level;
+    }
+  }
+  std::string t = "format 1\n# made from the player's own dump: game data, never in the repository\n"
+                  "# <national> <evolution level> <level>:<move> ... (Ultra Sun / Ultra Moon level-up lists, level 0 = when evolving)\n";
+  for (int n = 1; n <= 493; n++) {
+    t += std::to_string(n) + " " + std::to_string(evo.count(n) ? evo[n] : 0);
+    for (auto& lm : u.levelup(n)) t += " " + std::to_string(lm.first) + ":" + std::to_string(lm.second);
+    t += "\n";
+  }
+  return t;
+}
+
+bool write_pack_learnsets(const std::string& rom, const std::string& pack_dir, std::string* why) {
+  try {
+    Usum u(rom);
+    PackFiles{pack_dir, false}.write("learnsets_gen7.txt", learnsets_gen7_text(u), true);
+    return true;
+  } catch (const std::exception& e) {
+    if (why) *why = e.what();
+    return false;
+  }
+}
+
 RowBridge build_row_bridge(Usum& u, const Json& tables, const XdTablesCache& xd, const std::set<int>& pre, int nat, int record, int pkx_row, int standin) {
   Ctx c{u, tables, xd, pre};
   RowOut r = build_row(c, nat, standin, record, pkx_row, nullptr);
@@ -401,11 +437,22 @@ void make_gen57_data(const DataOptions& o, const Plan& plan, const ModelResults&
       if (fs::exists(src)) fs::copy_file(src, fs::path(tmp) / "files" / src.filename(), fs::copy_options::overwrite_existing);
     }
   }
+  std::vector<int> shiny_ok;
+  if (mr.present && !o.models_dir.empty()) {
+    for (int n : ok) {
+      const Json* sm = mrep[n].find("shiny_model");
+      const fs::path src = fs::path(o.models_dir) / "gen57" / "files" / ("pkx_n3_" + std::to_string(n) + "_s.fsys");
+      if (!sm || !fs::exists(src)) continue;
+      fs::copy_file(src, fs::path(tmp) / "files" / src.filename(), fs::copy_options::overwrite_existing);
+      shiny_ok.push_back(n);
+    }
+  }
   for (auto& kv : mrep) pf.write("reports/" + std::to_string(kv.first) + ".json", kv.second.dump(-1));
   const Bytes g4toc = slurp_bytes(o.gen4_pack + "/files/GSfsys.toc");
   {
     std::vector<std::pair<uint32_t, std::string>> rows;
     for (int n : ok) rows.push_back({(uint32_t)(PKX_GROUP_FIRST + n - FIRST), "pkx_n3_" + std::to_string(n)});
+    for (int n : shiny_ok) rows.push_back({(uint32_t)(PKX_GROUP_FIRST + n - FIRST) + SHINY_GID_SHIFT, "pkx_n3_" + std::to_string(n) + "_s"});
     if (o.cries) rows.push_back({(uint32_t)CRY57_GROUP, CRY57_ARCHIVE});
     pf.write_bytes("files/" + toc_name, pbr::pack_extend_toc(g4toc, rows));
   }
@@ -756,6 +803,12 @@ void make_gen57_data(const DataOptions& o, const Plan& plan, const ModelResults&
     pf.write("tables.txt", t + "\n", false, true);
   }
   {
+    std::string t = "# the own shiny models (rare_pokemon_pkx_data rows)";
+    for (int n : shiny_ok)
+      t += "\nshiny " + std::to_string(n + PKX_SHIFT) + " " + std::to_string((uint32_t)(PKX_GROUP_FIRST + n - FIRST) + SHINY_GID_SHIFT) + " " + std::to_string(PKX_RES_ID);
+    pf.write("shiny_models.txt", t + "\n", false, true);
+  }
+  {
     Json pj = Json::array();
     for (auto& p : pending) {
       Json x = Json::object();
@@ -771,6 +824,7 @@ void make_gen57_data(const DataOptions& o, const Plan& plan, const ModelResults&
     Json g = Json::object();
     g.set("id", Json("ultra-sun-moon-gen57"));
     g.set("version", Json(PACK_VERSION));
+    g.set("tutor_order", Json("mark"));
     g.set("species", Json((int)nats.size()));
     g.set("moves", Json((int)mreport_moves.a.size()));
     g.set("fairy_moves", jstrs(fairy));
@@ -786,6 +840,7 @@ void make_gen57_data(const DataOptions& o, const Plan& plan, const ModelResults&
     }
     pf.write("gen57.json", g.dump(1, true));
   }
+  pf.write("learnsets_gen7.txt", learnsets_gen7_text(u), true);
   {
     std::string why;
     if (write_pack_sounds(u.rom(), tmp, &why)) log("sound/mega_evolution.wav written");

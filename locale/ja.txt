@@ -3074,6 +3074,9 @@
 = Most packs below can be made right here (choose the disc or dump, press Make, keep the app open). The Gen 5-7 pack of an Ultra Sun / Ultra Moon dump cannot yet: it needs the game to draw its pictures. Make that one on a PC with the normal launcher (Extra assets page), zip its folder from the data folder's extra_assets folder, copy the zip to this phone and take it in here. A pack is a few hundred MB.
 > 下のパックの多くはここで作成できます(ディスクまたはダンプを選び、「作成」を押して、アプリを開いたままにします)。ウルトラサン/ウルトラムーンのダンプのGen 5-7パックはまだ作成できません。ゲームが画像を描画する必要があるためです。通常のランチャー(Extra assetsページ)を使ってPCで作成し、データフォルダのextra_assetsフォルダにあるそのフォルダをzip圧縮して、このスマートフォンにコピーし、ここで取り込んでください。パックは数百MBです。
 
+= Make it again on a PC and bring it here with the button below.
+> PCで作り直して、下のボタンでここに持ってきてください。
+
 = Unpacking the pack...
 > パックを展開しています...
 
@@ -4796,6 +4799,18 @@
 = Shortcut made: %s
 > ショートカットを作りました: %s
 
+= Your pack was made by an older version: make it again for the Mega Evolution light show of the 3DS games and the real shiny looks (own colours, and own models for Emboar, Shiinotic and others). It still works until then.
+> このパックは古いバージョンで作られました。3DS版のメガシンカの演出と本当の色違いの見た目(専用の色、エンブオーなどは専用のモデル)のために作り直してください。それまでもそのまま使えます。
+
+= Your pack was made by an older version: make it again for the real shiny looks (own colours, and own models for Emboar, Shiinotic and others). It still works until then.
+> このパックは古いバージョンで作られました。本当の色違いの見た目(専用の色、エンブオーなどは専用のモデル)のために作り直してください。それまでもそのまま使えます。
+
+= Your pack was made by an older version: make it again for the real shiny models (Emboar, Shiinotic and others whose shiny is not just other colours). It still works until then.
+> このパックは古いバージョンで作られました。本当の色違いのモデル(色だけでは表せないエンブオーなど)のために作り直してください。それまでもそのまま使えます。
+
+= Making it again also brings the Gen 7 rule set's own level-up lists.
+> 作り直すと、第7世代ルールのレベルアップ技リストも入ります。
+
 = Battle Revolution battle models and Gen 4 Pokemon
 > バトルレボリューションの戦闘モデルと第4世代のポケモン
 
@@ -4855,6 +4870,9 @@
 
 = Gen 5-7 Pokemon
 > 第5〜7世代のポケモン
+
+= It was made by an older version of the converter. It still works (the Gen 7 level-up moves then come from the built-in table, the same lists); press Make to make it again.
+> 古いバージョンの変換ツールで作られています: 第7世代のレベルアップわざがありません(第7世代のルールセットの新しい冒険では、XD自身のレベルアップわざのままになります)。このままでも使えます。作り直すには「作成」を押してください。
 
 = There are a lot of assets to unpack and convert for the Gen 5, 6 and 7 Pokemon. This may take a while (often 45 minutes to 1.5 hours, longer on slower PCs). You can keep using the launcher or play while it works; the launcher stays open until it is done. If you close it, it continues where it stopped next time.
 > 第5・第6・第7世代のポケモン用に、展開して変換するデータがとてもたくさんあります。時間がかかることがあります（たいてい45分〜1時間半、遅いPCではもっと）。作業中もランチャーを使ったり、ゲームを遊んだりできます。終わるまでランチャーは開いたままです。閉じた場合は、次回、止まったところから続けます。
@@ -5216,8 +5234,8 @@
 = That .cia is not a game (it is an app, a system file or something else).
 > この .cia はゲームではありません(アプリ、システムファイル、またはその他のものです)。
 
-= That .cia is encrypted. The converter only reads decrypted copies and does not decrypt anything itself: export the game again as a decrypted .cia with your own dumping tool.
-> この .cia は暗号化されています。変換プログラムは復号済みのコピーしか読めず、自分では何も復号しません。お使いのダンプツールで、ゲームを復号済みの .cia として書き出し直してください。
+= That .cia is still encrypted: its contents are locked with the game's own key. The converter only reads decrypted copies and does not decrypt anything itself. With your own dumping tool, export it again as a decrypted .cia (in GodMode9: the CIA's decrypt option, or build a standard, decrypted .cia from the installed game), or dump the cartridge as .3ds or .cci.
+> この .cia はまだ暗号化されています。内容がゲーム固有の鍵でロックされています。変換プログラムは復号済みのコピーしか読めず、自分では何も復号しません。お使いのダンプツールで、復号済みの .cia として書き出し直してください(GodMode9 では CIA の復号オプション、またはインストール済みのゲームから標準の復号済み .cia を作成)。または、カートリッジを .3ds か .cci としてダンプしてください。
 
 = That is a folder. The converter needs the game as one file (.3ds, .cci or .cia); an unpacked folder can't be used yet.
 > それはフォルダです。変換プログラムには、ゲームを1つのファイル(.3ds、.cci または .cia)として渡す必要があります。展開したフォルダはまだ使えません。
@@ -6259,6 +6277,12 @@
 
 = Base stats, move power, accuracy and PP and the types are the ones of the rule set's generation.
 > 種族値、わざの威力・命中・PP、タイプは、そのルールセットの世代のものになります。
+
+= The rule set's own level-up moves
+> ルールセット独自のレベルアップわざ
+
+= The Pokemon of Gen 1 to 4 learn their moves by level as in the rule set's generation (the moves the game has).
+> 第1〜4世代のポケモンが、ルールセットの世代と同じようにレベルでわざを覚えます(ゲームにあるわざのみ)。
 
 = Gen 5 rules
 > 第5世代のルール
@@ -7367,9 +7391,6 @@
 = The game starts again with the room's data and comes back to this room by itself (you wait through the opening again). Your saves stay as they are.
 > ゲームは部屋のデータでもう一度始まり、自動でこの部屋に戻ります(オープニングをまた待ちます)。セーブはそのままです。
 
-= A restart alone can't fix this: use the MODS page (EXTRAS) to switch the mods as the room needs, then come back.
-> 再起動だけでは直りません。MODページ(EXTRAS)で、ルームが必要とするとおりにMODを切り替えてから、戻ってきてください。
-
 = A or B: back
 > AかB: もどる
 
@@ -7870,6 +7891,9 @@
 
 = This save's setup had: %s. The game carries on without it.
 > このセーブの設定には %s がありました。ゲームはそれなしで続けます。
+
+= Randomizer fix: this XG playthrough's TMs and move tutor only had status moves because of a bug. They now teach a normal mix of moves. Moves your Pokemon already learned stay.
+> ランダマイザーの修正：不具合のため、このXGのプレイのわざマシンとわざおしえじいさんには変化わざしかありませんでした。いまは いろいろな わざを 教えます。ポケモンが すでに 覚えた わざは そのままです。
 
 = %s not found: the next source in this playthrough's list shows instead.
 > %sが見つかりません。このプレイのリストの次のソースを表示します。
@@ -8978,6 +9002,12 @@
 = +50%: every level is half as high again. Trainers get hard.
 > +50%:レベルが5割上がります。トレーナーがかなり手ごわくなります。
 
+= +75%: every level is three quarters higher (level 40 becomes 70). Very hard.
+> +75%:レベルが7.5割上がります(レベル40は70になります)。とても難しくなります。
+
+= +100%: every level is doubled (level 40 becomes 80, capped at 100). For experts: early trainers far above your team. With Level cap it may not be beatable.
+> +100%:レベルが2倍になります(レベル40は80になります。上限は100)。上級者向け:序盤のトレーナーがパーティよりずっと強く、レベル上限と組み合わせると勝てないことがあります。
+
 = To strength: a new Pokemon that is stronger than the old one gets a lower level, a weaker one a higher level, so the fight stays about as hard.
 > 強さに合わせる:元より強いポケモンはレベルが下がり、弱いポケモンは上がるので、バトルの難しさがほぼ同じになります。
 
@@ -9211,6 +9241,9 @@
 
 = Faithful, no mods: exactly the GameCube game. Starts at once.
 > 忠実、MODなし: ゲームキューブのゲームそのまま。すぐに始まります。
+
+= The Pokemon also learn their moves by level as in that generation.
+> ポケモンはその世代と同じようにレベルでわざも覚えます。
 
 = A: open the list and its detail rows.
 > A: リストと詳細の行を開く。
@@ -9974,8 +10007,8 @@
 = Developer menu (cheats)
 > 開発者メニュー(チート)
 
-= F9 opens a menu of the developers' own debug tools left in the game: go to any place, any point of the story, set story flags, start battles, get items and Pokemon. For testing; runs that used it are marked in their recording and bug reports.
-> F9で、ゲームに残された開発者自身のデバッグツールのメニューが開きます: 好きな場所やストーリーの時点へ行く、ストーリーのフラグを設定する、戦闘を始める、どうぐやポケモンを手に入れる。テスト用です。これを使ったプレイは、記録とバグレポートに印がつきます。
+= For mod makers and testing only. F9 opens a menu of the developers' own debug tools left in the game: go to any place, any point of the story, set story flags, start battles, get items and Pokemon. A cheat: runs that used it are marked as cheats used in their recording and bug reports. It can only be turned on here in the launcher, never in the game's own SETTINGS page. Takes effect the next time the game starts. Never in Original.
+> MOD制作者とテスト専用。F9で、ゲームに残された開発者自身のデバッグツールのメニューが開きます: 好きな場所やストーリーの時点へ行く、ストーリーのフラグを設定する、戦闘を始める、どうぐやポケモンを手に入れる。チートです。使った実行は記録とバグ報告にチート使用として印が付きます。ランチャーでのみオンにでき、ゲーム内の設定ページからはできません。次回のゲーム起動から有効。Originalでは常にオフ。
 
 = Experimental (tested on Windows and Linux; not yet tested on the Mac). Lets you save the whole game at any moment and put it back: in the field menu a SAVE STATES entry under SETTINGS opens a small menu with four slots, each showing a picture, when and where, with Save here and Load. The key F1 (changeable on the Controls page) opens it too; in a battle it is the only way for now. The states are files in the save states folder of the data folder, kept for each playthrough. Using it marks the playthrough as one that used a cheat does (it can't join competitive online rooms, and a speedrun with it is invalid). It is refused with mods, while a speedrun timer runs or online. Takes effect the next time the game starts. Never in Original.
 > 実験的機能（WindowsとLinuxで確認済み、Macではまだ未確認）。いつでもゲーム全体を保存して元に戻せます。フィールドメニューの「せってい」の下にある「セーブステート」の項目から、4つのスロットがある小さなメニューが開きます。各スロットに画像・日時・場所が表示され、「ここに保存」「読み込む」が選べます。F1キー（操作ページで変更可）でも開けます。バトル中は今のところこれだけです。ステートはデータフォルダの「savestates」フォルダにプレイデータごとのファイルとして保存されます。使うとそのプレイデータはチートを使ったものとして記録されます（対戦ルームのオンライン参加不可、スピードランも無効）。MOD使用中、スピードランのタイマー動作中、オンライン中は使えません。次回のゲーム起動から有効です。オリジナルでは使えません。
@@ -10501,3 +10534,107 @@
 
 = Make it on the launcher's Extra assets page (it needs your own Ultra Sun or Ultra Moon dump), and pick the Gen 5-7 Pokemon choice in the New Game setup.
 > ランチャーの「追加アセット」ページで作成し（あなた自身のウルトラサンまたはウルトラムーンのダンプが必要です）、ニューゲームの設定で第5〜7世代のポケモンを選んでください。
+
+= It keeps going with the screen off (a notification shows the progress). The game's own screen opens now and then to draw the faces and pictures. Cancel pauses it: what is made so far is kept, and Continue goes on later.
+> 画面を消しても続きます(通知で進み具合が分かります)。顔やずかんの絵をかくために、ときどきゲームの画面が開きます。「キャンセル」で一時停止:できた分は残り、「続ける」であとから再開できます。
+
+= Making the packs
+> パックを作っています
+
+= Stopped. Open the app and press Continue to go on.
+> 停止しました。アプリを開いて「続ける」を押すと再開します。
+
+= Finished: the packs are made.
+> 完了:パックができました。
+
+= It stopped. Open the app to see why.
+> 止まりました。理由はアプリを開いて確認してください。
+
+= This is a lot to convert for the Gen 5, 6 and 7 Pokemon: on a phone it takes a long while (often two hours or more). Keep the phone charging. A notification shows the progress and keeps it going with the screen off; now and then the game's own screen opens for a minute to draw the faces and pictures. Play is not possible while it works. Cancel pauses it: what is made so far is kept and Continue goes on.
+> 第5・6・7世代のポケモンは変換する量が多く、スマートフォンでは長くかかります(2時間以上かかることも)。充電したままにしてください。通知で進み具合が分かり、画面を消しても続きます。顔や絵をかくために、ときどきゲームの画面が1分ほど開きます。その間はプレイできません。「キャンセル」で一時停止:できた分は残り、「続ける」で再開します。
+
+= The converter built into this app turns the Pokemon models in your own Ultra Sun or Ultra Moon dump into XD's model format (the folder extra_assets/usum), makes the Gen 4 pack and the Gen 5-7 pack from it (models, forms, moves, abilities, cries, faces and Pokedex pictures). The dump must be decrypted: a cartridge dump (.3ds or .cci) or a digital copy (.cia). It is read where it is (not copied). Your XD disc (the Disc page) is needed too. The first part takes minutes, the Gen 5-7 pack much longer.
+> このアプリに内蔵のコンバーターが、お持ちのウルトラサン/ウルトラムーンのポケモンのモデルをXDのモデル形式(フォルダー extra_assets/usum)に変換し、そこから第4世代パックと第5〜7世代パック(モデル、フォーム、わざ、とくせい、鳴き声、顔、ずかんの絵)を作ります。ダンプは復号済みのもの(カートリッジのダンプ .3ds / .cci、またはデジタル版 .cia)が必要です。その場で読み込みます(コピーしません)。XDのディスク(「ディスク」ページ)も必要です。最初の部分は数分、第5〜7世代パックはずっと長くかかります。
+
+= Most packs below can be made right here (choose the disc or dump, press Make). The Gen 5-7 pack of an Ultra Sun / Ultra Moon dump takes hours on a phone (the game's own screen opens now and then to draw its pictures). You can also make that one on a PC with the normal launcher (Extra assets page), zip its folder from the data folder's extra_assets folder, copy the zip to this phone and take it in here. A pack is a few hundred MB.
+> 下のパックのほとんどは、ここですぐに作れます(ディスクまたはダンプを選んで「作成」を押します)。ウルトラサン/ウルトラムーンのダンプの第5〜7世代パックは、スマートフォンでは何時間もかかります(絵をかくために、ときどきゲームの画面が開きます)。通常のランチャー(「追加アセット」ページ)でPCで作り、データフォルダーの extra_assets にあるそのフォルダーをzipにして、このスマートフォンにコピーし、ここで取り込むこともできます。パックの大きさは数百MBです。
+
+= A restart alone can't fix this:
+> 再起動だけでは直りません:
+
+= Your game has mods that this room does not use: %s. A restart keeps your mods: switch them off on the MODS page (EXTRAS), then come back.
+> このルームが使わないMODが入っています: %s。再起動してもMODはそのままです。MODページ(EXTRAS)でオフにしてから、戻ってきてください。
+
+= It was made by an older version of the converter. Made again, the models also keep their walking and running animations, for followers. It still works as it is; press Make to make it again.
+> 古いバージョンの変換ツールで作られています。作り直すと、モデルが歩く・走るアニメーションも持つようになります(ついてくるポケモン用)。このままでも使えます。作り直すには「作成」を押してください。
+
+= It was made by an older version of the converter. Made again, the Gen 4 rule set also takes its level-up moves from your Battle Revolution disc. It still works as it is; press Make to make it again.
+> 古いバージョンの変換ツールで作られています。作り直すと、第4世代のルールがレベルで覚える技もあなたのバトルレボリューションのディスクから取るようになります。このままでも使えます。作り直すには「作成」を押してください。
+
+= Making it again also removes the noise heard on Gen 4 to 7 cries and makes Freeze-Dry hit Water Pokemon super effectively.
+> 作り直すと、第4〜7世代の鳴き声のノイズが消え、フリーズドライがみずタイプのポケモンにこうかばつぐんになります。
+
+= Your pack was made by an older version: make it again to remove the noise heard on the Gen 4 to 7 cries and to make Freeze-Dry hit Water Pokemon super effectively. It still works until then.
+> このパックは古いバージョンで作られました。第4〜7世代の鳴き声のノイズを消し、フリーズドライをみずタイプのポケモンにこうかばつぐんにするために作り直してください。それまでもそのまま使えます。
+
+= It was made by an older version of the converter: the cries from the 3DS games have noise on them (very old copies also lack the Pokemon's own box pictures). It still works; press Make to make it again.
+> 変換プログラムの古い版で作られています。3DSゲームの鳴き声にノイズがあります（とても古いものはポケモン専用のボックス画像もありません）。そのまま使えますが、Make を押して作り直してください。
+
+
+= Nuzlocke: this Pokemon is lost. It can't go into the Purify Chamber. Put it back in PC box %d.
+> ナズルロック: このポケモンはロストしました。きよめの間には入れられません。PCボックス%dに戻してください。
+
+= Nuzlocke: a lost Pokemon is in the Purify Chamber. It stays lost: take it out and put it in PC box %d.
+> ナズルロック: ロストしたポケモンがきよめの間にいます。ロストのままです: 取り出してPCボックス%dに置いてください。
+
+= A critical capture!
+> クリティカルキャプチャー！
+
+= Level cap: lone bosses let go
+> レベル上限：1匹ボスは解除
+
+= Recommended on Pokemon XG. A boss battle with only one Pokemon sets the cap while it is ahead of you, but once it is beaten it no longer holds the cap up. Without this, Chobin's Robo Groudon (one level 50 Pokemon on XG) keeps the cap at 50 until the Cipher Key Lair, although the bosses in between are at most level 45; with it the cap falls back to 45. With the randomizer's higher trainer levels (+30%) the same happens with Eagun's lone Pikachu (33, while the Cipher Lab's admin is 31) and Robo Groudon (65, the bosses after it 47 to 55). Kept with this playthrough.
+> ポケモンXGでおすすめ。ポケモンが1匹だけのボス戦は、まだ先にある間は上限を決めますが、倒した後は上限を高いままにしません。これがないと、XGではチョビンのロボグラードン（レベル50のポケモン1匹）がシャドーのアジトまで上限を50に保ちます。その間のボスは最高でもレベル45なのに。これがあると上限は45に戻ります。ランダマイザーのトレーナーのレベルを上げる設定（+30%）では、エーガンのピカチュウ1匹（33、シャドー研究所の幹部は31）とロボグラードン（65、その後のボスは47から55）で同じことが起きます。このプレイデータに保存されます。
+
+= It was made by an older version of the converter. It still works as it is (the game puts the move tutor's lists right by itself; a very old copy lacks the Gen 4 rule set's level-up moves from your Battle Revolution disc). Press Make to make it again.
+> 古いバージョンの変換ツールで作られています。このままでも使えます(技を教える人のリストはゲームが自動で正しく直します。とても古いものには、バトルレボリューションのディスクから取る第4世代のルールのレベル技がありません)。作り直すには「作成」を押してください。
+
+= It was made by an older version of the converter. It still works as it is (the game puts the move tutor's lists right by itself; a copy from before 0.8.6 has noise on the cries from the 3DS games). Press Make to make it again.
+> 古いバージョンの変換ツールで作られています。このままでも使えます(技を教える人のリストはゲームが自動で正しく直します。0.8.6より前のものは、3DSのゲームから取った鳴き声にノイズがあります)。作り直すには「作成」を押してください。
+
+= Your pack was made by an older version. It still works as it is (the game puts the move tutor's lists right by itself); press Make when you like to bring it up to date.
+> 古いバージョンで作られたパックです。このままでも使えます(技を教える人のリストはゲームが自動で正しく直します)。最新にするには、いつでも「作成」を押してください。
+
+= Your pack was made by an older version: make it again to add Mega Rayquaza (with the Mega Evolution rule, a Rayquaza that knows Dragon Ascent can Mega Evolve). It still works until then (the game puts the move tutor's lists right by itself).
+> このパックは古いバージョンで作られました。作り直すとメガレックウザが加わります（メガシンカのルールで、ガリョウテンセイを覚えたレックウザがメガシンカできます）。それまではこのまま使えます(技を教える人のリストはゲームが自動で正しく直します)。
+
+= Making it again also adds Mega Rayquaza.
+> 作り直すとメガレックウザも加わります。
+
+= The trainer's fervent wish{00}has reached {10}!
+> トレーナーの　強い願いが{00}{10}に　届いた！
+
+= Save the pack-making log...
+> パック作成のログを保存...
+
+= A pack maker that failed or did not finish leaves its log. This saves it as one file to give to the developer.
+> パック作成が失敗したり最後まで終わらなかったりすると、そのログが残ります。ここで1つのファイルとして保存し、開発者に渡せます。
+
+= There is no pack-making log to save.
+> 保存できるパック作成のログはありません。
+
+= The last pack making did not finish. You can save its log for a bug report.
+> 前回のパック作成は最後まで終わりませんでした。バグ報告用にそのログを保存できます。
+
+= Save the log...
+> ログを保存...
+
+= Something went wrong?
+> 問題がありましたか?
+
+= This makes one .zip file for a bug report: the logs of this app and of the pack making, your settings and mod list, and a note of your phone (model, Android version, memory) and of what is installed. Your folder names are hidden. Nothing is sent: you save the file and give it to the developer yourself.
+> バグ報告用の.zipファイルを1つ作ります。中身は、このアプリとパック作成のログ、設定とMODの一覧、お使いのスマートフォン(機種、Androidのバージョン、メモリ)とインストール済みの内容のメモです。フォルダー名は隠されます。何も送信されません。ファイルを保存して、ご自身で開発者に渡してください。
+
+= Save a report...
+> レポートを保存...
+

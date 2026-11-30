@@ -117,6 +117,7 @@ struct GameInfo {
 
   std::filesystem::path reportsFolder;
   std::filesystem::path logsFolder, recordingsFolder;
+  std::function<std::string()> buildInfo;
   std::filesystem::path saveBackupsFolder;
   std::function<std::filesystem::path(const std::string& card)> cardFolder;
   struct SaveRow {
@@ -286,6 +287,7 @@ struct GameInfo {
     std::string versionArgument;
     std::string converterOverrideEnv;
     std::vector<std::string> converterArguments;
+    std::string updateReason;
     std::string secondFolder;
     std::string secondManifestFile;
     std::string secondManifestId;
@@ -300,6 +302,7 @@ struct GameInfo {
     int thirdVersion = 0;
     int thirdRecipe = 0;
     std::string thirdRecipeReason;
+    std::function<std::string(const std::filesystem::path& assets)> thirdRecipeWhy;
     std::string thirdWarning;
     std::function<std::pair<int, std::string>(const std::filesystem::path&)> thirdCheck;
   };

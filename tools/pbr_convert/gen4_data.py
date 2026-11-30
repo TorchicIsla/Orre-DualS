@@ -33,6 +33,7 @@ GEN4_FIRST, GEN4_LAST = 387, 493
 BONSLY, MUNCHLAX = 438, 446
 XD_BONSLY, XD_MUNCHLAX = 413, 414
 FIRST_NEW_ID = 415
+TUTOR_ROW_TO_MARK = [3, 5, 2, 7, 6, 4, 8, 0, 11, 9, 1, 10]
 FIRST_NEW_PKX = 419
 FIRST_NEW_NAME_MSG = 1391
 FLAG_BASE = 2324
@@ -55,10 +56,36 @@ class PBR:
         common = self.disc.file('common.fsys')
         self.common = {e.index: noddisc.extract(common, e) for e in noddisc.fsys_entries(common)
                        if e.index in (8, 9, 29, 30, 32)}
-        mes = self.disc.file('mes_common.fsys')
-        ent = [e for e in noddisc.fsys_entries(mes) if e.index == 1][0]
-        self.text = self._mesg(noddisc.extract(mes, ent))
+        self.text = self._english_bank()
         self.tmlist = [be16(self.common[29], 0x30 + 4 * i) for i in range(100)]
+
+    def _english_bank(self):
+        """The English message bank, as the C++ PbrData (engine/formats/pbr/pbr_pack_pbrdata.cpp english_bank): mes_common.fsys,
+        mes_common_e.fsys, then other mes_common_*.fsys; each MESG member (member 1 first); the first whose Gen 4 move names
+        (355..467) are all English names the pack knows (gen4_text_i18n "move_name" rows). USA disc: mes_common.fsys member 1.
+        The European disc (RPBP01) is read the same way (not yet seen)."""
+        import gen4_text_i18n
+        known = {k for (kind, k) in gen4_text_i18n.rows() if kind == 'move_name'}
+        files = [p for p in self.disc.files if '/' not in p and p.lower().startswith('mes_common') and p.lower().endswith('.fsys')
+                 and (len(p) == 15 or p[10] == '_')]
+        rank = lambda p: (0 if p.lower() == 'mes_common.fsys' else 1 if p.lower() == 'mes_common_e.fsys' else 2, p.lower())
+        seen = []
+        for name in sorted(files, key=rank):
+            mes = self.disc.file(name)
+            for e in sorted(noddisc.fsys_entries(mes), key=lambda e: e.index != 1):
+                d = noddisc.extract(mes, e)
+                if d[:4] != b'MESG':
+                    continue
+                t = self._mesg(d)
+                if len(t) < 2989 + 124:
+                    seen.append('%s#%d (%d messages, too few)' % (name, e.index, len(t)))
+                    continue
+                n = sum(1 for m in range(355, 468) if t[505 + m] in known)
+                if n == 113:
+                    return t
+                seen.append('%s#%d (%d messages, %d of 113 English Gen 4 move names)' % (name, e.index, len(t), n))
+        raise RuntimeError('The English names were not found on this Battle Revolution disc (%s). Message banks found: %s.'
+                           % (self.disc.game_id, '; '.join(seen) or 'none'))
 
     @staticmethod
     def _mesg(d):
@@ -426,8 +453,10 @@ class Conv:
 
 
         tm_of = {m: k for k, m in enumerate(p.tmlist)}
-        for i, mv in enumerate(self.x.tutors):
-            r[0x6E + i] = 1 if (mv in learned or (mv in tm_of and tm_of[mv] in tmbits)) else 0
+
+
+        for i, mv in enumerate(self.x.tutors[:12]):
+            r[0x6E + TUTOR_ROW_TO_MARK[i]] = 1 if (mv in learned or (mv in tm_of and tm_of[mv] in tmbits)) else 0
 
         held = []
         for k, it in enumerate(pr['items']):

@@ -1,4 +1,6 @@
 #include "data/xd_data_mods.h"
+#include "data/xd_flag_scan.h"
+#include "disc_verify.h"
 #include "data/xd_faces.h"
 #include "data/xd_species.h"
 #include "data/xd_sounds.h"
@@ -29,6 +31,10 @@
 #include <mod_layout.h>
 #include <mods_disc.h>
 #include <port_disc.h>
+#if defined(__ANDROID__) || defined(__linux__)
+#include "../../../platform/os/include/port_low_arena.h"
+#include <dlfcn.h>
+#endif
 #include <port_message.h>
 #include <sdk_port.h>
 #include <settings.h>
@@ -77,11 +83,14 @@ extern uint32_t pokemon_pkx_data_number;
 namespace xd::pt {
 bool BootWorldMods(std::vector<std::string>& ids);
 std::string BootRandomizer();
+std::string RandomizerFixFrom();
+void RandomizerFixChecked(bool used, const std::string& what);
 bool BootGen4();
 bool BootGen4Spots();
 bool BootGen57();
 int BootMaxGen();
 int BootRuleGen();
+int BootLearnsetGen();
 bool BootModernTypes();
 bool BootLooks(engine::rulesets::Looks& out);
 void LooksMissing(const std::string& names);
@@ -128,7 +137,7 @@ bool MakeMoreShadows(const engine::mods::DataCatalog& catalog, const engine::mod
     });
   }
   engine::randomizer::ModOutput mod;
-  if (!xr::GenerateMoreShadows(catalog, read, plan, rando, gen4, mod, error, gen57)) return false;
+  if (!xr::GenerateMoreShadows(catalog, read, plan, rando, gen4, mod, error, gen57, nullptr, xd::rulegen::LearnsetsLoaded() >= 4 ? xd::rulegen::LearnsetsLoaded() : 0)) return false;
   if (const auto ti = mod.tables.find("darkpokemon_shadow"); ti != mod.tables.end()) for (const auto& e : ti->second) takenRows.insert(e.first);
   {
     const std::vector<xd::randomizer::ExtraShadowRow> extra = xd::randomizer::TakeExtraShadowRows(mod);
@@ -351,6 +360,30 @@ void RepairDuplicateTocIds(engine::mods::LoadResult& result) {
 extern "C" const char* PortXD_LanguageText(void);
 extern "C" bool PortXD_LanguageMenuTable(void);
 
+extern "C" const char* PortXD_DiscPath(void);
+
+static void LogLowMemory(const char* when) {
+#if defined(__ANDROID__) || defined(__linux__)
+  PortLowStats st{};
+  bool have = false;
+#if defined(__ANDROID__)
+  PortLow_GetStats(&st);
+  have = true;
+#else
+  using StatsFn = void (*)(PortLowStats*);
+  if (auto fn = reinterpret_cast<StatsFn>(dlsym(RTLD_DEFAULT, "PortLow_GetStats"))) fn(&st), have = true;
+#endif
+  if (have) {
+    std::fprintf(stderr, "[low memory] %s: %llu MB in use below 4 GB in %llu blocks (the highest so far %llu MB); address space held %llu MB (highest %llu MB)\n",
+                 when, static_cast<unsigned long long>(st.used >> 20), static_cast<unsigned long long>(st.blocks),
+                 static_cast<unsigned long long>(st.usedPeak >> 20), static_cast<unsigned long long>(st.reserved >> 20),
+                 static_cast<unsigned long long>(st.reservedPeak >> 20));
+  }
+#else
+  (void)when;
+#endif
+}
+
 extern "C" bool PortXD_LoadMods(void) {
   namespace em = engine::mods;
   const char* off = std::getenv("XD_MODS");
@@ -370,6 +403,11 @@ extern "C" bool PortXD_LoadMods(void) {
   options.listReadOnly = playerFilesReadOnly;
   options.disc = em::OpenDiscView();
   options.disc.gameId = em::MakeTarget(options.disc.gameId, xd::xg::Edition());
+  {
+    char key[2400];
+    const bool haveKey = PortXD_DiscCacheKey(PortXD_DiscPath(), key, sizeof(key));
+    xd::data::SetFlagScanCache(playerFilesReadOnly ? std::filesystem::path() : user / L"cache" / L"flag_scan.txt", haveKey ? key : "");
+  }
   std::vector<em::LoadOptions::ExtraLayer> lookLayers;
   const std::filesystem::path modelsFolder = user / L"extra_assets" / xd::battle_models::kLayerId;
   bool modelsOn = false;
@@ -519,6 +557,7 @@ extern "C" bool PortXD_LoadMods(void) {
   }
   xd::modern::Prepare(xd::pt::BootModernTypes(), xd::gen4::Loaded(), gen4Files);
   xd::rulegen::PrepareNumbers(xd::gen4::Loaded() ? xd::pt::BootRuleGen() : 3, gen4Files);
+  xd::rulegen::PrepareLearnsets(xd::gen4::Loaded() ? xd::pt::BootLearnsetGen() : 3, gen4Files);
   {
     std::string layers = "base disc";
     if (std::strcmp(xd::languages::Active()->id, "us") != 0) layers += std::string(" > Languages (") + xd::languages::Active()->name + ")";
@@ -530,6 +569,7 @@ extern "C" bool PortXD_LoadMods(void) {
       if (const xd::rulesets::SourceFolder* f = xd::rulesets::SourceLayer(id)) layers += std::string(" > ") + f->name;
     }
     if (xd::modern::Loaded()) layers += " > Modern types (Fairy)";
+    if (xd::rulegen::LearnsetsLoaded() >= 4) layers += " > Level-up moves (Gen " + std::to_string(xd::rulegen::LearnsetsLoaded()) + ")";
     if (!randomizerCode.empty()) layers += " > Randomizer " + randomizerCode;
     std::fprintf(stderr, "[mods] built-in layers: %s (user mods are applied before them; conflicts are reported only for user mods)\n",
                  layers.c_str());
@@ -547,6 +587,26 @@ extern "C" bool PortXD_LoadMods(void) {
         for (em::DataModFile& f : packFiles) out.push_back(std::move(f));
       } else {
         for (const em::DataModFile& f : gen4Files) out.push_back(f);
+      }
+      {
+        const int own = xd::rulegen::LearnsetsLoaded(), coded = randomizerCode.empty() ? 0 : xr::CodeLearnsetGen(randomizerCode);
+        const int want = coded != 0 ? coded : own;
+        xr::SetLearnsets(0, {});
+        xr::SetPlaythroughLearnsets(coded == 0 && own >= 4 && !randomizerCode.empty());
+        if (coded == 0 && own >= 4 && !randomizerCode.empty())
+          std::fprintf(stderr, "[randomizer] the code names no level-up lists: natural moves from the playthrough's Gen %d lists\n", own);
+        if (want >= 4) {
+          xd::learnsets::Lists lists;
+          std::string why;
+          if (!xd::rulegen::LoadLearnsets(want, lists, &why)) {
+            if (coded != 0) {
+              error = "this randomizer code takes the Gen " + std::to_string(coded) + " level-up moves, but " + why;
+              return false;
+            }
+          } else {
+            xr::SetLearnsets(want, std::move(lists));
+          }
+        }
       }
       if (randomizerCode.empty()) return MakeLater(catalog, read, moreShadowsText, nullptr, editorShadows, out, error);
       engine::randomizer::Settings s;
@@ -581,7 +641,44 @@ extern "C" bool PortXD_LoadMods(void) {
         });
       }
       xr::Result r;
-      if (!xr::Generate(catalog, read, s, r, error, xd::xg::On() ? &xr::kXGStarterBase : nullptr)) return false;
+      std::string madeCode = randomizerCode;
+      const xr::StarterBase* starterBase = xd::xg::On() ? &xr::kXGStarterBase : nullptr;
+      if (const std::string fixFrom = xd::pt::RandomizerFixFrom(); !fixFrom.empty()) {
+        engine::randomizer::Settings old;
+        xr::ApplyStyle(old, xr::Style::Classic);
+        bool oldSeedOnly = false;
+        std::string oldError, fixError;
+        xr::Result before;
+        bool usable = engine::randomizer::DecodeCode(xr::GetSchema(), fixFrom, old, oldSeedOnly, oldError);
+        if (usable && xd::xg::Off(xd::xg::Feature::Gen4Pokemon) != nullptr) { old.Set(xr::GetSchema(), "gen4", 0); old.Set(xr::GetSchema(), "gen57", 0); }
+        usable = usable && xr::Generate(catalog, read, old, before, oldError, starterBase);
+        if (!usable) {
+          xd::pt::RandomizerFixChecked(false, "the old code could not be made: " + oldError);
+          error = oldError;
+          return false;
+        }
+        const bool fixedMade = xr::Generate(catalog, read, s, r, fixError, starterBase);
+        const xr::MoveKindsFixDiff d = fixedMade ? xr::CompareMoveKindsFix(before, r) : xr::MoveKindsFixDiff{};
+        if (fixedMade && d.ok) {
+          const xr::MoveKindCount was = xr::CountMoveKinds(catalog, read, before), now = xr::CountMoveKinds(catalog, read, r);
+          char line[512];
+          std::snprintf(line, sizeof line,
+                        "%s -> %s: %u TM move(s), %u TM description(s), %u TM text(s), %u tutor move(s) changed; the other %u number(s) and the "
+                        "starter identical. TMs damaging/status %u/%u -> %u/%u, tutor %u/%u -> %u/%u",
+                        fixFrom.c_str(), r.code.c_str(), d.tmMoves, d.tmDocs, d.texts, d.tutorMoves, d.same, was.tmDamaging, was.tmStatus,
+                        now.tmDamaging, now.tmStatus, was.tutorDamaging, was.tutorStatus, now.tutorDamaging, now.tutorStatus);
+          xd::pt::RandomizerFixChecked(true, line);
+        } else {
+          std::string why = fixedMade ? "it would change more than the TMs and the tutor:" : "the fixed code could not be made: " + fixError;
+          for (const std::string& o : d.others) why += " " + o + ";";
+          xd::pt::RandomizerFixChecked(false, why);
+          r = std::move(before);
+          s = old;
+          madeCode = fixFrom;
+        }
+      } else if (!xr::Generate(catalog, read, s, r, error, starterBase)) {
+        return false;
+      }
       xd::starter::SetPlan(r.starter);
       out.push_back({xr::kModId, "Randomizer", "data/randomizer.json", r.GameJson("randomizer " + r.code), true});
       const std::filesystem::path folder = xd::CardRoot() / L"playthroughs" / L"randomizer" / r.code;
@@ -592,7 +689,7 @@ extern "C" bool PortXD_LoadMods(void) {
       }
       std::fprintf(stderr, "[randomizer] %s: %zu number(s) changed (spoiler log: %ls)\n", r.code.c_str(), r.mod.Count(),
                    (folder / "spoiler.txt").wstring().c_str());
-      xd::pt::RandomizerMade(randomizerCode);
+      xd::pt::RandomizerMade(madeCode);
       return MakeLater(catalog, read, moreShadowsText, &r, editorShadows, out, error);
     };
   }
@@ -602,6 +699,13 @@ extern "C" bool PortXD_LoadMods(void) {
   }
 
   em::LoadResult result = em::Load(options);
+  {
+    size_t rebuilt = 0, count = 0;
+    for (const em::Replacement& r : result.files) rebuilt += r.data.size(), count += r.data.empty() ? 0 : 1;
+    char when[160];
+    std::snprintf(when, sizeof(when), "after the mods were loaded (%zu archive(s) rebuilt in memory, %zu MB)", count, rebuilt >> 20);
+    LogLowMemory(when);
+  }
   xd::modassets::Blocked() = result.assetBlocked;
   xd::modassets::NeededBy().clear();
   for (const em::Manifest& m : result.active) {
@@ -619,6 +723,7 @@ extern "C" bool PortXD_LoadMods(void) {
   }
   for (const em::DataChange& c : result.dataChanges) {
     if (c.mod == xd::randomizer::kModId) continue;
+    if (c.mod == "gen_learnsets") continue;
     std::fprintf(stderr, "[mods] data: %s #%u%s%s%s %s = %u (was %u; %s, %s)\n", c.table.c_str(), c.entry,
                  c.entryName.empty() ? "" : " (", c.entryName.c_str(), c.entryName.empty() ? "" : ")", c.field.c_str(), c.after,
                  c.before, c.mod.c_str(), c.where.c_str());

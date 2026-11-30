@@ -13,7 +13,7 @@ This repository contains **no game assets, ROMs, ISOs or executables**, and none
 You need your own legally obtained copy of the game (USA, `GXXE01`); the port reads everything from your disc
 image while it runs.
 
-## Status: public beta — version 0.8.3
+## Status: public beta — version 0.8.8
 
 **Playable from New Game into the story, with known bugs.** It is not finished: expect crashes, stalls and
 graphics differences, and keep backups of saves you care about. Downloads are on the [Releases](../../releases)
@@ -159,6 +159,70 @@ Saves, settings, mods, logs and bug reports live in one data folder (`%APPDATA%\
 - Launcher, Save page, "Where your data is kept": "Open data folder"; "Move my data..." (user folder <-> portable: it
   copies everything, checks the copy, switches, and puts the old folder in the recycle bin / trash so nothing is lost; the
   launcher then starts again); "Remove all game data..." (asks first, names the folder, offers to export your saves first).
+
+### New in 0.8.8
+
+- Fixed: Battle Bingo could crash when the cursor was moved up past the top of the card, and on the PC every Bingo game marked the panel next to the one you won (winning the top-left panel broke the card).
+- Battle Revolution and Ultra Sun / Ultra Moon packs: the Pokemon from the packs now learn the right moves from the move tutor (before, Chatot for example was offered Substitute and Dream Eater instead of Mimic, Substitute and Swagger). Packs you already have are put right by the game when it starts; making them again is not needed for this.
+- Mega Rayquaza (Gen 5-7 pack, with the Mega Evolution rule): a Rayquaza that knows Dragon Ascent Mega Evolves without a Mega Stone, as in the later games. It learns Dragon Ascent at level 55 and from the move tutor. Make the Gen 5-7 pack again on the Extra assets page to get it.
+- Pokemon XG: Pokemon that XG keeps under a second number (Lovrina's Mawile "Kiss", the "Bae" Kirlia and Gardevoir) now count as their species: their Mega Stones work and are sold at the desk, and the Pokedex lists them with their species. A Mega Evolution no longer lowers such a Pokemon's HP.
+- Randomizer: when "Eevee family only" gives you Eevee itself as the starter, all eight evolution items are offered again (it was only five).
+- Android: "Save a report..." on the launcher's first page puts the logs and settings into one file you can send; the log of a pack making can be saved from the Extra assets page, and the launcher tells you at the next start when a pack making did not finish.
+- Online: 0.8.8 plays with 0.8.8 only (the battles changed). Older versions are turned away with a clear message on both sides.
+- Thank you to everyone who sent bug reports and crash reports.
+
+### New in 0.8.7
+
+- Pokemon XG: a new choice on the New Game screen, right under "Level caps": "Level cap: lone bosses let go". It comes on with the level caps (recommended; you can switch it off). On XG, Chobin's Robo Groudon is one level 50 Pokemon: without the choice it keeps the cap at 50 until the Cipher Key Lair, although the bosses in between are at most 45; with it the cap falls back to 45. Playthroughs you already have keep the rule they had.
+- Pokemon XG with level caps: the first cap is no longer 1 (the kidnapper's level 1 Pokemon counted as a boss).
+- Critical captures with the Gen 5, 6 and 7 rule sets: a Poke Ball thrown at a wild Pokemon can be a critical capture (one shake, then caught), more often the more kinds of Pokemon you have caught. Dialga and Palkia are as hard to catch as in the later games under the Gen 7 rules.
+- European discs of Pokemon Battle Revolution and Pokemon Colosseum are now accepted on the Extra assets page.
+- Fixed: black or flickering ground (for example outside the HQ Lab) on older Intel graphics.
+- Fixed: new randomizer playthroughs with "Abilities of every generation" now really get the newer abilities with the Gen 4-7 rules.
+- Pokemon XG randomizer: the TMs no longer change after the first time you continue a new playthrough.
+- Fixed: TM names showed "???" after using the cheat menu (with the TM move names setting).
+- Pokemon XG: the move tutor teaches the randomizer's tutor moves, and the Pokedex lists the right tutor moves.
+- Fixed: with fast-forward the hero could walk through walls.
+- Gen 4-7 rules: Rayquaza showed the ability Tangled Feet, and Tangled Feet worked like Air Lock (Chatot, Doduo, Dodrio). The trainers now know what Freeze-Dry, Flying Press and Thousand Arrows do.
+- Randomizer: a code made before the Gen 5-7 level-up moves existed now uses the playthrough's own level-up moves for the trainers' Pokemon.
+- Nuzlocke: a lost Pokemon can no longer be put into the Purify Chamber.
+- Android: making the Battle Revolution pack inside the app no longer stops at the very end; the sound breaks less often with Performance mode off.
+- Online: 0.8.7 plays with 0.8.7 only (the battles changed). Older versions are turned away with a clear message on both sides.
+- Thank you to everyone who sent bug reports and crash reports.
+
+### New in 0.8.6
+
+- Online: rooms with the Gen 5, 6 or 7 rules work now. The game said "a restart is needed" and offered only Back; it now restarts into the room. When a restart alone can't help, the page names what is missing (a mod, the Gen 4 pack, another game version).
+- With the Gen 4 rules, Pokemon now learn their Gen 4 level-up moves. With a Battle Revolution disc the lists come from the disc (make the Battle Revolution pack again; the launcher says so), otherwise from built-in lists that are the same.
+- Fixed: Gen 5-7 cries (Brionne, Lampent and others) and the Gen 4 cries made from Ultra Sun / Ultra Moon sounded distorted, with noise on the right side. Make the Ultra Sun / Ultra Moon pack again to get the clean cries; the launcher says so.
+- Fixed with the same new pack: Freeze-Dry is super effective against Water Pokemon, Flying Press counts as Fighting and Flying, and Thousand Arrows hits Flying Pokemon.
+- Ultra Sun / Ultra Moon: digital copies (.cia) made with GodMode9 are now read correctly (they were all turned away as "cut short"), and a .cia that is still encrypted now says so plainly, with the way out (export a decrypted .cia).
+- Packs made again are a few percent bigger: they now also keep each Pokemon's walking and running animations, for a later feature.
+- Online: 0.8.6 plays with 0.8.6 only. Older versions are turned away with a clear message on both sides.
+- Thank you to everyone who sent bug reports and crash reports.
+
+### New in 0.8.5
+
+- Two rare battle crashes on PC are fixed in the game code itself: a trainer's choice of move in some battles (seen in a multi battle where one side was down to its last Pokemon) and a stat-lowering move against a Pokemon that protects itself.
+- A Mega Evolved Pokemon stays Mega when it is switched out and back in, as in the Gen 6 and 7 games, and a Mega that levels up in battle keeps its Mega stats.
+- Gen 5-7 Pokemon whose shiny look is more than other colours (Emboar, Shiinotic and others) now show their real shiny model. Make the Ultra Sun / Ultra Moon pack again to get them; the launcher says so.
+- Fixed: the Mt. Battle prize desk crashed when it was opened a second time, and its Mega Stones page did not show the stones of the Pokemon you own.
+- Randomizer: the trainers' levels can now also be raised by +75% or +100%.
+- Pokemon XG with the randomizer: random TMs and tutor moves were all status moves. New games now get moves of every kind, and a game already started gets them the next time it is continued (a short note says so; nothing else in the game changes).
+- Android: starting a New Game with the Gen 4 or Gen 5-7 packs and newer rules no longer runs out of memory on phones.
+- Android: the Gen 5-7 pack can now be made on the phone itself. This is new and slow: on a test device the pictures step alone took about 3 hours (real phones may be faster or slower). "Use a pack from a PC" stays the quick way.
+- Android: a disc or dump picked from the Downloads folder opens again, the app now says at the next start how the previous run ended, and vibration on a button press can no longer stop the app.
+- Online: 0.8.5 plays with 0.8.5 only. Older versions are turned away with a clear message on both sides.
+- Thank you to everyone who sent bug reports and crash reports.
+
+### New in 0.8.4
+
+- Fixed: a crash when opening a Pokemon's summary with a UK, German, French, Italian or Spanish language pack in use (the ribbon page).
+- Pokemon XG: Mega Evolution and battle forms work properly in battle now. A battle no longer crashes when a Pokemon is sent out after a Mega Evolution, the moves aimed at a Mega later in the turn are no longer lost, and a trainer no longer sends out the same Pokemon a second time.
+- The Gen 5, Gen 6 and Gen 7 rule sets: a new playthrough now learns moves by level as in that generation (Pokemon 1 to 493). Playthroughs started before keep the moves they had. The Ultra Sun / Ultra Moon pack maker offers to make the Gen 5-7 pack again (it then holds the Gen 7 lists); without that the port's own copy of the lists is used.
+- The menus and buttons drawn over the game take one drawing step less per picture. This is meant for phones and tablets; on a PC you will not notice a difference.
+- Online: 0.8.4 plays with 0.8.4 only. Older versions are turned away with a clear message on both sides.
+- Thank you to everyone who sent bug reports and crash reports.
 
 ### New in 0.8.3
 

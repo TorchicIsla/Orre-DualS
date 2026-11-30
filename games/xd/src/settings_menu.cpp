@@ -16,6 +16,7 @@
 #include "xd_pc_boxes.h"
 #include "xd_gen4.h"
 #include "xd_gen57.h"
+#include "xd_gen_rules.h"
 #include "xd_languages.h"
 #include "xd_randomizer.h"
 #include "xd_starter.h"
@@ -2280,6 +2281,10 @@ const xd::challenges::Rule* NeededOff(int rule) {
 
 void SetRule(int rule, bool on) {
   s.rules[rule] = on;
+  if (on && xd::xg::On() && std::strcmp(xd::challenges::Rules()[rule].id, "level_cap") == 0) {
+    const int solo = RuleIndex("level_cap_solo");
+    if (solo >= 0) s.rules[solo] = true;
+  }
   if (on) return;
   for (int i = 0; i < static_cast<int>(s.rules.size()); i++) {
     const char* need = xd::challenges::Requires(xd::challenges::Rules()[i].id);
@@ -2427,6 +2432,17 @@ const SwitchText kSwitchTexts[] = {
      [] { return Tr("Rowlet to Zeraora (86; needs \"Include Gen 5-7 Pokemon\"). Left out: none of them is handed out."); }},
 };
 
+uint32_t NextShownChoice(const std::string& id, uint32_t v, uint32_t n, bool back) {
+  static const uint32_t kLevels[] = {0, 1, 2, 3, 4, 6, 7, 5};
+  if (id == "trainer_levels" && n == 8) {
+    uint32_t at = 0;
+    while (at < 8 && kLevels[at] != v) at++;
+    if (at == 8) at = 0;
+    return kLevels[(at + (back ? 7 : 1)) % 8];
+  }
+  return (v + (back ? n - 1 : 1)) % n;
+}
+
 std::string ChoiceNote(const std::string& id, uint32_t v) {
   if (id == "trainers.moves") {
     return v == 0 ? Tr("Kept: the new Pokemon uses the old one's moves, so a trainer's Eevee that replaced a Cacnea may know "
@@ -2462,8 +2478,11 @@ std::string ChoiceNote(const std::string& id, uint32_t v) {
         Tr("+30%: every level is about a third higher."),
         Tr("+50%: every level is half as high again. Trainers get hard."),
         Tr("To strength: a new Pokemon that is stronger than the old one gets a lower level, a weaker one a higher level, so "
-           "the fight stays about as hard.")};
-    return v < 6 ? text[v] : std::string();
+           "the fight stays about as hard."),
+        Tr("+75%: every level is three quarters higher (level 40 becomes 70). Very hard."),
+        Tr("+100%: every level is doubled (level 40 becomes 80, capped at 100). For experts: early trainers far above your "
+           "team. With Level cap it may not be beatable.")};
+    return v < 8 ? text[v] : std::string();
   }
   if (id == "trainer_items") {
     return v == 0 ? Tr("Kept: each Pokemon holds what the game gave it.")
@@ -2700,6 +2719,9 @@ void BuildRows() {
       if (swId == "gens_4" && rs.Get(schema, "gen4") == 0) continue;
       if (swId == "abilities.all" && rs.Get(schema, "gen4") == 0) continue;
       if (swId == "abilities.rules") continue;
+      if (swId == "learnsets" || swId == "learnsets.gen4") continue;
+      if (swId == "move_kinds_xg") continue;
+      if (swId == "shadow.lugia_dex_order") continue;
       if ((swId == "gens_5" || swId == "gens_6" || swId == "gens_7") && rs.Get(schema, "gen57") == 0) continue;
       if ((swId == "battle_similar" || swId == "battle_moves") && rs.Get(schema, "battles_mt") + rs.Get(schema, "battles_colosseum") == 0) {
         continue;
@@ -2718,6 +2740,7 @@ void BuildRows() {
   if (s.engine == engine::playthrough::Engine::Enhanced) s.rows.push_back({Kind::ExpShare});
   for (int i = 0; i < static_cast<int>(xd::challenges::Rules().size()); i++) {
     if (xd::rulesets::IsOwnedId(xd::challenges::Rules()[i].id)) continue;
+    if (!xd::xg::On() && std::strcmp(xd::challenges::Rules()[i].id, "level_cap_solo") == 0) continue;
     s.rows.push_back({Kind::Challenges, nullptr, -1, i});
   }
   s.rows.push_back({Kind::Start});
@@ -2751,18 +2774,34 @@ engine::playthrough::Setup Chosen() {
     engine::rulesets::Choice c = s.choice;
     if (s.rStyle != 0 && xd::xg::Off(xd::xg::Feature::Gen4Pokemon) == nullptr && xd::randomizer::CodeIncludesGen4(s.rCode) && !c.HasGen(4)) c.gens = {3, 4};
     c.present = true;
+    xd::rulesets::NewPlaythroughDefaults(c);
     xd::rulesets::Apply(setup, c);
   }
-  if (!setup.randomizer.empty()) {
+  if (!setup.randomizer.empty() && !setup.seed.empty()) {
     const auto& schema = xd::randomizer::GetSchema();
-    engine::randomizer::Settings rs = CodeSettings(setup.randomizer);
+    engine::randomizer::Settings rs = CodeSettings(setup.seed);
+    bool changed = false;
+    const int lg = xd::rulegen::LearnsetsOfIds(setup.challenges);
+    const int want = lg >= 4 ? lg : 0;
+    if (!xd::xg::On() && xd::randomizer::SettingsLearnsetGen(rs) != want) {
+      xd::randomizer::SetSettingsLearnsetGen(rs, want);
+      changed = true;
+    }
     if (rs.Get(schema, "abilities.all") != 0) {
       const auto has = [&](const char* id) { return std::find(setup.challenges.begin(), setup.challenges.end(), id) != setup.challenges.end(); };
       const uint32_t level = has("gen5_rules") || has("gen6_rules") || has("gen7_rules") ? 2 : has("gen4_rules") ? 1 : 0;
       if (rs.Get(schema, "abilities.rules") != level) {
         rs.Set(schema, "abilities.rules", level);
-        setup.randomizer = engine::randomizer::EncodeCode(schema, rs);
+        changed = true;
       }
+    }
+    if (xd::xg::On() && (rs.Get(schema, "tm_moves") != 0 || rs.Get(schema, "tutor_moves") != 0) && rs.Get(schema, "move_kinds_xg") == 0) {
+      rs.Set(schema, "move_kinds_xg", 1);
+      changed = true;
+    }
+    if (changed) {
+      setup.seed = engine::randomizer::EncodeCode(schema, rs);
+      setup.randomizerVersion = std::to_string(xd::randomizer::CodeVersionOf(setup.seed));
     }
   }
   if (s.moreShadows != 0 && xd::xg::Off(xd::xg::Feature::Randomizer) == nullptr) setup.moreShadows = xd::randomizer::MoreShadowsText(s.moreShadows, s.moreShadowsSeed, s.moreShadowsPct);
@@ -2868,7 +2907,12 @@ std::string RowInfo(const SRow& r) {
     return xd::pt::NeedsRestart(xd::pt::SetupOf(engine::playthrough::Engine::Faithful, {}))
                ? Tr("Faithful, no mods: exactly the GameCube game. Starts at once (the game first starts again without the mods it has loaded).")
                : Tr("Faithful, no mods: exactly the GameCube game. Starts at once.");
-  case Kind::RuleSet: return std::string(rp::tx::RuleSetInfo(s.choice.ruleSet)) + " " + Tr("A: open the list and its detail rows.");
+  case Kind::RuleSet:
+    return std::string(rp::tx::RuleSetInfo(s.choice.ruleSet)) + " " +
+           (s.choice.ruleSet == "gen5" || s.choice.ruleSet == "gen6" || s.choice.ruleSet == "gen7"
+                ? std::string(Tr("The Pokemon also learn their moves by level as in that generation.")) + " "
+                : std::string()) +
+           Tr("A: open the list and its detail rows.");
   case Kind::Pokemon: return std::string(rp::tx::PokemonInfo(rp::TopGen())) + (rp::FitNote().empty() ? "" : " " + rp::FitNote());
   case Kind::Looks: return rp::YouWillSee() + ". " + Tr("Only pictures change, never a battle. A: open the Looks page.");
   case Kind::Engine:
@@ -3596,7 +3640,7 @@ bool Frame(void*, const PortMenuInput* in) {
       const auto& schema = xd::randomizer::GetSchema();
       const auto& def = schema.switches[r.sw];
       const uint32_t n2 = def.Choices(), v = std::min(CodeSettings(s.rCode).Get(schema, def.id), n2 - 1);
-      const uint32_t to = (v + (left ? n2 - 1 : 1)) % n2;
+      const uint32_t to = NextShownChoice(def.id, v, n2, left);
       SetRandomizerSwitch(r.sw, to);
       s.rStyle = StyleIndexOf(CodeSettings(s.rCode));
       BuildRows();
@@ -4036,13 +4080,15 @@ void DrawNote() {
   ImDrawList* dl = ImGui::GetForegroundDrawList();
   const Screen sc = ScreenNow();
   if (PreviewOn()) {
-    kit::MessageWindow(dl, sc, 27.f, 316.f, 613.f, 440.f);
     std::vector<std::string> lines;
     {
       const UseFont f(0);
       lines = Wrap(noteText, 540.f);
     }
-    for (size_t i = 0; i < std::min<size_t>(lines.size(), 3); i++) kit::Text(dl, sc, 52.f, 331.f + 33.f * static_cast<float>(i), lines[i], kit::kText, 1.f, 0.f, 0);
+    const size_t shown = std::min<size_t>(lines.size(), 5);
+    const float extra = 33.f * static_cast<float>(shown > 3 ? shown - 3 : 0);
+    kit::MessageWindow(dl, sc, 27.f, 316.f - extra, 613.f, 440.f);
+    for (size_t i = 0; i < shown; i++) kit::Text(dl, sc, 52.f, 331.f - extra + 33.f * static_cast<float>(i), lines[i], kit::kText, 1.f, 0.f, 0);
     return;
   }
   const UseFont font(0);
@@ -5284,7 +5330,9 @@ void menuReliveHallExecFromPcBox(CMenuGlobalState&);
 static std::atomic<int> sPurifyOpen{0};
 void PortXD_ReliveHallExec(CMenuGlobalState& s) {
   sPurifyOpen.fetch_add(1);
+  xd::challenges::PurifyChamberOpen(&s);
   menuReliveHallExecFromPcBox(s);
+  xd::challenges::PurifyChamberClosed();
   sPurifyOpen.fetch_sub(1);
 }
 extern "C" uint32_t PortXD_TouchContext(void) {

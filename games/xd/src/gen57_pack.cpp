@@ -9,6 +9,7 @@
 #include "pack_match.h"
 #include "pack_tables.h"
 #include "xd_gen4.h"
+#include "xd_gen4_abilities.h"
 #include "xd_gen4_xg.h"
 #include "../../../engine/mods/json.h"
 #include "xd_languages.h"
@@ -37,6 +38,13 @@ struct Gen57PkxEntry {
 };
 extern Gen57PkxEntry pokemon_pkx_data[];
 extern uint32_t pokemon_pkx_data_number;
+struct Gen57RareEntry {
+  uint16_t id;
+  uint8_t pad[2];
+  uint32_t a, b;
+};
+extern Gen57RareEntry rare_pokemon_pkx_data[];
+extern uint32_t rare_pokemon_pkx_data_number;
 extern void* pokemon_nakigoe_data[];
 extern uint32_t pokemon_nakigoe_data_number;
 extern uint8_t pokemon_tokusei_data[];
@@ -75,6 +83,7 @@ bool sOwnCries = false;
 uint32_t sReserved = 0, sPadSndFile = 0, sPadSndData = 0, sPadWaves = 0;
 xd::pack::PackTables sTables;
 std::vector<xd::pack::RowSpec> sRowsAll;
+std::vector<xd::pack::PkxRow> sShiny;
 
 struct AbilityRow {
   uint32_t id = 0;
@@ -509,6 +518,20 @@ void Prepare(bool wanted, bool spots, engine::mods::LoadOptions& options, std::v
     sTables = {};
     return;
   }
+  sShiny.clear();
+  {
+    std::string st;
+    if (ReadText(pack / L"shiny_models.txt", st)) {
+      std::istringstream in(st);
+      std::string line;
+      while (std::getline(in, line)) {
+        std::istringstream ls(line);
+        std::string key;
+        xd::pack::PkxRow r{};
+        if ((ls >> key) && key == "shiny" && (ls >> r.row >> r.group >> r.res) && r.group != 0 && r.res != 0) sShiny.push_back(r);
+      }
+    }
+  }
   const xd::packmatch::Gen57Pack info = xd::packmatch::ReadGen57(pack);
   sOwnCries = info.ownCries;
   sReserved = info.reserved != 0 ? info.reserved : xd::packmatch::kReservedCries;
@@ -549,6 +572,9 @@ void Prepare(bool wanted, bool spots, engine::mods::LoadOptions& options, std::v
   }
   std::sort(files.begin(), files.end());
   std::vector<engine::mods::DataModFile> mine;
+  std::string manifest;
+  const bool tutorByMark = ReadText(pack / L"gen57.json", manifest) && xd::pack::TutorBitsByMark(manifest);
+  int tutorTurned = 0, tutorSkipped = 0;
   for (const auto& f : files) {
     engine::mods::DataModFile d;
     d.mod = "gen57";
@@ -564,7 +590,18 @@ void Prepare(bool wanted, bool spots, engine::mods::LoadOptions& options, std::v
       const int n = xd::movetargets::PatchPackMoves(d.text, true);
       if (n > 0) std::fprintf(stderr, "[gen57] move targets: %d field(s) of the pack's moves put right (a pack made before 0.7.5)\n", n);
     }
+    if (!xd::xg::On()) {
+      if (const int n = xd::gen4::SwapPackAbilityNumbers(d.text); n > 0)
+        std::fprintf(stderr, "[gen57] %s: %d ability number(s) read as XD's (Tangled Feet 76, Air Lock 77)\n", d.label.c_str(), n);
+    }
+    if (!tutorByMark) tutorTurned += xd::pack::TutorRowsToMarks(d.text, &tutorSkipped);
     mine.push_back(std::move(d));
+  }
+  if (tutorByMark) {
+    std::fprintf(stderr, "[gen57] tutor moves: the pack stores them by the game's mark\n");
+  } else {
+    std::fprintf(stderr, "[gen57] tutor moves: %d species / form row(s) of a pack made before 0.8.8 turned from the tutor table's row order to the "
+                 "game's mark order (%d left: not 12 values; Make the pack again to have them in the file)\n", tutorTurned, tutorSkipped);
   }
   if (mine.empty()) {
     std::fprintf(stderr, "[gen57] no data files in %s: the game starts without the Gen 5-7 Pokemon\n", dataDir.string().c_str());
@@ -752,6 +789,33 @@ void AfterLoad(const engine::mods::LoadResult& result) {
   std::fprintf(stderr, "[gen57] %zu species numbered, added to the PDA's sort list\n", all.size());
 }
 
+void ApplyShinyModels() {
+  if (sShiny.empty()) return;
+  constexpr uint32_t kRareRows = XD_RARE_PKX_ROWS;
+  if (kRareRows <= 35) {
+    std::fprintf(stderr, "[gen57] %zu own shiny models not used: this build's shiny-model table has no spare rows (the colour tables are)\n", sShiny.size());
+    return;
+  }
+  const uint32_t first = rare_pokemon_pkx_data_number;
+  uint32_t n = first, skipped = 0;
+  for (const auto& r : sShiny) {
+    bool taken = false;
+    for (uint32_t i = 0; i < n; i++) taken = taken || rare_pokemon_pkx_data[i].id == r.row;
+    if (taken || r.row >= pokemon_pkx_data_number || r.row > 0xFFFF || pokemon_pkx_data[r.row].a == 0 || n >= kRareRows) {
+      skipped++;
+      continue;
+    }
+    const auto moved = xd::pack::TocGroupRemap().find(r.group);
+    rare_pokemon_pkx_data[n].id = static_cast<uint16_t>(r.row);
+    rare_pokemon_pkx_data[n].pad[0] = rare_pokemon_pkx_data[n].pad[1] = 0;
+    rare_pokemon_pkx_data[n].a = moved != xd::pack::TocGroupRemap().end() ? moved->second : r.group;
+    rare_pokemon_pkx_data[n].b = r.res;
+    n++;
+  }
+  rare_pokemon_pkx_data_number = n;
+  std::fprintf(stderr, "[gen57] own shiny models: rare_pokemon_pkx_data %u -> %u rows (%u left out)\n", first, n, skipped);
+}
+
 void ApplyMainTables() {
   if (!sLoaded) return;
   if (!sTables.waves.empty()) {
@@ -786,6 +850,7 @@ void ApplyMainTables() {
   }
   pokemon_pkx_data_number = last;
   std::fprintf(stderr, "[gen57] pokemon_pkx_data grown: %u -> %u rows\n", old, last);
+  ApplyShinyModels();
 }
 
 const char* AbilityName(uint32_t id) {

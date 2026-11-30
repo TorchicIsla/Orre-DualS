@@ -2,7 +2,13 @@
 
 #include <algorithm>
 #include <cstdio>
+#include <cstdlib>
 #include <cstring>
+#ifdef __ANDROID__
+#include <fcntl.h>
+#include <sys/stat.h>
+#include <unistd.h>
+#endif
 
 namespace n3ds {
 
@@ -29,7 +35,23 @@ struct Handles {
 thread_local Handles g_handles;
 }
 
+#ifdef __ANDROID__
+static int picked_fd(const std::string& path) {
+  if (path.compare(0, 14, "/proc/self/fd/") != 0) return -1;
+  const int fd = atoi(path.c_str() + 14);
+  return fd >= 0 && fcntl(fd, F_GETFD) != -1 ? fd : -1;
+}
+#endif
+
 ByteFile::ByteFile(const std::string& path) : path_(path) {
+#ifdef __ANDROID__
+  if (const int fd = picked_fd(path); fd >= 0) {
+    struct stat st;
+    if (fstat(fd, &st) != 0) throw Fail("cannot open " + path, 2);
+    size_ = (uint64_t)st.st_size;
+    return;
+  }
+#endif
   FILE* f = fopen(path.c_str(), "rb");
   if (!f) throw Fail("cannot open " + path, 2);
   SEEK64(f, 0, SEEK_END);
@@ -42,6 +64,21 @@ ByteFile::ByteFile(const std::string& path) : path_(path) {
 }
 
 Bytes ByteFile::read(uint64_t off, uint64_t len) const {
+#ifdef __ANDROID__
+  if (const int fd = picked_fd(path_); fd >= 0) {
+    if (off >= size_) return Bytes();
+    if (off + len > size_) len = size_ - off;
+    Bytes b(len);
+    uint64_t got = 0;
+    while (got < len) {
+      const ssize_t n = pread(fd, b.data() + got, (size_t)(len - got), (off_t)(off + got));
+      if (n <= 0) break;
+      got += (uint64_t)n;
+    }
+    b.resize(got);
+    return b;
+  }
+#endif
   FILE*& f = g_handles.h[path_];
   if (!f) {
     f = fopen(path_.c_str(), "rb");
@@ -59,8 +96,8 @@ Bytes ByteFile::read(uint64_t off, uint64_t len) const {
 static uint64_t align_up(uint64_t n, uint64_t a = 0x40) { return (n + a - 1) & ~(a - 1); }
 
 static const char* ENCRYPTED_CIA =
-    "this .cia is encrypted. The converter only reads decrypted copies and does not decrypt anything itself: "
-    "re-export the game decrypted with your own dumping tool.";
+    "this .cia is still encrypted: its contents are locked with the game's own key. The converter only reads decrypted copies and does not decrypt anything itself. "
+    "With your own dumping tool, export it again as a decrypted .cia (in GodMode9: the CIA's decrypt option, or build a standard, decrypted .cia from the installed game), or dump the cartridge as .3ds or .cci.";
 static const char* SHORT_CIA = "this .cia looks cut short or damaged: the game data is not where its header says.";
 
 static uint64_t cia_content0(const ByteFile& f) {
@@ -71,7 +108,7 @@ static uint64_t cia_content0(const ByteFile& f) {
   uint32_t cert = u32(&h[8]), tik = u32(&h[12]), tmd = u32(&h[16]), meta = u32(&h[20]);
   if (hdr != 0x2020 || typ != 0) throw Fail("this is not a 3DS game file the converter can read (a .3ds, .cci or decrypted .cia).", 2);
   uint64_t tmd_off = align_up(hdr) + align_up(cert) + align_up(tik);
-  uint64_t cont_off = tmd_off + align_up(tmd) + align_up(meta);
+  uint64_t cont_off = tmd_off + align_up(tmd);
   Bytes t = f.read(tmd_off, std::min<uint32_t>(tmd, 0x10000));
   if (t.size() < 4 || tmd < 0x100) throw Fail(SHORT_CIA, 2);
   uint32_t sigtype = be32(&t[0]);
@@ -102,11 +139,12 @@ static uint64_t cia_content0(const ByteFile& f) {
     uint64_t csz = be64(e + 8);
     if (!(h[0x20 + (cidx >> 3)] & (0x80 >> (cidx & 7)))) continue;
     if (cidx == 0) {
-      if (ctype & 1) throw Fail(ENCRYPTED_CIA, 2);
-      if (off + 0x200 > f.size()) throw Fail(SHORT_CIA, 2);
+      if (off + 0x200 > f.size() || off + csz > f.size()) throw Fail(SHORT_CIA, 2);
+      Bytes mark = f.read(off + 0x100, 4);
+      if ((ctype & 1) || mark.size() < 4 || memcmp(mark.data(), "NCCH", 4)) throw Fail(ENCRYPTED_CIA, 2);
       return off;
     }
-    off += csz;
+    off += align_up(csz);
   }
   throw Fail(SHORT_CIA, 2);
 }

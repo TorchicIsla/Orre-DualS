@@ -32,9 +32,12 @@ extern char** environ;
 using namespace n3ds;
 namespace fs = std::filesystem;
 
+std::atomic<bool> g_usum_cancel{false};
+
 #ifdef __ANDROID__
 #include <functional>
 std::function<int(const std::string& name, const std::vector<std::string>& args, std::string& output)> g_usum_builtin_run;
+std::function<int(const std::vector<std::string>& args, const std::map<std::string, std::string>& env, const std::string& logfile)> g_usum_game_run;
 #endif
 
 namespace {
@@ -104,6 +107,12 @@ void say(const std::string& s) {
   printf("%s\n", s.c_str());
   fflush(stdout);
 }
+
+struct Cancelled : std::runtime_error {
+  Cancelled() : std::runtime_error("stopped") {}
+};
+bool cancelled() { return g_usum_cancel.load(); }
+void check_cancel() { if (cancelled()) throw Cancelled(); }
 
 std::vector<PlanItem> read_plan(const std::string& p) {
   std::ifstream f(p);
@@ -214,6 +223,23 @@ Made make_one(const Ctx& c, const PlanItem& it) {
       out = &fsys;
     }
     spit(fpath, out->data(), out->size());
+    size_t shiny_bytes = 0;
+    if ((it.pack == "g57" || it.pack == "form") && info.shiny.done && info.shiny.cover < REAL_SHINY_COVER && !sp.shiny_texs.empty() &&
+        !std::getenv("N3DS_NO_REAL_SHINY")) {
+      Species ss = sp;
+      for (auto& kv : ss.shiny_texs) ss.texs[kv.first] = kv.second;
+      ss.shiny_texs.clear();
+      ConvertInfo sinfo;
+      std::vector<uint8_t> spkx = convert_ladder(ss, xd, it.height, info.step, &sinfo);
+      if (spkx.size() <= FILE_CAP_BYTES) {
+        const std::string sname = it.name + "_s";
+        std::vector<uint8_t> sfsys = build_fsys(it.gid + SHINY_GID_SHIFT, it.res, sname, spkx);
+        fs::path sp_path = fpath;
+        sp_path.replace_filename("pkx_" + sname + ".fsys");
+        spit(sp_path, sfsys.data(), sfsys.size());
+        shiny_bytes = sfsys.size();
+      }
+    }
     if (it.pack == "gen4") spit((c.g4src_dir.empty() ? fs::path(c.out) / "gen4src" : fs::path(c.g4src_dir)) / "models" / (it.model + ".pkx"), pkx.data(), pkx.size());
     std::string roles = "{";
     for (size_t ri = 0; ri < sp.mots.size(); ri++) roles += (ri ? ", " : "") + std::string("\"") + sp.mots[ri].first + "\": " + std::to_string(sp.mots[ri].second.frames);
@@ -229,6 +255,10 @@ Made make_one(const Ctx& c, const PlanItem& it) {
                info.shiny.mod[0], info.shiny.mod[1], info.shiny.mod[2], info.shiny.err_fit, info.shiny.err_none, info.shiny.err_standin, info.shiny.cover);
       m.report.pop_back();
       m.report += sb;
+    }
+    if (shiny_bytes) {
+      m.report.pop_back();
+      m.report += ", \"shiny_model\": " + std::to_string(shiny_bytes) + "}";
     }
     if (!logv.empty()) {
       m.report.pop_back();
@@ -268,6 +298,7 @@ void read_model_results(const std::string& out, const std::string& data_dir, con
       for (const char* k : {"tris", "size", "group"}) m.set(k, *r.find(k));
       { const pbr::Json* v = mnj.find("model_number")->find(std::to_string(it.nat)); m.set("model_number", pbr::Json(it.nat < 650 ? it.nat : (v->kind == pbr::Json::Str ? atoi(v->s.c_str()) : (int)v->i))); }
       m.set("gid", *r.find("gid"));
+      if (const pbr::Json* sm = r.find("shiny_model")) m.set("shiny_model", *sm);
       mr.species[it.nat] = m;
     } else {
       pbr::Json m = pbr::Json::object();
@@ -276,6 +307,7 @@ void read_model_results(const std::string& out, const std::string& data_dir, con
         const int64_t sz = r.find("size")->i;
         m.set("status", pbr::Json(sz > 614400 ? "overcap" : "ok"));
         for (const char* k : {"tris", "size", "group"}) m.set(k, *r.find(k));
+        if (const pbr::Json* sm = r.find("shiny_model")) m.set("shiny_model", *sm);
       }
       mr.forms[it.name] = m;
     }
@@ -289,7 +321,7 @@ void read_model_results(const std::string& out, const std::string& data_dir, con
 int main(int argc, char** argv) {
   std::string rom, plan, out, xd_disc, data_dir, write_plan_path, stage = "models";
   std::string packs = "usum,gen4,g57,form", only;
-  std::string write_sounds;
+  std::string write_sounds, write_learnsets;
   int jobs = 0, lo = 0, hi = 100;
   bool plan_only = false, data_only = false, eol_crlf = false, no_models = false;
   std::string gen4_pack, pack_out, work, data_mods, dex_out, pbr_models_exe, gen4_values = "on", gen57_pack, xd_exe, data_folder, pictures_out, usum_py, gen57_only, gen57_skip;
@@ -327,9 +359,17 @@ int main(int argc, char** argv) {
     else if (a == "--stage") stage = next();
     else if (a == "--percent") { lo = atoi(next().c_str()); hi = atoi(next().c_str()); }
     else if (a == "--version") { printf("version %s\n", kConverterVersion); return 0; }
+    else if (a == "--write-learnsets") write_learnsets = next();
     else if (a == "--write-sounds") write_sounds = next();
   }
   try {
+    if (!write_learnsets.empty()) {
+      if (rom.empty()) throw Fail("usage: usum_models_cpp --rom <dump> --write-learnsets <Gen 5-7 pack folder>");
+      std::string why;
+      const bool ok = write_pack_learnsets(rom, write_learnsets, &why);
+      printf("%s\n", ok ? "learnsets_gen7.txt written" : ("no level-up lists: " + why).c_str());
+      return ok ? 0 : 3;
+    }
     if (!write_sounds.empty()) {
       if (rom.empty()) throw Fail("usage: usum_models_cpp --rom <dump> --write-sounds <Gen 5-7 pack folder>");
       std::string why;
@@ -353,6 +393,9 @@ int main(int argc, char** argv) {
 #endif
       fa.usum_models_py = !usum_py.empty() ? usum_py : (selfdir / pyname).string();
       if (fa.data_dir.empty() && fs::exists(selfdir / "usum_gen4_plan.json")) fa.data_dir = selfdir.string();
+#ifdef __ANDROID__
+      if (fa.data_mods_exe.empty()) fa.data_mods_exe = "builtin:xd_data_mods";
+#endif
       if (fa.data_mods_exe.empty()) {
 #ifdef _WIN32
         const char* dm = "xd_data_mods.exe";
@@ -504,13 +547,18 @@ int main(int argc, char** argv) {
     }
     say("done " + std::to_string((long long)made) + " " + std::to_string((long long)failed) + " " + std::to_string((long long)bytes));
     return 0;
+  } catch (const Cancelled&) {
+    return 1;
   } catch (const Fail& e) {
+    if (cancelled()) return 1;
     say(std::string("error ") + e.what());
     return e.code == 2 ? 2 : 1;
   } catch (const pbr::Fail& e) {
+    if (cancelled()) return 1;
     say(std::string("error ") + e.what());
     return e.code == 2 ? 2 : 1;
   } catch (const std::exception& e) {
+    if (cancelled()) return 1;
     say(std::string("error ") + e.what());
     return 1;
   }

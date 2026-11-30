@@ -12,7 +12,7 @@
 namespace xd::online {
 
 constexpr int kExtrasProtocol = 3;
-constexpr int kBattleProtocol = 6;
+constexpr int kBattleProtocol = 8;
 
 struct RoomRules {
   std::string ruleSet = "classic";
@@ -92,6 +92,15 @@ struct Verdict {
   bool NeedsRestart() const { return !restart.empty(); }
 };
 Verdict Judge(const Capabilities& room, const RoomRules& rules, const Capabilities& mine, bool joiner);
+
+struct RoomRestart {
+  bool gen4 = false;
+  bool gen4Rules = false;
+  std::string ruleSet;
+};
+RoomRestart RestartPlan(const RoomRules& rules);
+Capabilities AfterRoomRestart(const Capabilities& mine, const RoomRules& rules);
+std::vector<std::string> NotCuredByRestart(const Capabilities& room, const RoomRules& rules, const Capabilities& after);
 std::string VersionLabel(const Capabilities& c);
 
 int ActionNumbers(const std::string& text);

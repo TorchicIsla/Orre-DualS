@@ -3075,6 +3075,9 @@
 = Most packs below can be made right here (choose the disc or dump, press Make, keep the app open). The Gen 5-7 pack of an Ultra Sun / Ultra Moon dump cannot yet: it needs the game to draw its pictures. Make that one on a PC with the normal launcher (Extra assets page), zip its folder from the data folder's extra_assets folder, copy the zip to this phone and take it in here. A pack is a few hundred MB.
 > Die meisten Pakete unten können direkt hier erstellt werden (Disc oder Dump wählen, Erstellen drücken, die App geöffnet lassen). Das Gen-5-7-Paket eines Ultrasonne-/Ultramond-Dumps noch nicht: Das Spiel muss dafür seine Bilder zeichnen. Erstelle es an einem PC mit dem normalen Launcher (Seite Extra assets), packe den Ordner aus dem Ordner extra_assets des Datenordners als Zip, kopiere das Zip auf dieses Handy und importiere es hier. Ein Paket hat einige hundert MB.
 
+= Make it again on a PC and bring it here with the button below.
+> Mach es auf einem PC neu und bring es mit dem Knopf unten hierher.
+
 = Unpacking the pack...
 > Das Paket wird entpackt...
 
@@ -4797,6 +4800,18 @@
 = Shortcut made: %s
 > Verknüpfung erstellt: %s
 
+= Your pack was made by an older version: make it again for the Mega Evolution light show of the 3DS games and the real shiny looks (own colours, and own models for Emboar, Shiinotic and others). It still works until then.
+> Dein Paket wurde von einer älteren Version gemacht: Mach es neu für die Mega-Entwicklungs-Show der 3DS-Spiele und das echte Aussehen schillernder Pokémon (eigene Farben und eigene Modelle für Flambirex und andere). Bis dahin funktioniert es weiter.
+
+= Your pack was made by an older version: make it again for the real shiny looks (own colours, and own models for Emboar, Shiinotic and others). It still works until then.
+> Dein Paket wurde von einer älteren Version gemacht: Mach es neu für das echte Aussehen schillernder Pokémon (eigene Farben und eigene Modelle für Flambirex und andere). Bis dahin funktioniert es weiter.
+
+= Your pack was made by an older version: make it again for the real shiny models (Emboar, Shiinotic and others whose shiny is not just other colours). It still works until then.
+> Dein Paket wurde von einer älteren Version gemacht: Mach es neu für die echten Modelle schillernder Pokémon (Flambirex und andere, deren schillernde Form nicht nur andere Farben hat). Bis dahin funktioniert es weiter.
+
+= Making it again also brings the Gen 7 rule set's own level-up lists.
+> Wenn du es neu machst, kommen auch die eigenen Level-Attackenlisten der Gen-7-Regeln dazu.
+
 = Battle Revolution battle models and Gen 4 Pokemon
 > Battle-Revolution-Kampfmodelle und Gen-4-Pokémon
 
@@ -4856,6 +4871,9 @@
 
 = Gen 5-7 Pokemon
 > Pokémon der Gen. 5-7
+
+= It was made by an older version of the converter. It still works (the Gen 7 level-up moves then come from the built-in table, the same lists); press Make to make it again.
+> Sie wurden mit einer älteren Version des Konverters erstellt. Sie funktionieren weiterhin (die Level-Attacken der 7. Generation kommen dann aus der eingebauten Tabelle, dieselben Listen); drücke auf Erstellen, um sie neu zu erstellen.
 
 = There are a lot of assets to unpack and convert for the Gen 5, 6 and 7 Pokemon. This may take a while (often 45 minutes to 1.5 hours, longer on slower PCs). You can keep using the launcher or play while it works; the launcher stays open until it is done. If you close it, it continues where it stopped next time.
 > Für die Pokémon der Generationen 5, 6 und 7 müssen sehr viele Daten entpackt und umgewandelt werden. Das kann eine Weile dauern (oft 45 Minuten bis 1,5 Stunden, auf langsameren PCs länger). Sie können den Launcher weiter benutzen oder währenddessen spielen; der Launcher bleibt bis zum Ende geöffnet. Wenn Sie ihn schließen, macht er beim nächsten Mal dort weiter, wo er aufgehört hat.
@@ -5217,8 +5235,8 @@
 = That .cia is not a game (it is an app, a system file or something else).
 > Diese .cia ist kein Spiel (sondern eine App, eine Systemdatei oder etwas anderes).
 
-= That .cia is encrypted. The converter only reads decrypted copies and does not decrypt anything itself: export the game again as a decrypted .cia with your own dumping tool.
-> Diese .cia ist verschlüsselt. Der Konverter liest nur entschlüsselte Kopien und entschlüsselt selbst nichts: Exportiere das Spiel mit deinem eigenen Dump-Werkzeug erneut als entschlüsselte .cia.
+= That .cia is still encrypted: its contents are locked with the game's own key. The converter only reads decrypted copies and does not decrypt anything itself. With your own dumping tool, export it again as a decrypted .cia (in GodMode9: the CIA's decrypt option, or build a standard, decrypted .cia from the installed game), or dump the cartridge as .3ds or .cci.
+> Diese .cia ist noch verschlüsselt: ihr Inhalt ist mit dem eigenen Schlüssel des Spiels gesperrt. Der Konverter liest nur entschlüsselte Kopien und entschlüsselt selbst nichts. Exportiere sie mit deinem eigenen Dump-Werkzeug erneut als entschlüsselte .cia (in GodMode9: die Entschlüsselungs-Option der CIA oder eine normale, entschlüsselte .cia aus dem installierten Spiel bauen) oder sichere das Modul als .3ds oder .cci.
 
 = That is a folder. The converter needs the game as one file (.3ds, .cci or .cia); an unpacked folder can't be used yet.
 > Das ist ein Ordner. Der Konverter braucht das Spiel als eine Datei (.3ds, .cci oder .cia); ein entpackter Ordner kann noch nicht verwendet werden.
@@ -6260,6 +6278,12 @@
 
 = Base stats, move power, accuracy and PP and the types are the ones of the rule set's generation.
 > Basiswerte, Stärke, Genauigkeit und AP der Attacken sowie die Typen sind die der Generation des Regelwerks.
+
+= The rule set's own level-up moves
+> Die Level-Attacken des Regelwerks
+
+= The Pokemon of Gen 1 to 4 learn their moves by level as in the rule set's generation (the moves the game has).
+> Die Pokémon der 1. bis 4. Generation lernen ihre Attacken nach Level wie in der Generation des Regelwerks (die Attacken, die das Spiel hat).
 
 = Gen 5 rules
 > Regeln der 5. Generation
@@ -7368,9 +7392,6 @@
 = The game starts again with the room's data and comes back to this room by itself (you wait through the opening again). Your saves stay as they are.
 > Das Spiel startet mit den Daten des Raums neu und kehrt von selbst in diesen Raum zurück (du wartest den Anfang noch einmal ab). Deine Spielstände bleiben unverändert.
 
-= A restart alone can't fix this: use the MODS page (EXTRAS) to switch the mods as the room needs, then come back.
-> Ein Neustart allein kann das nicht beheben: Nutze die Seite MODS (EXTRAS), um die Mods wie vom Raum benötigt umzuschalten, oder spiele ein Spiel ohne den Randomizer und komm dann zurück.
-
 = A or B: back
 > A oder B: zurück
 
@@ -7871,6 +7892,9 @@
 
 = This save's setup had: %s. The game carries on without it.
 > Die Einrichtung dieses Spielstands hatte: %s. Das Spiel macht ohne sie weiter.
+
+= Randomizer fix: this XG playthrough's TMs and move tutor only had status moves because of a bug. They now teach a normal mix of moves. Moves your Pokemon already learned stay.
+> Randomizer-Korrektur: Die TMs und der Attacken-Lehrer dieses XG-Spielstands hatten wegen eines Fehlers nur Status-Attacken. Jetzt lehren sie eine normale Mischung von Attacken. Attacken, die deine Pokémon schon gelernt haben, bleiben.
 
 = %s not found: the next source in this playthrough's list shows instead.
 > %s nicht gefunden: stattdessen zeigt sich die nächste Quelle der Liste dieses Spielstands.
@@ -8979,6 +9003,12 @@
 = +50%: every level is half as high again. Trainers get hard.
 > +50 %: Jedes Level ist um die Hälfte höher. Die Trainer werden schwer.
 
+= +75%: every level is three quarters higher (level 40 becomes 70). Very hard.
+> +75 %: Jedes Level ist um drei Viertel höher (Level 40 wird zu 70). Sehr schwer.
+
+= +100%: every level is doubled (level 40 becomes 80, capped at 100). For experts: early trainers far above your team. With Level cap it may not be beatable.
+> +100 %: Jedes Level wird verdoppelt (Level 40 wird zu 80, höchstens 100). Für Experten: frühe Trainer sind weit über deinem Team. Mit der Levelgrenze ist der Kampf eventuell nicht zu gewinnen.
+
 = To strength: a new Pokemon that is stronger than the old one gets a lower level, a weaker one a higher level, so the fight stays about as hard.
 > Nach Stärke: Ein neues Pokémon, das stärker ist als das alte, bekommt ein niedrigeres Level, ein schwächeres ein höheres, sodass der Kampf etwa gleich schwer bleibt.
 
@@ -9212,6 +9242,9 @@
 
 = Faithful, no mods: exactly the GameCube game. Starts at once.
 > Originalgetreu, keine Mods: genau das GameCube-Spiel. Startet sofort.
+
+= The Pokemon also learn their moves by level as in that generation.
+> Die Pokémon lernen ihre Attacken nach Level außerdem wie in dieser Generation.
 
 = A: open the list and its detail rows.
 > A: Liste und Detailzeilen öffnen.
@@ -9975,8 +10008,8 @@
 = Developer menu (cheats)
 > Entwicklermenü (Cheats)
 
-= F9 opens a menu of the developers' own debug tools left in the game: go to any place, any point of the story, set story flags, start battles, get items and Pokemon. For testing; runs that used it are marked in their recording and bug reports.
-> F9 öffnet ein Menü mit den eigenen Debug-Werkzeugen der Entwickler, die im Spiel geblieben sind: an jeden Ort gehen, an jeden Punkt der Story, Story-Flags setzen, Kämpfe starten, Items und Pokémon bekommen. Zum Testen; Läufe, die es benutzten, sind in ihrer Aufzeichnung und in Fehlerberichten markiert.
+= For mod makers and testing only. F9 opens a menu of the developers' own debug tools left in the game: go to any place, any point of the story, set story flags, start battles, get items and Pokemon. A cheat: runs that used it are marked as cheats used in their recording and bug reports. It can only be turned on here in the launcher, never in the game's own SETTINGS page. Takes effect the next time the game starts. Never in Original.
+> Nur für Mod-Ersteller und zum Testen. F9 öffnet ein Menü mit den eigenen Debug-Werkzeugen der Entwickler, die im Spiel geblieben sind: an jeden Ort gehen, an jeden Punkt der Story, Story-Flags setzen, Kämpfe starten, Items und Pokémon bekommen. Ein Cheat: Läufe, die es benutzten, sind als Cheat-Läufe in ihrer Aufzeichnung und in Fehlerberichten markiert. Es lässt sich nur hier im Launcher einschalten, nie in den EINSTELLUNGEN des Spiels selbst. Wirkt beim nächsten Start des Spiels. Nie in Original.
 
 = Experimental (tested on Windows and Linux; not yet tested on the Mac). Lets you save the whole game at any moment and put it back: in the field menu a SAVE STATES entry under SETTINGS opens a small menu with four slots, each showing a picture, when and where, with Save here and Load. The key F1 (changeable on the Controls page) opens it too; in a battle it is the only way for now. The states are files in the save states folder of the data folder, kept for each playthrough. Using it marks the playthrough as one that used a cheat does (it can't join competitive online rooms, and a speedrun with it is invalid). It is refused with mods, while a speedrun timer runs or online. Takes effect the next time the game starts. Never in Original.
 > Experimentell (getestet unter Windows und Linux, auf dem Mac noch nicht). Erlaubt es, das ganze Spiel jederzeit zu sichern und wiederherzustellen: im Feldmenü öffnet ein Eintrag SPIELSTÄNDE (STATES) unter EINSTELLUNGEN ein kleines Menü mit vier Plätzen, jeder mit Bild, Zeitpunkt und Ort, mit Hier sichern und Laden. Die Taste F1 (auf der Seite Steuerung änderbar) öffnet es ebenfalls; im Kampf ist das vorerst der einzige Weg. Die Stände sind Dateien im Ordner „savestates“ des Datenordners, getrennt für jeden Spieldurchgang. Wer das benutzt, markiert den Durchgang wie bei einem Cheat (er kann keinen Wettkampf-Räumen online beitreten, und ein Speedrun damit ist ungültig). Mit Mods, bei laufender Speedrun-Uhr oder online wird es abgelehnt. Gilt ab dem nächsten Spielstart. Nie in Original.
@@ -10502,3 +10535,107 @@
 
 = Make it on the launcher's Extra assets page (it needs your own Ultra Sun or Ultra Moon dump), and pick the Gen 5-7 Pokemon choice in the New Game setup.
 > Erstelle es auf der Seite „Zusatzdaten“ des Launchers (dazu brauchst du deinen eigenen Ultrasonne- oder Ultramond-Dump) und wähle in der Einrichtung eines neuen Spiels die Pokémon der Gen. 5-7.
+
+= It keeps going with the screen off (a notification shows the progress). The game's own screen opens now and then to draw the faces and pictures. Cancel pauses it: what is made so far is kept, and Continue goes on later.
+> Es läuft bei ausgeschaltetem Bildschirm weiter (eine Benachrichtigung zeigt den Fortschritt). Der Bildschirm des Spiels öffnet sich ab und zu, um die Gesichter und Bilder zu zeichnen. Abbrechen pausiert: Was fertig ist, bleibt erhalten, und Fortsetzen macht später weiter.
+
+= Making the packs
+> Pakete werden erstellt
+
+= Stopped. Open the app and press Continue to go on.
+> Angehalten. Öffne die App und tippe auf Fortsetzen, um weiterzumachen.
+
+= Finished: the packs are made.
+> Fertig: Die Pakete sind erstellt.
+
+= It stopped. Open the app to see why.
+> Es wurde angehalten. Öffne die App, um den Grund zu sehen.
+
+= This is a lot to convert for the Gen 5, 6 and 7 Pokemon: on a phone it takes a long while (often two hours or more). Keep the phone charging. A notification shows the progress and keeps it going with the screen off; now and then the game's own screen opens for a minute to draw the faces and pictures. Play is not possible while it works. Cancel pauses it: what is made so far is kept and Continue goes on.
+> Für die Pokémon der Generationen 5, 6 und 7 ist viel umzuwandeln: Auf einem Handy dauert das lange (oft zwei Stunden oder mehr). Lass das Handy am Ladegerät. Eine Benachrichtigung zeigt den Fortschritt und hält es bei ausgeschaltetem Bildschirm am Laufen; ab und zu öffnet sich der Bildschirm des Spiels für eine Minute, um die Gesichter und Bilder zu zeichnen. Spielen ist währenddessen nicht möglich. Abbrechen pausiert: Was fertig ist, bleibt erhalten, und Fortsetzen macht weiter.
+
+= The converter built into this app turns the Pokemon models in your own Ultra Sun or Ultra Moon dump into XD's model format (the folder extra_assets/usum), makes the Gen 4 pack and the Gen 5-7 pack from it (models, forms, moves, abilities, cries, faces and Pokedex pictures). The dump must be decrypted: a cartridge dump (.3ds or .cci) or a digital copy (.cia). It is read where it is (not copied). Your XD disc (the Disc page) is needed too. The first part takes minutes, the Gen 5-7 pack much longer.
+> Der in diese App eingebaute Konverter wandelt die Pokémon-Modelle deiner eigenen Ultra-Sonne- oder Ultra-Mond-Kopie in das Modellformat von XD um (der Ordner extra_assets/usum) und erstellt daraus das Gen-4-Paket und das Gen-5-7-Paket (Modelle, Formen, Attacken, Fähigkeiten, Schreie, Gesichter und Pokédex-Bilder). Die Kopie muss entschlüsselt sein: eine Modul-Kopie (.3ds oder .cci) oder eine digitale Kopie (.cia). Sie wird dort gelesen, wo sie liegt (nicht kopiert). Deine XD-Disc (Seite Disc) wird ebenfalls gebraucht. Der erste Teil dauert Minuten, das Gen-5-7-Paket deutlich länger.
+
+= Most packs below can be made right here (choose the disc or dump, press Make). The Gen 5-7 pack of an Ultra Sun / Ultra Moon dump takes hours on a phone (the game's own screen opens now and then to draw its pictures). You can also make that one on a PC with the normal launcher (Extra assets page), zip its folder from the data folder's extra_assets folder, copy the zip to this phone and take it in here. A pack is a few hundred MB.
+> Die meisten Pakete unten lassen sich direkt hier erstellen (Disc oder Kopie wählen, Erstellen drücken). Das Gen-5-7-Paket einer Ultra-Sonne- / Ultra-Mond-Kopie dauert auf einem Handy Stunden (der Bildschirm des Spiels öffnet sich ab und zu, um die Bilder zu zeichnen). Du kannst es auch auf einem PC mit dem normalen Launcher erstellen (Seite Zusatzdateien), seinen Ordner aus dem Ordner extra_assets der Daten zippen, die Zip-Datei auf dieses Handy kopieren und hier einlesen. Ein Paket ist einige hundert MB groß.
+
+= A restart alone can't fix this:
+> Ein Neustart allein kann das nicht beheben:
+
+= Your game has mods that this room does not use: %s. A restart keeps your mods: switch them off on the MODS page (EXTRAS), then come back.
+> Dein Spiel hat Mods, die dieser Raum nicht nutzt: %s. Ein Neustart behält deine Mods: Schalte sie auf der Seite MODS (EXTRAS) aus und komm dann zurück.
+
+= It was made by an older version of the converter. Made again, the models also keep their walking and running animations, for followers. It still works as it is; press Make to make it again.
+> Sie wurden mit einer älteren Version des Konverters erstellt. Neu erstellt behalten die Modelle auch ihre Geh- und Laufanimationen, für Begleiter. Sie funktionieren weiterhin so, wie sie sind; drücke auf Erstellen, um sie neu zu erstellen.
+
+= It was made by an older version of the converter. Made again, the Gen 4 rule set also takes its level-up moves from your Battle Revolution disc. It still works as it is; press Make to make it again.
+> Es wurde von einer älteren Version des Konverters erstellt. Neu erstellt, nimmt das Regelwerk der 4. Generation auch die Level-Attacken von deiner Battle-Revolution-Disc. Es funktioniert auch so; drücke Erstellen, um es neu zu erstellen.
+
+= Making it again also removes the noise heard on Gen 4 to 7 cries and makes Freeze-Dry hit Water Pokemon super effectively.
+> Wenn du es neu machst, verschwindet auch das Rauschen in den Schreien der Gen 4 bis 7, und Gefriertrockner ist gegen Wasser-Pokémon sehr effektiv.
+
+= Your pack was made by an older version: make it again to remove the noise heard on the Gen 4 to 7 cries and to make Freeze-Dry hit Water Pokemon super effectively. It still works until then.
+> Dein Paket wurde von einer älteren Version gemacht: Mach es neu, damit das Rauschen in den Schreien der Gen 4 bis 7 verschwindet und Gefriertrockner gegen Wasser-Pokémon sehr effektiv ist. Bis dahin funktioniert es weiter.
+
+= It was made by an older version of the converter: the cries from the 3DS games have noise on them (very old copies also lack the Pokemon's own box pictures). It still works; press Make to make it again.
+> Es wurde von einer älteren Version des Konverters gemacht: Die Schreie aus den 3DS-Spielen rauschen (sehr alte Kopien haben auch nicht die eigenen Boxbilder der Pokémon). Es funktioniert weiter; drücke Make, um es neu zu machen.
+
+
+= Nuzlocke: this Pokemon is lost. It can't go into the Purify Chamber. Put it back in PC box %d.
+> Nuzlocke: Dieses Pokémon ist verloren. Es kann nicht in die Läuterkammer. Leg es zurück in PC-Box %d.
+
+= Nuzlocke: a lost Pokemon is in the Purify Chamber. It stays lost: take it out and put it in PC box %d.
+> Nuzlocke: Ein verlorenes Pokémon ist in der Läuterkammer. Es bleibt verloren: Nimm es heraus und leg es in PC-Box %d.
+
+= A critical capture!
+> Kritischer Fang!
+
+= Level cap: lone bosses let go
+> Level-Limit: Einzel-Bosse frei
+
+= Recommended on Pokemon XG. A boss battle with only one Pokemon sets the cap while it is ahead of you, but once it is beaten it no longer holds the cap up. Without this, Chobin's Robo Groudon (one level 50 Pokemon on XG) keeps the cap at 50 until the Cipher Key Lair, although the bosses in between are at most level 45; with it the cap falls back to 45. With the randomizer's higher trainer levels (+30%) the same happens with Eagun's lone Pikachu (33, while the Cipher Lab's admin is 31) and Robo Groudon (65, the bosses after it 47 to 55). Kept with this playthrough.
+> Empfohlen auf Pokémon XG. Ein Bosskampf mit nur einem Pokémon setzt das Limit, solange er noch vor dir liegt, aber nach dem Sieg hält er es nicht mehr oben. Ohne dies hält Chobins Robo Groudon (ein einziges Pokémon auf Level 50 in XG) das Limit bis zum Cipher-Versteck auf 50, obwohl die Bosse dazwischen höchstens Level 45 haben; damit fällt das Limit auf 45 zurück. Mit den höheren Trainer-Leveln des Randomizers (+30%) geschieht dasselbe mit Eaguns einzelnem Pikachu (33, während der Admin des Cipher-Labors 31 hat) und Robo Groudon (65, die Bosse danach 47 bis 55). Bleibt bei diesem Spielstand.
+
+= It was made by an older version of the converter. It still works as it is (the game puts the move tutor's lists right by itself; a very old copy lacks the Gen 4 rule set's level-up moves from your Battle Revolution disc). Press Make to make it again.
+> Sie wurden mit einer älteren Version des Konverters erstellt. Sie funktionieren so weiter (das Spiel bringt die Listen des Attacken-Lehrers selbst in Ordnung; einer sehr alten Kopie fehlen die per Level erlernten Attacken der Regeln der 4. Generation von deiner Battle-Revolution-Disc). Drücke Erstellen, um sie neu zu erstellen.
+
+= It was made by an older version of the converter. It still works as it is (the game puts the move tutor's lists right by itself; a copy from before 0.8.6 has noise on the cries from the 3DS games). Press Make to make it again.
+> Sie wurden mit einer älteren Version des Konverters erstellt. Sie funktionieren so weiter (das Spiel bringt die Listen des Attacken-Lehrers selbst in Ordnung; eine Kopie von vor 0.8.6 hat Rauschen auf den Rufen aus den 3DS-Spielen). Drücke Erstellen, um sie neu zu erstellen.
+
+= Your pack was made by an older version. It still works as it is (the game puts the move tutor's lists right by itself); press Make when you like to bring it up to date.
+> Dein Paket wurde mit einer älteren Version erstellt. Es funktioniert so weiter (das Spiel bringt die Listen des Attacken-Lehrers selbst in Ordnung); drücke Erstellen, wann du willst, um es auf den neuesten Stand zu bringen.
+
+= Your pack was made by an older version: make it again to add Mega Rayquaza (with the Mega Evolution rule, a Rayquaza that knows Dragon Ascent can Mega Evolve). It still works until then (the game puts the move tutor's lists right by itself).
+> Dein Paket wurde mit einer älteren Version gemacht: mach es neu, um Mega-Rayquaza hinzuzufügen (mit der Regel Mega-Entwicklung kann ein Rayquaza, das Zenitstürmer kennt, eine Mega-Entwicklung durchführen). Bis dahin funktioniert es weiter (das Spiel bringt die Listen des Attacken-Lehrers selbst in Ordnung).
+
+= Making it again also adds Mega Rayquaza.
+> Wenn du es neu machst, kommt auch Mega-Rayquaza hinzu.
+
+= The trainer's fervent wish{00}has reached {10}!
+> Der innige Wunsch des Trainers{00}hat {10} erreicht!
+
+= Save the pack-making log...
+> Protokoll der Pack-Erstellung speichern...
+
+= A pack maker that failed or did not finish leaves its log. This saves it as one file to give to the developer.
+> Ein Pack-Ersteller, der fehlgeschlagen ist oder nicht fertig wurde, hinterlässt sein Protokoll. Das speichert es als eine Datei, die du dem Entwickler geben kannst.
+
+= There is no pack-making log to save.
+> Es gibt kein Protokoll einer Pack-Erstellung zum Speichern.
+
+= The last pack making did not finish. You can save its log for a bug report.
+> Die letzte Pack-Erstellung wurde nicht fertig. Du kannst ihr Protokoll für einen Fehlerbericht speichern.
+
+= Save the log...
+> Protokoll speichern...
+
+= Something went wrong?
+> Ist etwas schiefgelaufen?
+
+= This makes one .zip file for a bug report: the logs of this app and of the pack making, your settings and mod list, and a note of your phone (model, Android version, memory) and of what is installed. Your folder names are hidden. Nothing is sent: you save the file and give it to the developer yourself.
+> Das erstellt eine einzige .zip-Datei für einen Fehlerbericht: die Protokolle dieser App und der Pack-Erstellung, deine Einstellungen und Mod-Liste sowie eine Notiz zu deinem Handy (Modell, Android-Version, Speicher) und zu dem, was installiert ist. Deine Ordnernamen werden verborgen. Es wird nichts gesendet: Du speicherst die Datei und gibst sie selbst dem Entwickler.
+
+= Save a report...
+> Bericht speichern...
+

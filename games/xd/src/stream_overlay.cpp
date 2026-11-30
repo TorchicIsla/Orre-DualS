@@ -66,6 +66,11 @@ uint16_t pokemonBiosGetPokemonDataId(void* pokemon);
 uint8_t pokemonBiosGetLevel(void* pokemon);
 u32 pokemonGetJoutaiDataId(void* pokemon);
 uint8_t pokemonIsDarkPokemon(void* pokemon);
+extern u16 darkPokemonList[];
+extern u32 darkPokemonList_number;
+BOOL darkPokemonBiosGetFightFlag(u16 id);
+BOOL darkPokemonBiosGetSnatchSuccessFlag(u16 id);
+BOOL darkPokemonBiosGetReliveFlag(u16 id);
 f32 pokemonGetDp(void* pokemon);
 uint16_t pokemonBiosGetDarkpokemonDataId(void* pokemon);
 u32 darkPokemonBiosGetDarkPoint(u16 id);
@@ -1240,8 +1245,10 @@ void CompanionLive(int tick) {
         int n = 0, w = 0, h = 0;
         double fps = 0;
         if (f && (f >> n >> fps >> w >> h) && n > 0 && w > 0 && h > 0) {
-          char b[96];
-          std::snprintf(b, sizeof b, "%s\"%s\":[%d,%g,%d,%d]", one.empty() ? "" : ",", kind, n, fps, w, h);
+          int bx = 0, by = 0, bw = 0, bh = 0; // the first frame's outline (newer pictures only)
+          if (!(f >> bx >> by >> bw >> bh) || bw <= 0 || bh <= 0) bx = 0, by = 0, bw = w, bh = h;
+          char b[160];
+          std::snprintf(b, sizeof b, "%s\"%s\":[%d,%g,%d,%d,%d,%d,%d,%d]", one.empty() ? "" : ",", kind, n, fps, w, h, bx, by, bw, bh);
           one += b;
         }
       }
@@ -1363,6 +1370,14 @@ void CompanionLive(int tick) {
           t += std::string(first ? "" : ",") + d;
           first = false;
         }
+    }
+    /* every Shadow Pokemon's own record: [species row, met in battle, snagged, purified] (darkPokemonBios) */
+    t += "],\"snag\":[";
+    for (uint32_t i = 1; i < darkPokemonList_number && i < 512; i++) {
+      if (darkPokemonList[i] == 0) continue;
+      const u16 id = static_cast<u16>(i);
+      t += std::string(t.back() == '[' ? "" : ",") + "[" + JNum(darkPokemonList[i]) + "," + (darkPokemonBiosGetFightFlag(id) ? "1" : "0") + "," +
+           (darkPokemonBiosGetSnatchSuccessFlag(id) ? "1" : "0") + "," + (darkPokemonBiosGetReliveFlag(id) ? "1" : "0") + "]";
     }
     t += "]});\n";
     static std::string last;

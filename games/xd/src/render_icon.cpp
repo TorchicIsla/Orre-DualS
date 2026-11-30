@@ -940,6 +940,14 @@ void FinishStrip(Job& job) {
   const int fw = x1 - x0 + 1, fh = y1 - y0 + 1, n = (int)job.stripFrames.size();
   const float k = std::min(1.f, 16000.f / ((float)fw * n));
   const int ow = std::max(1, (int)std::lround(fw * k)), oh = std::max(1, (int)std::lround(fh * k));
+  /* the first frame's own outline in the picture (the page lines the still pose and the loop up by it, so the model
+     doesn't jump in size when the loop starts: the loop is cropped to all its frames and may be drawn from further away) */
+  int b0x0 = fw, b0y0 = fh, b0x1 = -1, b0y1 = -1;
+  for (int y = 0; y < fh; y++)
+    for (int x = 0; x < fw; x++)
+      if (job.stripFrames[0][(static_cast<size_t>(y0 + y) * s + (x0 + x)) * 4 + 3] > 8)
+        b0x0 = std::min(b0x0, x), b0y0 = std::min(b0y0, y), b0x1 = std::max(b0x1, x), b0y1 = std::max(b0y1, y);
+  if (b0x1 < 0) b0x0 = 0, b0y0 = 0, b0x1 = fw - 1, b0y1 = fh - 1;
   std::vector<uint8_t> sheet(static_cast<size_t>(ow) * n * oh * 4, 0);
   for (int i = 0; i < n; i++) {
     std::vector<float> premul(static_cast<size_t>(fw) * fh * 4);
@@ -965,7 +973,8 @@ void FinishStrip(Job& job) {
   FILE* f = std::fopen(part.c_str(), "wb");
   bool ok = f != nullptr;
   if (ok) {
-    ok = std::fprintf(f, "%d %g %d %d\n", n, fps, ow, oh) > 0;
+    ok = std::fprintf(f, "%d %g %d %d %d %d %d %d\n", n, fps, ow, oh, (int)std::lround(b0x0 * k), (int)std::lround(b0y0 * k),
+                      std::max(1, (int)std::lround((b0x1 - b0x0 + 1) * k)), std::max(1, (int)std::lround((b0y1 - b0y0 + 1) * k))) > 0;
     std::fclose(f);
   }
   std::error_code ec;

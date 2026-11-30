@@ -49,6 +49,11 @@ int32_t windowGetActiveID(void); // the game's own menus and message boxes (0: n
 bool PortMenu_Pending(void);
 }
 bool PortXD_PcTradeBusy(void);
+extern "C" int PortXD_CompanionSpeciesName(int row, char* out, int size);
+static std::string SpName(int row) {
+  char b[64];
+  return PortXD_CompanionSpeciesName(row, b, sizeof b) ? std::string(b) : std::string("#") + std::to_string(row);
+}
 extern "C" uint8_t pokemon_grow_data[];       // the game's experience tables (main.dol, compiled into the port)
 extern "C" uint32_t pokemon_grow_data_number;
 extern const uint16_t lbl_802F2B88[256];      // the game's GBA letters (western; GSmsg.cpp)
@@ -166,7 +171,7 @@ uint16_t TradeEvolves(const XdMon& m) {
 
 std::string MonJson(const std::string& where, const XdMon& m, State st) {
   const xd::save::Pokemon p = xd::save::ParsePokemon(m.raw.data(), m.order);
-  const std::string species = sRules->Names().Species(p.species);
+  const std::string species = SpName(p.species);
   const std::string nick = xd::save::ToUtf8(p.nickname);
   std::string ok = st == State::Tradeable ? "1" : "0";
   std::string j = "{\"w\":" + Esc(where) + ",\"sp\":" + std::to_string(p.species) + ",\"n\":" + Esc(species) +
@@ -374,7 +379,7 @@ bool Trade(const fs::path& dir, int xb, int xs, int gs, std::string& msg) {
     pokemonBiosSetFriend(got, 0x46);
     memoDataSet(0, got);
   }
-  msg = sRules->Names().Species(out.Species()) + " went to " + g3::GameName(sGba.game) + ", " + sRules->Names().Species(in.Species()) +
+  msg = SpName(out.Species()) + " went to " + g3::GameName(sGba.game) + ", " + SpName(in.Species()) +
         " arrived." + (ribbonsIn + ribbonsOut ? " Gift ribbons shared: " + std::to_string(ribbonsIn) + " to XD, " + std::to_string(ribbonsOut) + " to the GBA." : std::string()) +
         " Save your game to keep it, then tap SAVE GBA COPY.";
   return true;

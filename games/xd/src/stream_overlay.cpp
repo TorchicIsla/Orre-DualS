@@ -1587,4 +1587,16 @@ void Frame() {
   }
 }
 
+/* the species name as the running game shows it (the companion's Gen 3 trade uses it) */
+extern "C" int PortXD_CompanionSpeciesName(int row, char* out, int size) {
+  if (out == nullptr || size <= 0) return 0;
+  out[0] = 0;
+  if (pokemon_data == nullptr || pokemon_data_number == nullptr || row <= 0 || row >= static_cast<int>(*pokemon_data_number)) return 0;
+  int national = 0;
+  std::string name;
+  SpeciesInfo(static_cast<uint16_t>(row), national, name);
+  std::snprintf(out, static_cast<size_t>(size), "%s", name.c_str());
+  return out[0] != 0;
+}
+
 }

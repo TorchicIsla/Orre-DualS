@@ -1561,8 +1561,18 @@ void MapCaptureCollect() {
   if (sMapPointer != nullptr) {
     const int n = static_cast<int>(kPointerSize * 2 * kPointerSize * 2);
     const auto premul = Unblend(black, white, n);
-    const float side = static_cast<float>(kPointerSize * 2);
-    const auto pic = Resample(premul, kPointerSize * 2, kPointerSize * 2, side * 0.5f, side * 0.5f, side, side, kPointerSize, kPointerSize);
+    const int W2 = static_cast<int>(kPointerSize * 2);
+    /* the pointer may come out small: crop to what was drawn, then fill the picture */
+    int bx0 = W2, by0 = W2, bx1 = -1, by1 = -1;
+    for (int y = 0; y < W2; y++)
+      for (int x = 0; x < W2; x++)
+        if (premul[(static_cast<size_t>(y) * W2 + x) * 4 + 3] > 0.03f) bx0 = std::min(bx0, x), bx1 = std::max(bx1, x), by0 = std::min(by0, y), by1 = std::max(by1, y);
+    float side = static_cast<float>(W2), pcx = side * 0.5f, pcy = side * 0.5f;
+    if (bx1 >= bx0) side = std::max(bx1 - bx0, by1 - by0) * 1.15f + 4.f, pcx = (bx0 + bx1) * 0.5f, pcy = (by0 + by1) * 0.5f;
+    char cb[64];
+    std::snprintf(cb, sizeof cb, "; pointer box %dx%d", bx1 - bx0 + 1, by1 - by0 + 1);
+    sMapNote += cb;
+    const auto pic = Resample(premul, W2, W2, pcx, pcy, side, side, kPointerSize, kPointerSize);
     int solid = 0;
     for (size_t k = 3; k < pic.size(); k += 4) solid += pic[k] > 32;
     sMapNote += "; pointer pixels " + std::to_string(solid);
@@ -1660,22 +1670,38 @@ extern "C" int PortXD_CompanionMapCapture(const char* dir, const float* places, 
     used++;
   }
   if (used == 0 || x1 - x0 < span * 0.5f) x0 = px0 - span * 0.15f, x1 = px1 + span * 0.15f, z0 = pz0 - span * 0.15f, z1 = pz1 + span * 0.15f;
-  /* never more than twice the places' size, so a stray piece can't shrink everything */
-  const float mxs = span * 1.f;
-  x0 = std::max(x0, px0 - mxs), x1 = std::min(x1, px1 + mxs), z0 = std::max(z0, pz0 - mxs), z1 = std::min(z1, pz1 + mxs);
+  /* the places, leaving out one far-off (Citadark-like) outlier, plus a margin; never past the land */
+  {
+    float cx = 0, cz = 0;
+    for (auto& p : sMapPlaces) cx += p[0], cz += p[2];
+    cx /= n, cz /= n;
+    std::vector<float> dd;
+    for (auto& p : sMapPlaces) dd.push_back(std::hypot(p[0] - cx, p[2] - cz));
+    std::vector<float> so = dd;
+    std::sort(so.begin(), so.end());
+    const float limit = so[so.size() / 2] * 3.f + 1.f;
+    float qx0 = 1e9f, qx1 = -1e9f, qz0 = 1e9f, qz1 = -1e9f;
+    for (size_t i = 0; i < sMapPlaces.size(); i++) {
+      if (dd[i] > limit) continue;
+      qx0 = std::min(qx0, sMapPlaces[i][0]), qx1 = std::max(qx1, sMapPlaces[i][0]);
+      qz0 = std::min(qz0, sMapPlaces[i][2]), qz1 = std::max(qz1, sMapPlaces[i][2]);
+    }
+    const float mg = std::max(qx1 - qx0, qz1 - qz0) * 0.3f + 8.f;
+    x0 = std::max(x0, qx0 - mg), x1 = std::min(x1, qx1 + mg), z0 = std::max(z0, qz0 - mg), z1 = std::min(z1, qz1 + mg);
+  }
   char fb[96];
   std::snprintf(fb, sizeof fb, "; land box %d pieces %.0f..%.0f x %.0f..%.0f", used, x0, x1, z0, z1);
   sMapNote += fb;
   /* from above, tilted a little, like the game's own map; far enough that the box fits the wide picture */
   sMapView.target = Vec{(x0 + x1) * 0.5f, cy, (z0 + z1) * 0.5f};
   sMapView.dir = Normal(Vec{0.f, 1.f, 0.42f});
-  sMapView.fov = 30.f;
+  sMapView.fov = 14.f; // a long lens: flatter, like a map, less slanted at the sides
   const float halfW = (x1 - x0) * 0.5f, halfD = (z1 - z0) * 0.5f;
   const float tilt = sMapView.dir.y; // the box's depth looks shorter from a tilt
   const float halfH = halfD * tilt + 2.f;
-  const float t15 = std::tan(15.f * 3.14159265f / 180.f);
+  const float t15 = std::tan(sMapView.fov * 0.5f * 3.14159265f / 180.f);
   sMapView.dist = std::max(halfH / t15, halfW / (t15 * kMapAspect)) * 1.04f;
-  sMapView.r = std::max(halfW, halfD) * 2.f;
+  sMapView.r = std::max(halfW, halfD) * 4.f;
   /* the pointer: framed by its own size */
   sPointerView = sMapView;
   if (sMapPointer != nullptr) {

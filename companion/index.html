@@ -326,7 +326,7 @@ let orreKey='',ORRERAW='';window.XDOrre=o=>{if(!o||!o.places||!o.places.length)r
 let OMAP=null;window.XDOrreMap=m=>{if(!m||!m.pts||(OMAP&&OMAP.v===m.v))return;OMAP=m;if(PAGES[cur]==='ph')home();if(PAGES[cur]==='p1')map()};
 function orreDots(withLabels){
  if(OMAP&&ORRE){const by={};for(const q of ORRE)by[q.i]=q;
-  const dots=OMAP.pts.filter(p=>by[p[0]]&&p[1]>=0&&p[1]<=1&&p[2]>=0&&p[2]<=1).map(p=>{const q=by[p[0]],nm=q.place||q.name,L=p[1]*100,T=p[2]*100,on=norm(nm)===norm(PLACE),v=VISITED.some(x=>norm(x)===norm(nm));
+  const cl=v=>Math.min(0.97,Math.max(0.03,v));const dots=OMAP.pts.filter(p=>by[p[0]]).map(p=>{const q=by[p[0]],off=p[1]<0||p[1]>1||p[2]<0||p[2]>1,nm=(q.place||q.name)+(off?' ➜':''),L=cl(p[1])*100,T=cl(p[2])*100,on=norm(nm)===norm(PLACE),v=VISITED.some(x=>norm(x)===norm(nm));
    return `<span class="dot ${on?'on':v?'v':''}" style="left:${L}%;top:${T}%"></span>${on?`<img class="optr" src="orre_pointer.png?v=${OMAP.v}" alt="" style="left:${L}%;top:${T}%" onerror="this.replaceWith(Object.assign(document.createElement('span'),{className:'ptr',style:this.style.cssText}))">`:''}${withLabels?`<span class="lbl" style="left:${L}%;top:${T}%">${esc(nm)}</span>`:''}`}).join('');
   return `<div class="osq" style="--a:${OMAP.a||1}"><img class="omap" src="orre_map.png?v=${OMAP.v}" alt="">${dots}</div>`}
  const P=(ORRE||[]).filter(x=>x.p&&(x.place||x.name));if(!P.length)return '';

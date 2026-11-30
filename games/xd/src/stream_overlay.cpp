@@ -1328,6 +1328,7 @@ void CompanionLive(int tick) {
       if (pokemonIsDarkPokemon(rec) != 0) {
         const f32 dp = pokemonGetDp(rec);
         out += ",\"shadow\":1,\"heart\":" + JNum(dp > 0 ? static_cast<int>(dp) : 0);
+        out += ",\"heart_max\":" + JNum(static_cast<int>(darkPokemonBiosGetDarkPoint(pokemonBiosGetDarkpokemonDataId(rec)))); /* the page shows bars, not raw points */
       }
       out += "}";
       return true;

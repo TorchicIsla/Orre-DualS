@@ -74,7 +74,7 @@ body{display:grid;place-items:center;font-family:var(--f);color:var(--ink);-webk
 .fill.r{background:linear-gradient(#e75a4a 0 8%,#f7a494 8% 17%,#d63a20 17% 83%,#bd2921 83% 91%,#9c2121 91%)}
 .nums{flex:none;font:800 28px var(--n)}
 .gauge{flex:1;display:flex;gap:6px;height:26px}
-.gauge i{flex:1;background:#3a2545;border:3px solid #000}.gauge i.on{background:linear-gradient(#ff9cff 0 16%,#ce10ff 16% 72%,#9400bd 72%)}
+.gauge i{flex:1;background:#3a2545;border:3px solid #000;position:relative;overflow:hidden}.gauge i b,.g5 i b{position:absolute;inset:0 auto 0 0;background:linear-gradient(#ff9cff 0 16%,#ce10ff 16% 72%,#9400bd 72%)}.gauge i.on{background:linear-gradient(#ff9cff 0 16%,#ce10ff 16% 72%,#9400bd 72%)}
 .xp{flex:1;height:18px;background:#000;padding:3px}.xp i{display:block;height:100%;background:linear-gradient(#9ad8ff,#2a8cff)}
 .st{width:98px;height:28px;background:center/contain no-repeat;display:none}
 .pieces .st{display:block}.pieces .stt{display:none}
@@ -192,7 +192,7 @@ body{display:grid;place-items:center;font-family:var(--f);color:var(--ink);-webk
 .hg>div{display:grid;grid-template-columns:44px minmax(0,1fr);gap:10px;align-items:center;font:800 19px var(--f)}
 .hg .f{position:relative;width:44px;height:44px;border-radius:50%;background:radial-gradient(circle at 50% 40%,#5a3a8a,#1a0a33 75%);box-shadow:inset 0 0 0 3px #b47aff;overflow:hidden}
 .hg .f img{position:absolute;inset:0;width:100%;height:100%;object-fit:contain}
-.g5{display:flex;gap:4px;height:18px;margin-top:4px}.g5 i{flex:1;background:#3a2545;border:3px solid #000}.g5 i.on{background:linear-gradient(#ff9cff 0 16%,#ce10ff 16% 72%,#9400bd 72%)}
+.g5{display:flex;gap:4px;height:18px;margin-top:4px}.g5 i{flex:1;background:#3a2545;border:3px solid #000;position:relative;overflow:hidden}.g5 i.on{background:linear-gradient(#ff9cff 0 16%,#ce10ff 16% 72%,#9400bd 72%)}
 .here2{width:100%;height:290px;margin-bottom:18px;padding:20px 24px;background:linear-gradient(135deg,#5a1014,#2a0a0c 55%,#232327);box-shadow:inset 0 0 0 3px var(--red),0 8px 18px rgba(0,0,0,.5);display:block}
 .hrow{display:flex;align-items:center;gap:22px}
 .pin3{width:84px;height:84px;border-radius:50% 50% 50% 0;rotate:-45deg;background:linear-gradient(135deg,#ff6a5a,#b0101a);box-shadow:0 0 26px rgba(255,80,60,.8);flex:none;margin-left:8px}
@@ -388,7 +388,7 @@ function party(){
   +Array.from({length:6-P.length},()=>'<div class="empty"></div>').join('');
  const p=pct(m.hp,m.max_hp),st=ST[m.status];
  const types=m.types?m.types.map(t=>`<span class="ty" style="background:${tyc(t)}">${esc(t.toUpperCase())}</span>`).join(''):'<span style="color:#888">—</span>';
- const gauge=m.shadow?row('HEART',`<div class="gauge">${[0,1,2,3,4].map(k=>`<i class="${k<m.heart?'on':''}"></i>`).join('')}</div>`)
+ const gauge=m.shadow?row('HEART',`<div class="gauge">${bars(m.heart)}</div>`)
   :m.exp>=0?row('EXP',`<div class="xp"><i style="width:${m.exp*100}%"></i></div>`):'';
  const mv=m.moves?m.moves.concat(Array(4).fill(null)).slice(0,4).map(x=>x&&!Array.isArray(x)?[x.name,x.type,x.pp,x.max_pp]:x).map(x=>x?`<div class="mv tx"><span>${esc(x[0])}</span><span class="ty" style="background:${tyc(x[1])||'#555'}">${esc((x[1]||'').toUpperCase())}</span><span class="pp">${x[2]==null?'--':x[2]+'/'+x[3]}</span></div>`:'<div class="mv" style="color:#555">-----</div>').join('')
   :'<div class="mv" style="color:#888">No move data from the game yet.</div>';
@@ -443,19 +443,22 @@ $('p1').onclick=e=>{if(e.target.closest('.zoomable')&&(dragDist>14||pinch))retur
  if(e.target.closest('#golive')){viewPlace=null;mapAll=false;map();return}const r=e.target.closest('[data-n]');if(r&&findEntry(+r.dataset.n)){entry(+r.dataset.n)}};
 $('p1').addEventListener('dblclick',()=>{});
 const TIPS=['Walk with Shadow Pokémon in your party: every step opens their hearts a little.','Call to a Shadow Pokémon in battle when it slips into Hyper Mode to bring it back.','Shadow Pokémon gain experience while their hearts are closed, and get it all at once when purified.','Snag a Shadow Pokémon before its trainer\u2019s other Pokémon if your Poké Balls are running low.','The Strategy Memo fills in as you meet Pokémon: check the National view for the gaps.'];
-let tipN=0,PUR=null;window.XDPurify=o=>{if(!o)return;const k=JSON.stringify(o);if(PUR&&k===JSON.stringify(PUR))return;PUR=o;if(PAGES[cur]==='p2')purify()};
+let tipN=0,PUR=null;window.XDPurify=o=>{if(!o)return;const nb=m=>{if(m&&m.shadow!==undefined&&m.heart_max>0){m.heart=m.heart/m.heart_max*5;m.heart_max=0}};for(const x of o.stages||[])nb(x.shadow);for(const m of o.boxes||[])nb(m);const k=JSON.stringify(o);if(PUR&&k===JSON.stringify(PUR))return;PUR=o;if(PAGES[cur]==='p2')purify()};
 function pface(m,cls=''){return `<span class="pf ${cls}"><span class="lt">${esc((m.name||'?')[0])}</span>${m.row?`<img src="faces/${m.row}_small.png" alt="" onerror="this.remove()">`:''}</span>`}
-function hearts(n){return `<div class="g5">${[0,1,2,3,4].map(k=>`<i class="${k<n?'on':''}"></i>`).join('')}</div>`}
+/* heart gauge: n = closed bars 0-5, fractions drawn as a part-filled bar (the game's gauge drains smoothly) */
+function bars(n){return [0,1,2,3,4].map(k=>{const f=Math.max(0,Math.min(1,n-k));return `<i>${f>0?`<b style="width:${Math.round(f*100)}%"></b>`:''}</i>`}).join('')}
+const heartTxt=n=>n<=0?'open':Math.round(n*20)+'% closed';
+function hearts(n){return `<div class="g5">${bars(n)}</div>`}
 function purify(){
  const sh=data.party.filter(m=>m.shadow);
- const party=sh.length?`<div class="pur">${sh.map(m=>{const ready=m.heart<=0;return `<div class="pcard tx"><span class="f">${pic(m)}</span><div>${esc(m.name)}${hearts(m.heart)}<small>Lv${m.level} · heart ${ready?'open':m.heart+' of 5 bars closed'}</small></div><span class="pst ${ready?'ready':''}">${ready?'READY TO PURIFY':'NOT YET'}</span></div>`}).join('')}</div>`
+ const party=sh.length?`<div class="pur">${sh.map(m=>{const ready=m.heart<=0;return `<div class="pcard tx"><span class="f">${pic(m)}</span><div>${esc(m.name)}${hearts(m.heart)}<small>Lv${m.level} · heart ${heartTxt(m.heart)}</small></div><span class="pst ${ready?'ready':''}">${ready?'READY TO PURIFY':'NOT YET'}</span></div>`}).join('')}</div>`
   :'<div class="tx" style="font:600 24px var(--f);color:#888;margin-bottom:10px">No Shadow Pokémon in your party.</div>';
  const st=PUR&&PUR.stages||[];
  const chamber=st.length?`<div class="chg">${st.map((x,i)=>`<div class="ch ${x.shadow?(x.shadow.heart<=0?'ready':'on'):''}"><div class="chn tx">${i+1}</div>${x.shadow?`${pface(x.shadow,'big')}<div class="chs tx">${esc(x.shadow.name)}${hearts(x.shadow.heart)}</div>`:'<div class="che tx">empty</div>'}<div class="chd">${(x.normal||[]).map(m=>pface(m)).join('')}${'<span class="pf none"></span>'.repeat(Math.max(0,4-(x.normal||[]).length))}</div></div>`).join('')}</div>`
   :'<div class="tx" style="font:600 24px/1.5 var(--f);color:#888">Reading the Purify Chamber…</div>';
  const bx=PUR&&PUR.boxes||[];
  const boxes=bx.length?bx.map(m=>`<div class="sp tx"><span class="sf">${m.row?`<img src="faces/${m.row}_small.png" alt="" onerror="this.remove()">`:''}</span><div>${esc(m.name)}<small>BOX ${m.box} · Lv${m.lv}</small></div>${hearts(m.heart)}</div>`).join(''):`<div class="tx" style="font:600 24px var(--f);color:#888">${PUR?'No Shadow Pokémon in your PC boxes.':'Reading the PC boxes…'}</div>`;
- $('p2').innerHTML=`${party}<div class="two" style="height:${sh.length?650:760}px;grid-template-columns:minmax(0,1.35fr) minmax(0,1fr)">${memo('PURIFY CHAMBER',chamber)}${memo('IN YOUR PC',boxes)}</div>`;
+ $('p2').innerHTML=`${party}<div class="two" style="height:${sh.length?800:910}px;grid-template-columns:minmax(0,1.35fr) minmax(0,1fr)">${memo('PURIFY CHAMBER',chamber)}${memo('IN YOUR PC',boxes)}</div>`;
 }
 let ORRE=null;
 let orreKey='',ORRERAW='';window.XDOrre=o=>{if(!o||!o.places||!o.places.length)return;const k=JSON.stringify(o.places);if(k===orreKey)return;orreKey=k;ORRE=o.places;ORRERAW=o.raw||'';if(PAGES[cur]==='ph')home();if(PAGES[cur]==='p1')map()};
@@ -511,7 +514,7 @@ function home(){
   <div class="hstats"><div class="hs tx"><b>${sn}/${sh.length}</b>Shadows snagged here<span class="faces3">${sh.slice(0,4).map(x=>`<span class="f3 ${x.s==='snag'?'sn':x.s==='no'?'unk':''}"><img src="faces/${x.id}_small.png" alt="" onerror="this.remove()"></span>`).join('')}</span></div><div class="hs tx"><b>${VISITED.length}</b>Places visited</div></div></button>
  <div class="row3">
   <button class="tile" data-go="4"><div class="art"><div class="mosaic">${mos}</div><span class="badge">${CAUGHT.size} / 386</span></div><div><h3 class="tx"><i></i>Pokédex</h3><p>${seenN} seen · caught, where</p></div></button>
-  <button class="tile" data-go="3"><div class="art"><div class="hg tx">${shp.length?shp.map(m=>`<div><span class="f">${pic(m)}</span><span>${esc(m.name)}<span class="g5">${[0,1,2,3,4].map(k=>`<i class="${k<m.heart?'on':''}"></i>`).join('')}</span></span></div>`).join(''):'<div style="display:block;color:#888;font:700 20px var(--f);text-align:center">No Shadow Pokémon in your party</div>'}</div></div><div><h3 class="tx"><i></i>Purification</h3><p>Heart gauges</p></div></button>
+  <button class="tile" data-go="3"><div class="art"><div class="hg tx">${shp.length?shp.map(m=>`<div><span class="f">${pic(m)}</span><span>${esc(m.name)}<span class="g5">${bars(m.heart)}</span></span></div>`).join(''):'<div style="display:block;color:#888;font:700 20px var(--f);text-align:center">No Shadow Pokémon in your party</div>'}</div></div><div><h3 class="tx"><i></i>Purification</h3><p>Heart gauges</p></div></button>
   <button class="tile" data-go="2" data-all="1"><div class="art"><div class="orre2">${orreDots(false)||'<span style="position:absolute;inset:0;display:grid;place-items:center;color:#888;font:700 20px var(--f)">Orre map</span>'}</div></div><div><h3 class="tx"><i></i>Orre map</h3><p>Every place, at a glance</p></div></button>
   <button class="tile" data-go="5"><div class="art"><div class="g3art">⇄</div></div><div><h3 class="tx"><i></i>Gen 3 trade</h3><p>${GBA&&GBA.game?esc(GBA.game+' · '+(GBA.trainer||'')):'Ruby · Sapphire · Emerald · FR/LG'}</p></div></button>
  </div>
@@ -777,7 +780,7 @@ party();map();purify();dex();home();
 window.XDParty=d=>{if(!d||!d.party)return;$('stage').classList.add('live');data.in_battle=!!d.in_battle;
  data.party=d.party.map(m=>{const ex=(typeof m.exp==='number'&&m.exp_next>m.exp_level_start)?Math.max(0,Math.min(1,(m.exp-m.exp_level_start)/(m.exp_next-m.exp_level_start))):-1;
   return {name:m.egg?'EGG':(m.nickname||m.name||'?'),g:m.gender==='male'?'m':m.gender==='female'?'f':'',level:m.level,hp:m.hp,max_hp:m.max_hp,
-   status:m.hp<=0&&!m.egg?'fnt':(LONG[m.status]||''),shadow:!!m.shadow,heart:m.heart_max>0?Math.round(m.heart/m.heart_max*5):0,exp:ex,item:m.item||'',
+   status:m.hp<=0&&!m.egg?'fnt':(LONG[m.status]||''),shadow:!!m.shadow,heart:m.heart_max>0?m.heart/m.heart_max*5:0,exp:ex,item:m.item||'',
    row:m.species_id||0,slot:(m.slot||1)-1,on_field:!!m.on_field,pic:m.still||m.small||m.face||(m.species_id?`faces/${m.species_id}_small.png`:''),types:m.types||null,moves:m.moves||null,nature:m.nature||'',met:m.met||''}});
  party();if(PAGES[cur]==='ph')home();if(PAGES[cur]==='p2')purify();if(PAGES[cur]==='p6'&&!BASK)battle()};
 /* dex.js (every species, once), memo.js (your Strategy Memo), status.js: written by the game for the companion */

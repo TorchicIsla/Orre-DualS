@@ -1,5 +1,7 @@
 # Android dual-screen build (personal fork). Builds the game for arm64 with the NDK, packs the APK with Gradle
-# (android/), and publishes it as the pre-release "dual-screen-latest" on this repository's Releases page.
+# (android/), and publishes it as a versioned release on this repository's Releases page: the version is in DS_VERSION
+# and the release notes are that version's section of CHANGELOG-dual-screen.md. A rebuild of the same version replaces
+# its APK and notes; a new version makes a new release (older ones stay).
 #
 # Runs on every push to the dual-screen branch, or by hand (Actions > Android dual-screen build > Run workflow).
 # Every run also pushes its logs to the branch "ci-logs" (logs/<run number>/), so they can be read with plain git.
@@ -112,7 +114,7 @@ jobs:
             -DPython3_EXECUTABLE="$(command -v python3)" \
             -DXD_AURORA_DIR="$PWD/build/aurora" \
             -DXD_UPDATE_FEED_URL= -DXD_UPDATE_PUBLIC_KEY= \
-            -DBOREALIS_APP_DESCRIBE="v0.8.8-dualscreen.${{ github.run_number }}" \
+            -DBOREALIS_APP_DESCRIBE="v$(tr -d ' \r\n' < DS_VERSION)-dualscreen.${{ github.run_number }}" \
             -DBOREALIS_APP_VERSION_CODE="$((808500 + ${{ github.run_number }}))" \
             2>&1 | tee logs/configure.log
 
@@ -162,17 +164,25 @@ jobs:
           tail -n 80 logs/gradle.log
           ls -la android/app/build/outputs/apk/release/ >> logs/gradle.log 2>&1
           [ $rc = 0 ] || exit $rc
-          cp android/app/build/outputs/apk/release/*arm64*.apk "Pokemon-XD-DualScreen-${{ github.run_number }}.apk"
+          cp android/app/build/outputs/apk/release/*arm64*.apk "Pokemon-XD-DualScreen-v$(tr -d ' \r\n' < DS_VERSION).apk"
 
-      - name: Publish to Releases (dual-screen-latest)
+      - name: Publish the release (version from DS_VERSION, notes from CHANGELOG-dual-screen.md)
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
           set -eu
-          APK="Pokemon-XD-DualScreen-${{ github.run_number }}.apk"
-          NOTES="Build ${{ github.run_number }} of branch dual-screen (commit ${GITHUB_SHA::10}). Personal build: export your saves before the first install."
-          gh release delete dual-screen-latest --yes --cleanup-tag 2>/dev/null || true
-          gh release create dual-screen-latest "$APK" --prerelease --target "$GITHUB_SHA" --title "XD Dual Screen (build ${{ github.run_number }})" --notes "$NOTES"
+          VER="$(tr -d ' \r\n' < DS_VERSION)"
+          TAG="ds-v$VER"
+          APK="Pokemon-XD-DualScreen-v$VER.apk"
+          awk -v h="## v$VER" 'index($0,h)==1{on=1;next} on&&/^## v/{exit} on' CHANGELOG-dual-screen.md > notes.md || true
+          [ -s notes.md ] || echo "No notes for v$VER yet." > notes.md
+          printf '\n---\nBuild %s, commit %s. Personal build: export your saves before installing.\n' "${{ github.run_number }}" "${GITHUB_SHA::10}" >> notes.md
+          if gh release view "$TAG" >/dev/null 2>&1; then
+            gh release upload "$TAG" "$APK" --clobber
+            gh release edit "$TAG" --title "XD Dual Screen v$VER" --notes-file notes.md
+          else
+            gh release create "$TAG" "$APK" --target "$GITHUB_SHA" --title "XD Dual Screen v$VER" --notes-file notes.md --latest
+          fi
 
       - name: Push the logs to the ci-logs branch (always)
         if: always()

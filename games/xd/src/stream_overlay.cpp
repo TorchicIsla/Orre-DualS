@@ -1154,6 +1154,7 @@ std::set<int> sModelRows;
 int sOrreWrites = 0;
 std::vector<float> sMapXYZ;
 std::vector<int> sMapIds;
+bool sLite = false; // companion setting "lighter companion": no premade models, faces made more slowly
 
 /* "Emerald in the slot" (companion setting, needs the player's Emerald ROM and the first boss beaten): each Poke Spot's
    last two rows (added at boot, common_rel.cpp) become two Hoenn guests at 5% each, changing daily; the natives are
@@ -1325,9 +1326,11 @@ void CompanionLive(int tick) {
   if (tick % 300 == 120) {
     std::ifstream f(sFolder / "companion_settings.txt");
     std::string line;
-    premake = false;
-    while (f && std::getline(f, line))
+    premake = false, sLite = false;
+    while (f && std::getline(f, line)) {
       if (line.rfind("premake=1", 0) == 0) premake = true;
+      if (line.rfind("lite=1", 0) == 0) sLite = true;
+    }
   }
   if (preRows.empty() && pokemon_data != nullptr && pokemon_data_number != nullptr && floor != 0 && tick % 300 == 150) {
     for (uint16_t r = 1; r < *pokemon_data_number && r < 0x2000; r++) {
@@ -1351,7 +1354,7 @@ void CompanionLive(int tick) {
     static std::string lastPre;
     if (t != lastPre && WriteWhole(sFolder / "premake.js", t)) lastPre = t;
   }
-  if (premake && quiet && !preRows.empty() && tick % 60 == 45) {
+  if (premake && !sLite && quiet && !preRows.empty() && tick % 60 == 45) {
     const bool waiting = preWaiting != 0 && !haveStill(preWaiting) && tick - preSince < 2400;
     if (!waiting) {
       preWaiting = 0;
@@ -1600,7 +1603,7 @@ void CompanionExtras() {
   if (pokemon_data == nullptr || pokemon_data_number == nullptr) return;
   CompanionLive(tick);
   if (nextFace >= *pokemon_data_number && tick % 900 == 0) nextFace = 1; // another pass for the faces still missing
-  if (poke_face != nullptr && nextFace < *pokemon_data_number && (tick & 1) == 0) {
+  if (poke_face != nullptr && nextFace < *pokemon_data_number && (tick & (sLite ? 7 : 1)) == 0) {
     for (int k = 0; k < 3 && nextFace < *pokemon_data_number; k++, nextFace++) {
       bool have;
       {

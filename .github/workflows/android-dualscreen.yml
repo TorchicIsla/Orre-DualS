@@ -46,6 +46,19 @@ jobs:
       - name: The port's source
         uses: actions/checkout@v4
 
+      - name: Quick checks (the companion page's script, the GBA save tests), before the long build
+        run: |
+          set -euo pipefail
+          mkdir -p logs
+          if command -v node > /dev/null; then
+            node -e "const s=require('fs').readFileSync('companion/index.html','utf8');const m=s.match(/<script>\\n([\\s\\S]*?)<\\/script>/);if(!m)throw new Error('no script');new Function(m[1]);console.log('companion page script: ok')" | tee -a logs/steps.txt
+          else
+            echo "companion page script: node is missing, not checked" | tee -a logs/steps.txt
+          fi
+          g++ -std=c++20 -O1 -Iengine/gba_trade/include engine/gba_trade/gen3_save.cpp engine/gba_trade/gen3_pokemon.cpp engine/gba_trade/tests/gen3_save_test.cpp -o "$RUNNER_TEMP/gen3_test"
+          "$RUNNER_TEMP/gen3_test" | tail -n 1 | tee -a logs/steps.txt
+          "$RUNNER_TEMP/gen3_test" > /dev/null
+
       - name: Aurora, SDL and Borealis at the versions third_party/README.md names
         run: |
           set -eu
@@ -149,11 +162,9 @@ jobs:
           rc=$?; echo "gradle unzip: exit $rc" >> logs/steps.txt
           exit $rc
 
-      - name: Stamp the version into the companion page
+      - name: Stamp the version and release notes into the companion page
         run: |
-          VER="$(tr -d ' \r\n' < DS_VERSION)"
-          sed -i "s/^const VER='[^']*',BLD='[^']*';/const VER='$VER',BLD='${{ github.run_number }}';/" companion/index.html
-          grep -n "^const VER=" companion/index.html | tee -a logs/steps.txt
+          python3 tools/companion/stamp_page.py companion/index.html DS_VERSION CHANGELOG-dual-screen.md "${{ github.run_number }}" | tee -a logs/steps.txt
 
       - name: Pack the APK
         env:

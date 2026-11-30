@@ -12,6 +12,7 @@
 
 #include "xd_pc_boxes.h"
 #include "xd_pokedex.h"
+#include "savestate_features.h"
 
 #include <gen3_save.h>
 #include <xd_gba.h>
@@ -87,6 +88,9 @@ std::string sGbaError, sGbaName;
 fs::file_time_type sGbaTime{};
 std::string sResult; // {"n":..,"ok":..,"msg":..}
 std::string sLast;
+fs::path sDir;              // the companion folder (for a save state load)
+bool sTradedThisRun = false;  // a trade happened since the game started
+std::string sStateNote;       // shown on the trade page after a save state load
 
 uint8_t* PartyPtr(int i) { return reinterpret_cast<uint8_t*>(heroGetStatus(nullptr, 3, static_cast<uint16_t>(i))); }
 uint8_t* BoxPtr(int b, int s) {
@@ -311,6 +315,7 @@ std::string Status(const fs::path& dir, const std::string& wait) {
     t += "],\"boxes\":" + std::to_string(boxes);
   }
   if (!wait.empty()) t += ",\"wait\":" + Esc(wait);
+  if (!sStateNote.empty()) t += ",\"note\":" + Esc(sStateNote);
   if (!sResult.empty()) t += ",\"res\":" + sResult;
   return t + "});\n";
 }
@@ -441,6 +446,7 @@ bool Trade(const fs::path& dir, int xb, int xs, int gs, std::string& msg) {
     pokemonBiosSetFriend(got, 0x46);
     memoDataSet(0, got);
   }
+  sTradedThisRun = true;
   msg = SpName(out.Species()) + " went to " + g3::GameName(sGba.game) + ", " + SpName(in.Species()) +
         " arrived." + (ribbonsIn + ribbonsOut ? " Gift ribbons shared: " + std::to_string(ribbonsIn) + " to XD, " + std::to_string(ribbonsOut) + " to the GBA." : std::string()) +
         " Save your game to keep it, then tap SAVE GBA COPY.";
@@ -449,10 +455,37 @@ bool Trade(const fs::path& dir, int xb, int xs, int gs, std::string& msg) {
 
 }
 
+/* a save state loaded: a trade the page asked for and the game hadn't done yet is cancelled; a trade done earlier keeps its
+   GBA side (that file is already written) while the game goes back to before it, so the page says so */
+namespace {
+const xd::savestate::BytesFeature sCompanionGbaState(
+    "companion_gba", [](portstate::Out&) {},
+    [](portstate::In&) {
+      std::error_code ec;
+      if (!sDir.empty() && fs::exists(sDir / "companion_trade.txt", ec)) {
+        std::string line;
+        {
+          std::ifstream f(sDir / "companion_trade.txt");
+          std::getline(f, line);
+        }
+        int a = 0, b = 0, c = 0;
+        long n = 0;
+        if (std::sscanf(line.c_str(), "%d,%d,%d,%ld", &a, &b, &c, &n) == 4)
+          sResult = "{\"n\":" + std::to_string(n) + ",\"ok\":0,\"msg\":" + Esc("A save state was loaded, so the trade wasn't made.") + "}";
+        fs::remove(sDir / "companion_trade.txt", ec);
+      }
+      if (sTradedThisRun)
+        sStateNote = "A save state was loaded after a trade: your XD game went back to before it, but the GBA save keeps what it received.";
+      sLast.clear();
+      return true;
+    });
+}
+
 /* Called by the stream overlay's companion every frame while the game runs. quiet: the player stands in the field. */
 extern "C" void PortXD_CompanionGba(const char* dirText, int tick, int quiet) {
   if (dirText == nullptr || dirText[0] == 0) return;
   const fs::path dir(dirText);
+  sDir = dir;
   std::error_code ec;
   const fs::path req = dir / "companion_trade.txt";
   const bool asked = fs::exists(req, ec);

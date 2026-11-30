@@ -35,7 +35,7 @@ public final class XdActivity extends BorealisActivity implements DisplayManager
     private DisplayManager displays;
     private CompanionPresentation companion;
     private boolean pageCopied;
-    private static final int PICK_GBA = 0x5801, EXPORT_GBA = 0x5802, PICK_ROM = 0x5803, EXPORT_REPORT = 0x5804;
+    private static final int PICK_GBA = 0x5801, EXPORT_GBA = 0x5802, PICK_ROM = 0x5803, EXPORT_REPORT = 0x5804, EXPORT_BACKUP = 0x5805, PICK_BACKUP = 0x5806;
 
     private final Runnable poll = new Runnable() {
         @Override public void run() {
@@ -44,8 +44,8 @@ public final class XdActivity extends BorealisActivity implements DisplayManager
         }
     };
 
-    /* Select + B / L / R drive the companion (B: back, L / R: previous / next page). The game never sees those B, L or R
-       presses; Select itself still reaches the game as usual. */
+    /* Select + B / L / R drive the companion (B: back, L / R: previous / next page); Select + the D-pad moves the companion's
+       highlight and Select + A taps it. The game never sees those presses; Select itself still reaches the game as usual. */
     private boolean selectHeld;
     private final java.util.HashSet<Integer> swallowed = new java.util.HashSet<>();
 
@@ -57,16 +57,50 @@ public final class XdActivity extends BorealisActivity implements DisplayManager
             else if (a == KeyEvent.ACTION_UP) selectHeld = false;
             return super.dispatchKeyEvent(e);
         }
-        final boolean ours = k == KeyEvent.KEYCODE_BUTTON_B || k == KeyEvent.KEYCODE_BUTTON_L1 || k == KeyEvent.KEYCODE_BUTTON_R1;
+        final String name = keyName(k);
+        final boolean ours = name != null;
         if (ours && companion != null && a == KeyEvent.ACTION_DOWN && (selectHeld || swallowed.contains(k))) {
-            if (e.getRepeatCount() == 0) {
+            if (e.getRepeatCount() == 0 || name.length() == 2) { // the D-pad repeats while held
                 swallowed.add(k);
-                companion.key(k == KeyEvent.KEYCODE_BUTTON_B ? "b" : k == KeyEvent.KEYCODE_BUTTON_L1 ? "l" : "r");
+                companion.key(name);
             }
             return true;
         }
         if (ours && a == KeyEvent.ACTION_UP && swallowed.remove(k)) return true; // its press went to the companion
         return super.dispatchKeyEvent(e);
+    }
+
+    private static String keyName(int k) {
+        switch (k) {
+            case KeyEvent.KEYCODE_BUTTON_B: return "b";
+            case KeyEvent.KEYCODE_BUTTON_L1: return "l";
+            case KeyEvent.KEYCODE_BUTTON_R1: return "r";
+            case KeyEvent.KEYCODE_BUTTON_A: return "a";
+            case KeyEvent.KEYCODE_DPAD_UP: return "up";
+            case KeyEvent.KEYCODE_DPAD_DOWN: return "dn";
+            case KeyEvent.KEYCODE_DPAD_LEFT: return "lt";
+            case KeyEvent.KEYCODE_DPAD_RIGHT: return "rt";
+            default: return null;
+        }
+    }
+
+    /* the D-pad as a hat (some controllers send it that way): with Select held it moves the companion's highlight */
+    private int hatX, hatY;
+
+    @Override
+    public boolean dispatchGenericMotionEvent(android.view.MotionEvent e) {
+        if (companion != null && (e.getSource() & android.view.InputDevice.SOURCE_JOYSTICK) != 0) {
+            final int x = Math.round(e.getAxisValue(android.view.MotionEvent.AXIS_HAT_X)), y = Math.round(e.getAxisValue(android.view.MotionEvent.AXIS_HAT_Y));
+            if (selectHeld && (x != 0 || y != 0)) {
+                if (x != hatX || y != hatY) companion.key(y < 0 ? "up" : y > 0 ? "dn" : x < 0 ? "lt" : "rt");
+                hatX = x; hatY = y;
+                return true;
+            }
+            final boolean was = hatX != 0 || hatY != 0;
+            hatX = x; hatY = y;
+            if (was && x == 0 && y == 0 && selectHeld) return true;
+        }
+        return super.dispatchGenericMotionEvent(e);
     }
 
     @Override
@@ -250,6 +284,37 @@ public final class XdActivity extends BorealisActivity implements DisplayManager
         }, "xd-report").start();
     }
 
+    /* the companion's backup (settings, achievements, places, trades: the page's own storage, as JSON) */
+    private String backupJson;
+
+    void exportBackup(String json) {
+        backupJson = json;
+        runOnUiThread(() -> {
+            try {
+                Intent i = new Intent(Intent.ACTION_CREATE_DOCUMENT);
+                i.addCategory(Intent.CATEGORY_OPENABLE);
+                i.setType("application/json");
+                i.putExtra(Intent.EXTRA_TITLE, "xd-companion-backup-" + new java.text.SimpleDateFormat("yyyyMMdd", java.util.Locale.US).format(new java.util.Date()) + ".json");
+                startActivityForResult(i, EXPORT_BACKUP);
+            } catch (Exception e) {
+                Log.e(TAG, "no file picker", e);
+            }
+        });
+    }
+
+    void pickBackup() {
+        runOnUiThread(() -> {
+            try {
+                Intent i = new Intent(Intent.ACTION_OPEN_DOCUMENT);
+                i.addCategory(Intent.CATEGORY_OPENABLE);
+                i.setType("*/*");
+                startActivityForResult(i, PICK_BACKUP);
+            } catch (Exception e) {
+                Log.e(TAG, "no file picker", e);
+            }
+        });
+    }
+
     void exportGba() {
         runOnUiThread(() -> {
             File g = gbaDir();
@@ -291,6 +356,42 @@ public final class XdActivity extends BorealisActivity implements DisplayManager
 
     @Override
     protected void onActivityResult(int requestCode, int resultCode, Intent data) {
+        if (requestCode == EXPORT_BACKUP || requestCode == PICK_BACKUP) {
+            String dir = null;
+            try { dir = Os.getenv("XD_COMPANION_DIR"); } catch (Exception ignored) { }
+            if (resultCode != RESULT_OK || data == null || data.getData() == null || dir == null) return;
+            final File folder = new File(dir);
+            final Uri uri = data.getData();
+            final boolean export = requestCode == EXPORT_BACKUP;
+            new Thread(() -> {
+                String status;
+                try {
+                    if (export) {
+                        try (OutputStream out = getContentResolver().openOutputStream(uri, "wt")) {
+                            if (out == null) throw new java.io.IOException("no file");
+                            out.write((backupJson == null ? "{}" : backupJson).getBytes(java.nio.charset.StandardCharsets.UTF_8));
+                        }
+                        status = "{\"ok\":1,\"what\":\"saved\",\"t\":" + System.currentTimeMillis() + "}";
+                    } else {
+                        java.io.ByteArrayOutputStream buf = new java.io.ByteArrayOutputStream();
+                        try (InputStream in = getContentResolver().openInputStream(uri)) {
+                            if (in == null) throw new java.io.IOException("no file");
+                            byte[] b = new byte[8192];
+                            for (int n; (n = in.read(b)) > 0; ) { buf.write(b, 0, n); if (buf.size() > 512 * 1024) throw new IllegalArgumentException("That file is too big to be a companion backup."); }
+                        }
+                        org.json.JSONObject o = new org.json.JSONObject(buf.toString("UTF-8"));
+                        if (!"xd-companion".equals(o.optString("kind"))) throw new IllegalArgumentException("That file isn't a companion backup.");
+                        status = "{\"ok\":1,\"what\":\"restore\",\"t\":" + System.currentTimeMillis() + ",\"data\":" + o.toString() + "}";
+                    }
+                } catch (Exception e) {
+                    String m = e instanceof IllegalArgumentException ? e.getMessage() : "The backup couldn't be " + (export ? "saved." : "read.");
+                    status = "{\"ok\":0,\"t\":" + System.currentTimeMillis() + ",\"msg\":\"" + m.replace("\\", "").replace("\"", "'") + "\"}";
+                    Log.w(TAG, "companion backup", e);
+                }
+                try { writeText(new File(folder, "backup.js"), "window.XDBackup&&XDBackup(" + status + ");\n"); } catch (Exception ignored) { }
+            }, "xd-backup").start();
+            return;
+        }
         if (requestCode == EXPORT_REPORT) {
             String dir = null;
             try { dir = Os.getenv("XD_COMPANION_DIR"); } catch (Exception ignored) { }

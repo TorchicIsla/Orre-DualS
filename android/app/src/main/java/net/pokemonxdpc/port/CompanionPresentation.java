@@ -58,6 +58,14 @@ final class CompanionPresentation extends Presentation {
             if (outer instanceof XdActivity) ((XdActivity) outer).exportReport(pageText);
         }
 
+        /** BACKUP / RESTORE in the settings: the page's storage as JSON out to a file, or a file picked to bring it back. */
+        @JavascriptInterface
+        public void backup(String json) {
+            if (json == null || json.length() > 512 * 1024 || !(outer instanceof XdActivity)) return;
+            if (json.isEmpty()) ((XdActivity) outer).pickBackup();
+            else ((XdActivity) outer).exportBackup(json);
+        }
+
         /** A copy of something the page keeps (its achievements) in the companion folder: keep_<name>.js, read back at start. */
         @JavascriptInterface
         public void keep(String name, String json) {
@@ -148,7 +156,7 @@ final class CompanionPresentation extends Presentation {
 
     /** A controller shortcut for the page (Select held + B, L or R): "b", "l" or "r". */
     void key(String k) {
-        if (web != null && ("b".equals(k) || "l".equals(k) || "r".equals(k)))
+        if (web != null && k != null && k.matches("b|l|r|a|up|dn|lt|rt"))
             web.evaluateJavascript("window.XDKey&&XDKey('" + k + "')", null);
     }
 }

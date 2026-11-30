@@ -28,6 +28,7 @@
 #include <game/shared/menu_work.h>
 
 #include "xd_pokedex.h"
+#include "savestate_features.h"
 
 extern "C" {
 void PortVideo_SetFrameDrawer(void (*draw)());
@@ -297,6 +298,22 @@ void Drive() {
 
 /* settings_menu.cpp: draw the game's battle command menu invisible? */
 extern "C" int PortXD_CompanionHidesMenu(int32_t menuID) { return sHide && menuID == kTopMenu ? 1 : 0; }
+
+/* a save state loaded: a tap that was on its way belongs to another moment of the battle, so it is dropped (the page is
+   told), and the top screen's menu and sign start over. Nothing is kept in the state itself. */
+namespace {
+const xd::savestate::BytesFeature sCompanionBattleState(
+    "companion_battle", [](portstate::Out&) {},
+    [](portstate::In&) {
+      if (sPend.kind != 0) {
+        sResult = "{\"n\":" + std::to_string(sPend.nonce) + ",\"ok\":0,\"msg\":" + Esc("A save state was loaded, so that choice wasn't sent.") + "}";
+        sPend = Pending{};
+      }
+      sReveal = false, sMenuGone = 0;
+      sSignOn.store(false);
+      return true;
+    });
+}
 
 extern "C" void PortXD_CompanionBattle(const char* dirText, int tick) {
   if (dirText == nullptr || dirText[0] == 0) return;

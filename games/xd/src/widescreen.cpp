@@ -601,6 +601,33 @@ extern "C" int PortXD_WideBackdropBegin(const void* window, void* sprite, int16_
   return 1;
 }
 
+/* The Pokemon summary (menu 0x5E) leaves its lower-right corner open, even in 4:3: the 3D scene behind it shows there,
+   and in widescreen a wide strip of it. Right after the summary's top band (full width, at the top) is drawn stretched,
+   its plain striped part is drawn again over that corner, in bands about as tall as the stripes' own spacing; the
+   summary's other pieces are drawn after it, so anything of theirs there stays on top. */
+extern "C" void PortXD_WideCornerFill(void* window, void* sprite, void (*draw)(void*, void*)) {
+  if (sStretchL <= 0 || sStretchR <= 0 || window == nullptr || sprite == nullptr || draw == nullptr) return;
+  const auto* w = static_cast<const WinWorkLayout*>(window);
+  if (w->menuID != 0x5E) return;
+  auto* sp = static_cast<SpriteWorkLayout*>(sprite);
+  const int top = w->offY + sp->y, height = std::abs(static_cast<int>(sp->h));
+  if (top > 4 || height < 60 || sp->uw == 0 || sp->uh == 0) return;
+  const s16 kx = sp->x, ky = sp->y, kw = sp->w, kh = sp->h, ku = sp->u, kv = sp->v, kuw = sp->uw, kuh = sp->uh;
+  const int x0 = 590, x1 = 640 + sStretchR, band = 56;
+  for (int y = 304; y < 480; y += band) {
+    sp->x = static_cast<s16>(x0 - w->offX);
+    sp->y = static_cast<s16>(y - w->offY);
+    sp->w = static_cast<s16>(x1 - x0);
+    sp->h = static_cast<s16>(std::min(band, 480 - y));
+    sp->u = static_cast<s16>(ku + kuw / 16); // a slice near the left of the band: stripes only
+    sp->uw = static_cast<s16>(kuw / 16);
+    sp->v = static_cast<s16>(kv + kuh / 4);
+    sp->uh = static_cast<s16>(kuh / 2);
+    draw(window, sprite);
+  }
+  sp->x = kx, sp->y = ky, sp->w = kw, sp->h = kh, sp->u = ku, sp->v = kv, sp->uw = kuw, sp->uh = kuh;
+}
+
 extern "C" void PortXD_WideBackdropEnd(void* sprite, int16_t x, int16_t w) {
   auto* sp = static_cast<SpriteWorkLayout*>(sprite);
   sp->x = x;

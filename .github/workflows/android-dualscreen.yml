@@ -12,7 +12,7 @@ name: Android dual-screen build
 on:
   push:
     branches: [dual-screen]
-    paths-ignore: ['**.md']
+    paths-ignore: ['**.md', 'docs/dual-screen/**']
   workflow_dispatch:
     inputs:
       decomp_commit:

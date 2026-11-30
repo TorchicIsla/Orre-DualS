@@ -5,6 +5,10 @@
 #include "xd_forms.h"
 #include "xd_pokedex.h"
 #include "xd_speedrun.h"
+#include "xd_challenges.h"
+#include "xd_extra_shadows.h"
+#include "xd_gen_rules.h"
+#include "xd_playthrough.h"
 #include "xd_test_run.h"
 #include "ui_kit2.h"
 #include "xd_user_folder.h"
@@ -57,6 +61,10 @@ extern char** environ;
 #include <vector>
 
 extern "C" {
+int32_t PortXD_MoveCategory(uint16_t waza);
+int PortXD_IsXG(void);
+int PortXD_MtShadows(int* snagged, int* purified);
+extern unsigned char xdExpLevelLimit;
 u16* GSmsgGetGSchar(u32 msg);
 const char* PortXD_DiscPath(void);
 void* itemDataBiosGetPtr(u16 id);
@@ -184,11 +192,14 @@ struct Member {
   long exp = 0, expStart = 0, expNext = 0;
   struct MoveSlot {
     std::string name, type;
-    int pp = 0, maxPp = 0;
+    int pp = 0, maxPp = 0, cat = 0; // cat: 0 status, 1 physical, 2 special
   };
   std::vector<MoveSlot> moves; // companion
   std::vector<std::string> types;
-  std::string nature;
+  std::string nature, ability;
+  bool hiddenAbility = false, haveStats = false;
+  int natUp = -1, natDown = -1; // stat index (0 HP .. 5 Spe) the nature raises / lowers; -1 neutral
+  int ivs[6] = {}, evs[6] = {}, stats[6] = {};
   struct Idle {
     std::string src;
     int frames = 0, w = 0, h = 0;
@@ -956,6 +967,7 @@ bool ReadParty(std::vector<Member>& out, bool& battle, bool& any) {
         const int base = static_cast<const uint8_t*>(w)[1]; // WazaData::pp
         mv.maxPp = base + base * pokemonBiosGetPokemonWazaPpCount(rec, k) / 5;
         mv.pp = pokemonBiosGetPokemonWazaPp(live, k);
+        mv.cat = PortXD_MoveCategory(id);
         m.moves.push_back(std::move(mv));
       }
       if (const engine::pokedex::Species* sp = xd::pokedex::Find(row)) {
@@ -967,6 +979,19 @@ bool ReadParty(std::vector<Member>& out, bool& battle, bool& any) {
         u32 msg = 0;
         std::memcpy(&msg, static_cast<const uint8_t*>(n) + 0x14, 4); // PokemonSeikakuDataBios::name
         if (msg != 0) m.nature = Utf8Of(GSmsgGetGSchar(msg));
+      }
+      /* stats page: IVs, EVs, ability and which stats the nature moves (natures run Atk Def Spe SpA SpD in 5 x 5 order) */
+      if (!parsed.IsEmpty()) {
+        static const int kNatStat[5] = {1, 2, 5, 3, 4};
+        const int nat = parsed.Nature(), up = nat / 5, down = nat % 5;
+        if (up != down) m.natUp = kNatStat[up], m.natDown = kNatStat[down];
+        for (int k = 0; k < 6; k++) m.ivs[k] = parsed.ivs[k], m.evs[k] = parsed.evs[k], m.stats[k] = parsed.stats[k];
+        m.haveStats = true;
+        m.hiddenAbility = parsed.HiddenAbility();
+        if (const engine::pokedex::Species* sp = xd::pokedex::Find(row)) {
+          const std::string& a = sp->abilities[parsed.SecondAbility() && !sp->abilities[1].empty() ? 1 : 0];
+          m.ability = a;
+        }
       }
     }
     m.onField = onField[s] && m.hp > 0;
@@ -1002,8 +1027,18 @@ std::string BuildText(const std::vector<Member>& party, bool battle) {
       t += "],\"nature\":" + JsonString(m.nature) + ",\"moves\":[";
       for (size_t k = 0; k < m.moves.size(); k++)
         t += std::string(k ? "," : "") + "{\"name\":" + JsonString(m.moves[k].name) + ",\"type\":" + JsonString(m.moves[k].type) +
-             ",\"pp\":" + std::to_string(m.moves[k].pp) + ",\"max_pp\":" + std::to_string(m.moves[k].maxPp) + "}";
+             ",\"pp\":" + std::to_string(m.moves[k].pp) + ",\"max_pp\":" + std::to_string(m.moves[k].maxPp) + ",\"cat\":" + std::to_string(m.moves[k].cat) + "}";
       t += "]";
+      t += ",\"ability\":" + JsonString(m.ability) + std::string(",\"hidden_ability\":") + (m.hiddenAbility ? "true" : "false");
+      if (m.haveStats) {
+        const auto arr = [&](const int* v) {
+          std::string a = "[";
+          for (int k = 0; k < 6; k++) a += (k ? "," : "") + std::to_string(v[k]);
+          return a + "]";
+        };
+        t += ",\"ivs\":" + arr(m.ivs) + ",\"evs\":" + arr(m.evs) + ",\"stats\":" + arr(m.stats) + ",\"nat_up\":" + std::to_string(m.natUp) +
+             ",\"nat_down\":" + std::to_string(m.natDown);
+      }
     }
     t += std::string(",\"on_field\":") + (m.onField ? "true" : "false");
     t += ",\"face\":" + JsonString(m.face);
@@ -1554,6 +1589,29 @@ void CompanionLive(int tick) {
     static std::string last;
     if (t != last && WriteWhole(sFolder / "story.js", t)) last = t;
   }
+  /* the engine's options the companion follows: Shadow totals (with More Shadow Pokemon), level cap, Physical/Special split, Fairy,
+     the highest National number loaded, randomizer and XG. The page only mentions an option while it is on. */
+  if (tick % 300 == 250 && floor != 0) {
+    int prog[14];
+    const int storyTotal = PortXD_GameProgress(prog, 14) > 2 ? std::max(0, prog[2]) : 0;
+    const bool more = !xd::pt::LoadedMoreShadows().empty();
+    const int extra = more ? static_cast<int>(xd::shadowrows::Count()) : 0;
+    int mtSnag = 0, mtPur = 0;
+    const int mt = more ? std::max(0, PortXD_MtShadows(&mtSnag, &mtPur)) : 0;
+    const int base = more ? std::max(0, storyTotal - (extra - mt)) : storyTotal;
+    int highest = 0;
+    for (const auto& sp : xd::pokedex::All()) highest = std::max<int>(highest, sp.national);
+    static engine::settings::BoolSetting split;
+    static bool splitReady = false;
+    if (!splitReady) splitReady = true, split = engine::settings::Global().Bool("gameplay.physical_special_split");
+    const bool cap = xd::challenges::Active("level_cap");
+    std::string t = "window.XDOpts&&XDOpts({\"shadows\":" + JNum(storyTotal) + ",\"base\":" + JNum(base) + ",\"more\":" + (more ? "1" : "0") +
+                    ",\"mt\":" + JNum(mt) + ",\"mts\":" + JNum(mtSnag) + ",\"mtp\":" + JNum(mtPur) + ",\"cap\":" + JNum(cap ? static_cast<int>(xdExpLevelLimit) : 0) +
+                    ",\"split\":" + (split.Valid() && split.Get() ? "1" : "0") + ",\"fairy\":" + (xd::challenges::Active("modern_types") ? "1" : "0") +
+                    ",\"dex\":" + JNum(highest) + ",\"rando\":" + (xd::pt::LoadedRandomizer().empty() ? "0" : "1") + ",\"xg\":" + (PortXD_IsXG() ? "1" : "0") + "});\n";
+    static std::string last;
+    if (t != last && WriteWhole(sFolder / "opts.js", t)) last = t;
+  }
   /* Item boxes: the game's own list (each box's room, item, count, and the flag set once it is opened) */
   if (tick % 300 == 200 && floor != 0 && !battle && floor_tresure_list != nullptr && floor_tresure_list_number != nullptr) {
     struct TreasureView {
@@ -1713,7 +1771,7 @@ void CompanionStatus(int tick, bool dexDone, int nextFace) {
     faces = sSmallHave.size();
   }
   const bool data = pokemon_data != nullptr && pokemon_data_number != nullptr;
-  std::string t = "window.XDStatus&&XDStatus({\"build\":\"companion-18\",\"game_data\":" + std::string(data ? "1" : "0") +
+  std::string t = "window.XDStatus&&XDStatus({\"build\":\"companion-19\",\"game_data\":" + std::string(data ? "1" : "0") +
                   ",\"in_game\":" + (floordata != nullptr && GSfloorGetCurrent() != 0 ? "1" : "0") + ",\"disc_face\":" + JNum(sDiscFaceState) +
                   ",\"faces\":" + JNum(static_cast<int>(faces)) + ",\"next_face\":" + JNum(nextFace) + ",\"rows\":" + JNum(data ? *pokemon_data_number : 0) +
                   ",\"poke_face\":" + (poke_face != nullptr ? "1" : "0") + ",\"pieces\":" + (fs::exists(sFolder / "ui" / "hp2.png", ec) ? "1" : "0") +

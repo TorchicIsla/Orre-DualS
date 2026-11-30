@@ -3,7 +3,8 @@ package net.pokemonxdpc.port;
 import java.nio.charset.StandardCharsets;
 
 /**
- * Pokédex entries (text, category, height, weight) read from the player's own Pokémon Emerald ROM, for the companion's
+ * Pokédex entries (text, category, height, weight) read from the player's own Gen 3 ROM (Emerald, Ruby, Sapphire, FireRed or
+ * LeafGreen), for the companion's
  * ENTRY tab, and the Emerald extras: where each Pokémon is found in Emerald (wild encounter tables + map names), its egg
  * moves and move tutors (with the moves' names, types and power), and the ribbon descriptions. Nothing from the ROM is shipped: the player picks their ROM, this reads it once and writes entries.js into
  * the companion folder.
@@ -23,23 +24,31 @@ final class GbaDexEntries {
         if (rom == null || rom.length < 0x400000 || rom.length > 0x2000000) throw new IllegalArgumentException("That file isn't a GBA ROM.");
         String title = new String(rom, 0xA0, 12, StandardCharsets.US_ASCII);
         String code = new String(rom, 0xAC, 4, StandardCharsets.US_ASCII);
-        if (!code.startsWith("BPE")) {
-            throw new IllegalArgumentException(title.trim().isEmpty() ? "That file isn't a GBA ROM." : "That ROM is " + title.trim() + ", not Pokémon Emerald.");
+        final String game = gameOf(code);
+        if (game == null) {
+            throw new IllegalArgumentException(title.trim().isEmpty() ? "That file isn't a GBA ROM." : "That ROM is " + title.trim() + ", not a Gen 3 Pokémon game.");
         }
-        if (code.charAt(3) == 'J') throw new IllegalArgumentException("The Japanese Emerald isn't supported yet (its text is stored differently).");
-        int table = find(rom);
+        if (code.charAt(3) == 'J') throw new IllegalArgumentException("Japanese " + game + " isn't supported yet (its text is stored differently).");
+        final boolean emerald = game.equals("Emerald"), twoPages = game.equals("Ruby") || game.equals("Sapphire");
+        final int size = emerald ? 0x20 : 0x24; // Ruby, Sapphire, FireRed and LeafGreen keep a second text pointer in each record
+        int table = find(rom, size);
         if (table < 0) throw new IllegalArgumentException("The Pokédex wasn't found in this ROM (is it changed by a hack?).");
         StringBuilder js = new StringBuilder(220_000);
-        js.append("window.XDEntries&&XDEntries({\"game\":\"Emerald\",\"lang\":\"").append(code.charAt(3)).append("\",\"e\":{");
+        js.append("window.XDEntries&&XDEntries({\"game\":\"").append(game).append("\",\"lang\":\"").append(code.charAt(3)).append("\",\"e\":{");
         for (int n = 1; n <= COUNT; n++) {
-            int at = table + n * 0x20;
+            int at = table + n * size;
             String cat = text(rom, at, 12);
             int h = u16(rom, at + 12), w = u16(rom, at + 14);
             String body = text(rom, ptr(rom, at + 16), 400);
+            if (twoPages) { // Ruby and Sapphire split each entry over two pages
+                String more = text(rom, ptr(rom, at + 20), 400);
+                if (!more.isEmpty()) body = body.isEmpty() ? more : body + " " + more;
+            }
             if (n > 1) js.append(',');
             js.append('"').append(n).append("\":[").append(json(cat)).append(',').append(h).append(',').append(w).append(',').append(json(body)).append(']');
         }
         js.append('}');
+        if (!emerald) return js.append("});\n").toString(); // where-found, egg moves, tutors and ribbons come from Emerald only
         try {
             extras(rom, js);
         } catch (RuntimeException e) {
@@ -289,11 +298,26 @@ final class GbaDexEntries {
         return o.append('}').toString();
     }
 
-    static int find(byte[] rom) {
-        for (int base = 0; base + (COUNT + 1) * 0x20 <= rom.length; base += 4) {
-            int b = base + 0x20, p = base + 25 * 0x20;
+    /** the game a GBA game code is, or null: Emerald BPE, Ruby AXV, Sapphire AXP, FireRed BPR, LeafGreen BPG */
+    static String gameOf(String code) {
+        if (code == null || code.length() < 4) return null;
+        switch (code.substring(0, 3)) {
+            case "BPE": return "Emerald";
+            case "AXV": return "Ruby";
+            case "AXP": return "Sapphire";
+            case "BPR": return "FireRed";
+            case "BPG": return "LeafGreen";
+            default: return null;
+        }
+    }
+
+    static int find(byte[] rom) { return find(rom, 0x20); }
+
+    static int find(byte[] rom, int size) {
+        for (int base = 0; base + (COUNT + 1) * size <= rom.length; base += 4) {
+            int b = base + size, p = base + 25 * size;
             if (u16(rom, b + 12) != 7 || u16(rom, b + 14) != 69 || u16(rom, p + 12) != 4 || u16(rom, p + 14) != 60) continue;
-            if (ptr(rom, b + 16) < 0 || ptr(rom, p + 16) < 0 || ptr(rom, base + COUNT * 0x20 + 16) < 0) continue;
+            if (ptr(rom, b + 16) < 0 || ptr(rom, p + 16) < 0 || ptr(rom, base + COUNT * size + 16) < 0) continue;
             return base;
         }
         return -1;

@@ -69,6 +69,7 @@ uint32_t pokemon_GetMaxHp(void* pokemon);
 void* fightPokemon_GetPokemonBuffPtr(void* fightPokemon);
 char* pokemonBiosGetNicknamePtr(void* pokemon);
 uint16_t pokemonBiosGetPokemonWazaDataId(void* pokemon, uint32_t slot);
+int32_t PortXD_MoveCategory(uint16_t waza);
 uint8_t pokemonBiosGetPokemonWazaPp(void* pokemon, uint32_t slot);
 uint8_t pokemonBiosGetPokemonWazaPpCount(void* pokemon, uint32_t slot);
 void* wazaDataBiosGetPtr(uint16_t id);
@@ -193,7 +194,7 @@ std::string MonText(void* poke) {
   return n != nullptr ? xd::pokedex::Utf8(reinterpret_cast<const uint16_t*>(n)) : std::string();
 }
 
-/* a battle Pokemon's moves: name, type, PP, max PP, description, power, accuracy (power 0: a status move) */
+/* a battle Pokemon's moves: name, type, PP, max PP, description, power, accuracy (power 0: a status move), category (0 status, 1 physical, 2 special) */
 std::string MovesJson(void* poke) {
   std::string t = "[";
   for (uint32_t k = 0; k < 4 && poke != nullptr; k++) {
@@ -207,7 +208,7 @@ std::string MovesJson(void* poke) {
     const uint16_t* nm = GSmsgGetGSchar(wazaDataBiosGetName(w));
     t += std::string(t.size() > 1 ? "," : "") + "[" + Esc(nm != nullptr ? xd::pokedex::Utf8(nm) : std::string()) + "," + Esc(mi.typeName) + "," +
          std::to_string(pokemonBiosGetPokemonWazaPp(poke, k)) + "," + std::to_string(maxPp) + "," + Esc(mi.text) + "," +
-         std::to_string(mi.power) + "," + std::to_string(mi.accuracy) + "]";
+         std::to_string(mi.power) + "," + std::to_string(mi.accuracy) + "," + std::to_string(PortXD_MoveCategory(id)) + "]";
   }
   return t + "]";
 }

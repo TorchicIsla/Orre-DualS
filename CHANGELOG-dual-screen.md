@@ -2,6 +2,22 @@
 
 The version is in `DS_VERSION`. Each push to `dual-screen` builds that version; its section below becomes the release notes on GitHub. Raise the version for a new release; a rebuild of the same version replaces that release's APK.
 
+## v0.4.0
+
+### New
+- **The companion follows your game's options.** Each change below only shows when that option is on; with them off, nothing changes.
+  - **More Shadow Pokémon:** achievements, Home, Purification and TIPS count the real number of Shadow Pokémon in your game. Two Mt. Battle achievements appear when Mt. Battle has Shadow Pokémon.
+  - **Level caps:** the cap on Home, and CAP on a Pokémon that has reached it.
+  - **Physical/special split:** PHYS, SPEC and STATUS on each move in battle and on the Party page.
+  - **Modern types:** Fairy in the Pokédex type filter, and the newer type chart in battle.
+  - **Gen 4+ packs:** the Pokédex goes past No. 386, with a GEN 4+ filter.
+- **Party:** a STATS tab with IVs, EVs and the nature's raised (red ▲) and lowered (blue ▼) stats; the ability, with HIDDEN when it is one; ★ on shiny Pokémon.
+- **Pokédex entries** from Ruby, Sapphire, FireRed or LeafGreen ROMs too. Emerald still adds where-found, egg moves, tutors and the Emerald slot.
+- **Settings** are in tabs: COMPANION, DATA and ABOUT.
+
+### Fixed
+- **Widescreen summary:** the left side of the background is no longer cut off, and the open lower-right corner is filled.
+
 ## v0.3.2
 
 ### New

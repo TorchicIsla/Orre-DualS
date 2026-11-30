@@ -1211,6 +1211,27 @@ extern "C" int PortXD_StoryStep(int i, unsigned* battle, unsigned* story) {
   return SplitReached(kSplits[i], now) ? 1 : 0;
 }
 
+/* dual-screen companion: the extra Shadow Pokemon outside the story (More Shadow Pokemon on Mt. Battle, rows from 128): how many, snagged, purified */
+extern "C" int PortXD_MtShadows(int* snagged, int* purified) {
+  int all = 0, sn = 0, pu = 0;
+  PORT_SEH_TRY {
+    const uint32_t size = deckGetDarkPokemonSize();
+    for (uint32_t i = 128; i < size && i < 4096; i++) {
+      const DeckDarkPokemon* deck = deckGetDeckDarkPokemon(i);
+      const DarkPokemon* dark = darkPokemonGetDarkPokemon(i);
+      if (deck == nullptr || dark == nullptr || deck->isScenarioPokemon()) continue;
+      all++;
+      sn += dark->isSnach() ? 1 : 0;
+      pu += dark->isRelive() ? 1 : 0;
+    }
+  } PORT_SEH_EXCEPT {
+    return -1;
+  }
+  if (snagged != nullptr) *snagged = sn;
+  if (purified != nullptr) *purified = pu;
+  return all;
+}
+
 /* dual-screen companion (achievements): the game's own progress, from the same records the 100% checklist reads.
    v: story value, snagged, story Shadow Pokemon, purified, Battle CDs cleared, Battle CDs, Bingo cards cleared, Bingo cards,
    Lucky Egg quest, Pyrite Colosseum, Tower Colosseum, Orre Colosseum, Mt. Battle 100 wins, battles won. -1: not known. */

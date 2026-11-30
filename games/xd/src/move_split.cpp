@@ -1,3 +1,5 @@
+#include "xd_pokedex.h"
+
 #include <settings.h>
 
 #include <cstdint>
@@ -70,6 +72,20 @@ static int32_t SplitKind(uint16_t type, int32_t game) {
   }
   const uint8_t category = kCategory[sAskedMove - 1];
   return category != 0 ? category : game;
+}
+
+
+/* the companion's PHYS / SPEC / STATUS tag: 0 status (no power), 1 physical, 2 special, as the battle itself decides it now */
+int32_t PortXD_MoveCategory(uint16_t waza) {
+  const auto* row = static_cast<const uint8_t*>(wazaDataBiosGetPtr(waza));
+  const xd::pokedex::MoveInfo mi = xd::pokedex::MoveInfoOf(waza);
+  if (row == nullptr || mi.power == 0) return 0;
+  const uint16_t saved = sAskedMove;
+  sAskedMove = waza;
+  const uint16_t type = mi.type;
+  const int32_t got = SplitKind(type, zokuseiBiosGetWazaKind(type));
+  sAskedMove = saved;
+  return got == 1 || got == 2 ? got : 0;
 }
 
 }

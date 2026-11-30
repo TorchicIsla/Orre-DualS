@@ -2,12 +2,13 @@
 // the player picked on the phone sits at <companion folder>/gba/current.sav (the app's Java side copies it there).
 // This file lists both sides for the page (gba.js) and does a trade the page asks for (companion_trade.txt) while the
 // game is quiet in the field: the received Pokemon goes straight into the running game (party or PC box, the way the
-// online PC trade puts it there), the sent one into the GBA save's party. The GBA save is backed up first and the new
+// online PC trade puts it there), the sent one into the GBA save's party or PC box. The GBA save is backed up first and the new
 // one is written as current.sav; the page's SAVE GBA COPY button hands it back to the phone. The XD side lives in the
 // game until the player saves (not saving undoes it).
 //
-// The conversion and the rules are the launcher's GBA trade (games/xd/gba): only the party on the GBA side (as the
-// game's own link trade), no trade evolutions, no Shadow Pokemon that are not purified.
+// The conversion and the rules are the launcher's GBA trade (games/xd/gba): no trade evolutions, no Shadow Pokemon that
+// are not purified. GBA box Pokemon carry no level, stats or HP (the GBA works them out when they leave the box), so
+// they are worked out here from their experience, the same way, with full HP.
 
 #include "xd_pc_boxes.h"
 #include "xd_pokedex.h"
@@ -169,6 +170,13 @@ std::string Why(State s) {
   }
 }
 
+/* a GBA Pokemon as XD data; a box record has no level, stats or HP yet */
+XdMon FromG(const g3::PlainMon& g, bool box) {
+  XdMon m = xd::gba::FromGba(g, *sRules, ByteOrder::PC);
+  if (box && !g.IsEmpty() && m.Species() != 0) xd::gba::ResetStats(m, *sRules);
+  return m;
+}
+
 uint16_t TradeEvolves(const XdMon& m) {
   if (m.Species() == 0 || !sRules->SpeciesValid(m.Species())) return 0;
   if (m.Item() != 0 && sRules->ItemKnown(m.Item()) && sRules->ItemHoldEffect(m.Item()) == kEverstoneEffect) return 0;
@@ -270,8 +278,9 @@ std::string Status(const fs::path& dir, const std::string& wait) {
       for (int s = 0; s < g3::kBoxSlots; s++) {
         const g3::PlainMon g = sGba.BoxMon(b, s);
         if (g.IsEmpty()) continue;
-        XdMon m = xd::gba::FromGba(g, *sRules, ByteOrder::PC);
-        std::string j = MonJson("b" + std::to_string(b) + "s" + std::to_string(s), m, State::Tradeable);
+        XdMon m = FromG(g, true);
+        const State st = g.checksumOk ? xd::gba::TradeState(m, xd::gba::Side::Gba, -1, *sRules) : State::BadEgg;
+        std::string j = MonJson("b" + std::to_string(b) + "s" + std::to_string(s), m, st);
         j.insert(j.size() - 1, ",\"box\":1");
         t += std::string(first ? "" : ",") + j;
         first = false;
@@ -314,20 +323,23 @@ std::string Stamp() {
   return b;
 }
 
-/* xb < 0: XD party slot xs; else XD box xb, place xs. gs: GBA party slot. */
+/* xb < 0: XD party slot xs; else XD box xb, place xs. gs: GBA party slot 0-5, or 100 + box * 30 + place for a GBA box. */
 bool Trade(const fs::path& dir, int xb, int xs, int gs, std::string& msg) {
   if (!sRules || !sGbaOk) return msg = "Pick a GBA save first.", false;
   uint8_t* mine = xb < 0 ? (xs >= 0 && xs < 6 ? PartyPtr(xs) : nullptr) : (xb < xd::pcboxes::Count() && xs >= 0 && xs < 30 ? BoxPtr(xb, xs) : nullptr);
   if (IsEmptyRec(mine)) return msg = "That Pokemon is no longer there.", false;
   if (xb >= 0 && PCBOX::getPointer() == nullptr) return msg = "The PC boxes are not ready.", false;
   const int count = sGba.PartyCount();
-  if (gs < 0 || gs >= count) return msg = "Pick a Pokemon in the GBA party.", false;
+  const bool gBox = gs >= 100;
+  const int gb = gBox ? (gs - 100) / g3::kBoxSlots : -1, gp = gBox ? (gs - 100) % g3::kBoxSlots : gs;
+  if (gBox ? gb >= g3::kBoxCount : (gs < 0 || gs >= count)) return msg = "Pick a Pokemon on the GBA side.", false;
+  if (gBox && sGba.BoxMon(gb, gp).IsEmpty()) return msg = "That GBA box place is empty now.", false;
   XdMon out = Live(mine);
   const State outSt = xd::gba::TradeState(out, xd::gba::Side::Xd, ShadowStatusOf(out), *sRules);
   if (outSt != State::Tradeable) return msg = "Your Pokemon can't go: " + Why(outSt) + ".", false;
-  const g3::PlainMon gMon = sGba.PartyMon(gs);
+  const g3::PlainMon gMon = gBox ? sGba.BoxMon(gb, gp) : sGba.PartyMon(gs);
   if (!gMon.checksumOk) return msg = "The GBA Pokemon's data is damaged.", false;
-  XdMon in = xd::gba::FromGba(gMon, *sRules, ByteOrder::PC);
+  XdMon in = FromG(gMon, gBox);
   const State inSt = xd::gba::TradeState(in, xd::gba::Side::Gba, -1, *sRules);
   if (inSt != State::Tradeable) return msg = "The GBA Pokemon can't come: " + Why(inSt) + ".", false;
   if (TradeEvolves(out) != 0 || TradeEvolves(in) != 0) return msg = "One of them would evolve in the trade. That isn't supported yet, so nothing was changed.", false;
@@ -340,7 +352,7 @@ bool Trade(const fs::path& dir, int xb, int xs, int gs, std::string& msg) {
     xdAble = Battleable(m, xd::gba::TradeState(m, xd::gba::Side::Xd, ShadowStatusOf(m), *sRules));
   }
   if (!xdAble) return msg = "Your party would have no Pokemon left that can battle.", false;
-  bool gbaAble = false;
+  bool gbaAble = gBox; // a box trade leaves the GBA party as it is
   for (int i = 0; i < count && i < 6 && !gbaAble; i++) {
     if (i == gs) continue;
     const g3::PlainMon g = sGba.PartyMon(i);
@@ -359,7 +371,8 @@ bool Trade(const fs::path& dir, int xb, int xs, int gs, std::string& msg) {
   }
   const g3::PlainMon rec = xd::gba::ToGba(sent, *sRules);
   g3::Save next = sGba;
-  next.SetPartyMon(gs, rec);
+  if (gBox) next.SetBoxMon(gb, gp, rec);
+  else next.SetPartyMon(gs, rec);
   /* gift ribbons, as the link trade does: each side takes the ones it doesn't have (XD from the GBA first) */
   uint8_t* xdGift = static_cast<uint8_t*>(savedataGetStatus(nullptr, 16));
   uint8_t xdGiftAfter[g3::kGiftRibbons] = {};
@@ -384,7 +397,7 @@ bool Trade(const fs::path& dir, int xb, int xs, int gs, std::string& msg) {
   {
     g3::Save check;
     std::vector<std::string> warnings;
-    if (!g3::ReadSave(bytes, next.game, check, err, warnings) || check.PartyMon(gs).Pid() != rec.Pid())
+    if (!g3::ReadSave(bytes, next.game, check, err, warnings) || (gBox ? check.BoxMon(gb, gp) : check.PartyMon(gs)).Pid() != rec.Pid())
       return msg = "The new GBA save did not check out, so nothing was changed.", false;
   }
   const fs::path gdir = dir / "gba", cur = gdir / "current.sav", backup = gdir / ("backup_" + Stamp() + ".sav");

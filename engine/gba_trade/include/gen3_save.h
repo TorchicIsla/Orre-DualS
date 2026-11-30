@@ -59,6 +59,8 @@ struct Save {
   PlainMon PartyMon(int index) const;
   void SetPartyMon(int index, const PlainMon& mon);
   PlainMon BoxMon(int box, int slot) const;
+  void SetBoxMon(int box, int slot, const PlainMon& mon); // 80-byte record; may cross a section end
+  void ClearBoxMon(int box, int slot);
   const uint8_t* BoxName(int box) const;
 
   uint8_t* GiftRibbons() { return Sb1(L().giftRibbons); }

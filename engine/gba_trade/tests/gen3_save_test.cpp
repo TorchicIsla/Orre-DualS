@@ -171,6 +171,10 @@ void TestGame(Game game, uint32_t hint) {
   PlainMon m = MakeMon(386, 0x77777777, 0x12345678);
   s.SetPartyMon(1, m);
   s.RegisterInDex(kNationalSpinda, 0xCAFED00D);
+  s.SetBoxMon(2, 4, MakeMon(150, 0x15015015, 0x12345678));
+  const int crossing = (0xF80 - 4) / kBoxMonSize;
+  s.SetBoxMon(0, crossing, MakeMon(251, 0x25125125, 0x12345678));
+  s.SetBoxMon(13, 29, MakeMon(25, 0x02502502, 0x12345678));
   std::vector<uint8_t> out = WriteSave(s, error);
   check(!out.empty(), "writes" + tag);
   check(std::memcmp(out.data() + kSectorsPerSlot * kSectorSize, file.data() + kSectorsPerSlot * kSectorSize,
@@ -182,6 +186,20 @@ void TestGame(Game game, uint32_t hint) {
   const PlainMon back = r.PartyMon(1);
   check(back.checksumOk && back.Species() == 386 && back.Pid() == 0x77777777, "the changed record is there" + tag);
   check(r.PartyMon(0).Species() == 1 && r.PartyMon(2).Species() == 3, "the others are unchanged" + tag);
+  check(r.BoxMon(2, 4).checksumOk && r.BoxMon(2, 4).Species() == 150 && r.BoxMon(2, 4).Pid() == 0x15015015, "box write" + tag);
+  check(r.BoxMon(0, crossing).checksumOk && r.BoxMon(0, crossing).Species() == 251, "box write across a section end" + tag);
+  check(r.BoxMon(13, 29).checksumOk && r.BoxMon(13, 29).Species() == 25, "box write, last slot" + tag);
+  check(r.BoxMon(2, 5).IsEmpty() && r.BoxMon(1, 0).IsEmpty(), "box neighbours untouched" + tag);
+  check(std::memcmp(r.BoxName(0), s.BoxName(0), 9) == 0 && std::memcmp(r.BoxName(13), s.BoxName(13), 9) == 0, "box names untouched" + tag);
+  {
+    Save c = r;
+    c.ClearBoxMon(2, 4);
+    std::vector<uint8_t> o2 = WriteSave(c, error);
+    Save r2;
+    check(!o2.empty() && ReadSave(o2, Game::Unknown, r2, error, warnings) && r2.BoxMon(2, 4).IsEmpty() &&
+              r2.BoxMon(0, crossing).Species() == 251,
+          "box clear" + tag);
+  }
   check(r.DexSeen(kNationalSpinda) && r.DexOwned(kNationalSpinda), "Pokedex registered" + tag);
   uint32_t sp = 0;
   std::memcpy(&sp, r.Sb2(0x20), 4);

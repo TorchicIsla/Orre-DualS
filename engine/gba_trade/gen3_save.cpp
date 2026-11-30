@@ -192,6 +192,22 @@ PlainMon Save::BoxMon(int box, int slot) const {
   return Decrypt(rec, kBoxMonSize);
 }
 
+void Save::SetBoxMon(int box, int slot, const PlainMon& mon) {
+  uint8_t rec[kBoxMonSize];
+  Encrypt(mon, rec, kBoxMonSize);
+  const uint32_t at = kStorageMons + static_cast<uint32_t>(box * kBoxSlots + slot) * kBoxMonSize;
+  for (uint32_t i = 0; i < kBoxMonSize; i++) {
+    *Storage(at + i) = rec[i];
+  }
+}
+
+void Save::ClearBoxMon(int box, int slot) {
+  const uint32_t at = kStorageMons + static_cast<uint32_t>(box * kBoxSlots + slot) * kBoxMonSize;
+  for (uint32_t i = 0; i < kBoxMonSize; i++) {
+    *Storage(at + i) = 0;
+  }
+}
+
 const uint8_t* Save::BoxName(int box) const { return Storage(kStorageNames + static_cast<uint32_t>(box) * 9); }
 
 bool Save::DexSeen(uint16_t national) const { return national >= 1 && national <= kDexFlagBytes * 8 && DexBit(Sb2(0x5C), national); }

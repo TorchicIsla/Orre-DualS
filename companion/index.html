@@ -262,7 +262,7 @@ body{display:grid;place-items:center;font-family:var(--f);color:var(--ink);-webk
 .g3i>.t{height:56px;display:flex;align-items:center;padding:0 22px;background:linear-gradient(180deg,#f0423e,#c8161c 60%,#8e0b10);font:italic 900 28px var(--f);letter-spacing:2px;text-shadow:2px 2px 0 #000}
 .g3i>.t span{margin-left:auto;font:800 16px var(--f);font-style:normal;letter-spacing:1px}
 .g3i>.b{background:#0b0b0d;padding:20px 24px;display:flex;flex-direction:column;gap:16px}
-.g3top2{display:flex;gap:22px}.g3face{position:relative;flex:none;width:170px;height:170px;border-radius:16px;overflow:hidden;background:radial-gradient(circle at 50% 40%,#3b4050,#111 75%);box-shadow:inset 0 0 0 3px #555;display:grid;place-items:center;font:800 60px var(--f);color:#666}.g3face img{position:absolute;inset:0;width:100%;height:100%;object-fit:contain}
+.g3top2{display:flex;gap:22px}.g3face{position:relative;flex:none;width:170px;height:170px;border-radius:16px;overflow:hidden;background:radial-gradient(circle at 50% 40%,#3b4050,#111 75%);box-shadow:inset 0 0 0 3px #555;display:grid;place-items:center;font:800 60px var(--f);color:#666}.g3face img{position:absolute;inset:0;width:100%;height:100%;object-fit:contain}.g3face .mv3 .ctl,.g3face .mv3 .hint{display:none}.g3face{width:220px;height:220px}
 .g3nm{font:800 30px var(--f);margin-bottom:8px}.g3nm{color:#fff}
 .g3k{display:flex;align-items:center;gap:12px;margin-top:6px}.g3k span{width:120px;height:34px;display:grid;place-items:center;background:linear-gradient(180deg,#f0423e,#c8161c);border-radius:4px;font:800 16px var(--f);text-shadow:1px 1px 0 #000}
 .g3k b{flex:1;height:34px;display:flex;align-items:center;gap:8px;padding:0 14px;background:linear-gradient(180deg,#4a4a50,#2e2e33);border-radius:4px;font:800 20px var(--f)}
@@ -604,12 +604,12 @@ function g3list(side){const isX=side==='x',mode=isX?G3.xs:G3.gs,box=isX?G3.xb:G3
  const tabs=`<div class="g3tabs"><button class="${mode==='party'?'on':''}" data-g3t="${side}:party">PARTY</button><button class="${mode==='box'?'on':''}" data-g3t="${side}:box">BOX ${box+1}</button>${mode==='box'?`<button data-g3t="${side}:prev">◀</button><button data-g3t="${side}:next">▶</button>`:''}</div>`;
  return tabs+(list.length?list.map(m=>g3row(m,side)).join(''):`<div class="tx" style="color:#888;font:600 22px var(--f);padding:10px">${mode==='party'?'No Pokémon.':'This box is empty.'}</div>`)}
 function g3mon(side,w){const L=side==='x'?[...(GBA.xp||[]),...(GBA.xb||[])]:[...(GBA.gp||[]),...(GBA.gb||[])];return L.find(m=>m.w===w)}
-function g3info(){const [side,w]=G3I.split(':'),m=g3mon(side,w);if(!m)return '';const d=DEX&&DEX[m.sp];
+function g3info(){const [side,w]=G3I.split(':'),m=g3mon(side,w);if(!m)return '';if(m.sp)wantModel(m.sp);const d=DEX&&DEX[m.sp];
  const types=d?[...new Set((d.t||[]).map(t=>String(t).toUpperCase()))]:[];const ab=d&&d.ab?(d.ab[m.ab2?1:0]||d.ab[0]):'';
  const can=m.ok&&!m.box,picked=(side==='x'?G3.px:G3.pg)===w;const SN2=['HP','ATK','DEF','SP.ATK','SP.DEF','SPEED'];
  const row=(k,v)=>`<div class="g3k"><span>${k}</span><b>${v}</b></div>`;
  return `<div class="g3i"><div class="t">POKéMON INFO<span>${side==='x'?'YOUR XD GAME':esc((GBA.game||'GBA').toUpperCase())}</span></div><div class="b">
-  <div class="g3top2"><span class="fc g3face"><span class="lt">${esc((m.n||'?')[0])}</span>${m.sp?`<img src="faces/${m.sp}_small.png" alt="" onerror="this.remove()">`:''}</span>
+  <div class="g3top2"><span class="g3face">${m.sp?modelBox(m.sp,{name:m.n,pic:`faces/${m.sp}_small.png`}):''}</span>
   <div style="flex:1"><div class="g3nm">Lv${m.lv} ${esc(m.nick||m.n)}${m.shiny?' <span style="color:#ffd84a">★</span>':''}</div>
   ${row('NAME',esc(m.n))}${row('TYPE',types.map(t=>`<span class="ty" style="background:${tyc(t)}">${esc(t)}</span>`).join(' ')||'—')}${row('OT',esc(m.ot||'—'))}${row('ID No.',m.id!==undefined?String(m.id).padStart(5,'0'):'—')}${row('ITEM',esc(m.item||'NONE'))}${row('ABILITY',esc(ab||'—'))}</div></div>
   <div class="g3two"><div>${(m.st||[]).map((v,k)=>`<div class="g3s"><span>${SN2[k]}</span><b>${v}</b><small>IV ${m.iv?m.iv[k]:'?'}</small></div>`).join('')}</div>

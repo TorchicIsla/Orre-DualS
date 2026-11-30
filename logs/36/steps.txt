@@ -1,0 +1,6 @@
+native build: exit 1
+               total        used        free      shared  buff/cache   available
+Mem:           15701        1332        2450          54       12310       14368
+Swap:           3071           0        3071
+Filesystem            Size  Used Avail Use% Mounted on
+/dev/mapper/cow-root  145G   52G   93G  37% /

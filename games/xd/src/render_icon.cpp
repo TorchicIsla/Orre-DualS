@@ -1535,6 +1535,12 @@ void SetView(const View& v) {
 
 bool MapCaptureRender(GSgfxLayer* layer, int pass) {
   if ((sMapStep != 1 && sMapStep != 2) || sDrawnThisFrame || layer == nullptr || pass != kPassXlu || (int)layer->type != 0) return false;
+  /* the world map closed before its picture was taken: its models are gone, so draw nothing (try again next time) */
+  if (GSresGetResourceAllGroup(0x18531000) == nullptr) {
+    sMapStep = 0, sMapNote += "; the map closed first";
+    sMapCaptureHook = nullptr;
+    return false;
+  }
   if (sMapStep == 1) {
     sAspect = kMapAspect;
     SetView(sMapView);

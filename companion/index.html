@@ -383,7 +383,7 @@ function map(){
  const left=it.filter(i=>!i[3]).length;return `<div class="isum">${left} of ${it.length} still to find</div>`+it.slice().sort((a,b)=>a[3]-b[3]).map(i=>`<div class="itm ${i[3]?'got':''}"><span class="ib">${i[3]?'✓':'◆'}</span><span>${esc(i[1])}${i[2]>1?` ×${i[2]}`:''}</span>${!viewSub&&subOf(i[0])?`<small>${esc(subOf(i[0]))}</small>`:''}</div>`).join('')})()}</div></div></div>
  <div class="ar"><button data-all="1">ALL PLACES</button>${places().map(a=>`<button data-place="${esc(a)}" class="${norm(a)===norm(place)?'on':VISITED.some(v=>norm(v)===norm(a))?'v':''}">${esc(a.toUpperCase())}</button>`).join('')}</div>`;
 }
-$('p1').onclick=e=>{if(e.target.closest('[data-all]')){mapAll=true;map();return}const sb=e.target.closest('[data-sub]');if(sb){viewSub=sb.dataset.sub;map();return}const b=e.target.closest('[data-place]');if(b){viewPlace=norm(b.dataset.place)===norm(PLACE)?null:b.dataset.place;mapAll=false;viewSub='';map();return}
+$('p1').onclick=e=>{if(e.target.closest('.zoomable')&&(dragDist>14||pinch))return; /* a drag or pinch on the map is not a tap */if(e.target.closest('[data-all]')){mapAll=true;map();return}const sb=e.target.closest('[data-sub]');if(sb){viewSub=sb.dataset.sub;map();return}const b=e.target.closest('[data-place]');if(b){viewPlace=norm(b.dataset.place)===norm(PLACE)?null:b.dataset.place;mapAll=false;viewSub='';map();return}
  if(e.target.closest('#golive')){viewPlace=null;mapAll=false;map();return}const r=e.target.closest('[data-n]');if(r&&findEntry(+r.dataset.n)){entry(+r.dataset.n)}};
 $('p1').addEventListener('dblclick',()=>{});
 const TIPS=['Walk with Shadow Pokémon in your party: every step opens their hearts a little.','Call to a Shadow Pokémon in battle when it slips into Hyper Mode to bring it back.','Shadow Pokémon gain experience while their hearts are closed, and get it all at once when purified.','Snag a Shadow Pokémon before its trainer\u2019s other Pokémon if your Poké Balls are running low.','The Strategy Memo fills in as you meet Pokémon: check the National view for the gaps.'];
@@ -418,12 +418,13 @@ function declutter(){const q=document.querySelector('.zoomable .osq');if(!q)retu
   for(const [dx,dy] of tries){let x=x0+dx;x=Math.min(QW-4-w,Math.max(4,x));const y=y0+dy;if(!put.some(r=>x<r.x+r.w&&r.x<x+w&&y<r.y+r.h&&r.y<y+h)){pick=[x-x0,dy];break}}
   if(!pick){const x=Math.min(QW-4-w,Math.max(4,x0));pick=[x-x0,0]}
   l.style.marginLeft=`calc(${pick[0]}px / var(--z,1))`;l.style.marginTop=`calc(${pick[1]}px / var(--z,1))`;put.push({x:x0+pick[0],y:y0+pick[1],w,h})}}
-const PTRS=new Map();let pinch=null,lastTap=0;
+const PTRS=new Map();let pinch=null,lastTap=0,dragDist=0;
 function stageScale(){return parseFloat(($('stage').style.transform.match(/scale\(([^)]+)\)/)||[0,1])[1])||1}
-document.addEventListener('pointerdown',e=>{const f=e.target.closest('.zoomable');if(!f)return;PTRS.set(e.pointerId,{x:e.clientX,y:e.clientY});
+document.addEventListener('pointerdown',e=>{const f=e.target.closest('.zoomable');if(!f)return;if(!PTRS.size)dragDist=0;PTRS.set(e.pointerId,{x:e.clientX,y:e.clientY});
  if(PTRS.size===1){const now=performance.now();if(now-lastTap<300){ZM.z=1;ZM.x=0;ZM.y=0;zoomApply()}lastTap=now}
  if(PTRS.size===2){const [a,b]=[...PTRS.values()];pinch={d:Math.hypot(a.x-b.x,a.y-b.y),z:ZM.z}}});
 document.addEventListener('pointermove',e=>{if(!PTRS.has(e.pointerId))return;const p=PTRS.get(e.pointerId),s=stageScale();
+ dragDist+=Math.abs(e.clientX-p.x)+Math.abs(e.clientY-p.y);
  if(PTRS.size===1){ZM.x+=(e.clientX-p.x)/s;ZM.y+=(e.clientY-p.y)/s}
  p.x=e.clientX;p.y=e.clientY;
  if(PTRS.size===2&&pinch){const [a,b]=[...PTRS.values()];const d=Math.hypot(a.x-b.x,a.y-b.y);const nz=Math.min(4,Math.max(1,pinch.z*d/Math.max(1,pinch.d)));ZM.x*=nz/ZM.z;ZM.y*=nz/ZM.z;ZM.z=nz}

@@ -73,7 +73,7 @@ A bugfix update.
 
 ## v0.1
 
-The first public release of **Pokémon XD Dual Screen**: the Android build of the Pokémon XD PC Port with a companion on the second screen, made for dual-screen handhelds like the AYN Thor. The game runs on the top screen; the bottom screen is a live companion in the native XD style that reads everything from your own game as you play.
+The first release of **Pokémon XD Dual Screen**: the Android build of the Pokémon XD PC Port with a companion on the second screen, made for dual-screen handhelds like the AYN Thor. The game runs on the top screen; the bottom screen is a live companion in the native XD style that reads everything from your own game as you play.
 
 ### What you need
 - A dual-screen Android device (made and tested on the AYN Thor). On a one-screen device the game runs as usual, without the companion.

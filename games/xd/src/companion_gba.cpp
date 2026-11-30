@@ -47,6 +47,9 @@ bool PortMenu_Active(void);
 bool PortMenu_Pending(void);
 }
 bool PortXD_PcTradeBusy(void);
+extern "C" uint8_t pokemon_grow_data[];       // the game's experience tables (main.dol, compiled into the port)
+extern "C" uint32_t pokemon_grow_data_number;
+extern const uint16_t lbl_802F2B88[256];      // the game's GBA letters (western; GSmsg.cpp)
 
 namespace {
 
@@ -102,6 +105,20 @@ bool WriteAtomic(const fs::path& to, const void* data, size_t size) {
 bool Rules() {
   if (sRules) return true;
   auto r = std::make_unique<xd::gba::DiscRules>();
+  {
+    /* main.dol is not kept once the game runs: its GBA letters and experience tables from the game's own code */
+    xd::gba::DiscRules::RunningTables t;
+    t.charsWestern = lbl_802F2B88;
+    t.groups = pokemon_grow_data_number > 0 && pokemon_grow_data_number <= 8 ? pokemon_grow_data_number : 6;
+    auto at = [](const uint8_t* p, bool big) {
+      return big ? (uint32_t(p[0]) << 24 | uint32_t(p[1]) << 16 | uint32_t(p[2]) << 8 | p[3]) : (uint32_t(p[3]) << 24 | uint32_t(p[2]) << 16 | uint32_t(p[1]) << 8 | p[0]);
+    };
+    bool big = true;
+    for (int l = 1; l <= 100; l++)
+      if (at(pokemon_grow_data + l * 4, true) < at(pokemon_grow_data + (l - 1) * 4, true)) { big = false; break; }
+    for (uint32_t i = 0; i < t.groups * 101; i++) t.grow.push_back(at(pokemon_grow_data + i * 4, big));
+    xd::gba::DiscRules::SetRunningTables(t);
+  }
   std::string err;
   if (!r->Load(std::string(), err)) {
     sRulesError = err;

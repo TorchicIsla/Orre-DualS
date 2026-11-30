@@ -76,6 +76,11 @@ DiscRules::~DiscRules() = default;
 
 const xd::save::GameNames& DiscRules::Names() const { return impl_->names; }
 
+namespace {
+DiscRules::RunningTables sRunning;
+}
+void DiscRules::SetRunningTables(const RunningTables& t) { sRunning = t; }
+
 bool DiscRules::Load(const std::string& discPath, std::string& error) {
   impl_.reset();
   auto impl = std::make_unique<Impl>();
@@ -95,6 +100,15 @@ bool DiscRules::Load(const std::string& discPath, std::string& error) {
   }
   size_t dolSize = 0;
   const uint8_t* dol = PortDisc_Dol(&dolSize);
+  if (dol == nullptr && running && sRunning.charsWestern != nullptr && sRunning.groups != 0 && sRunning.grow.size() >= sRunning.groups * 101) {
+    for (int i = 0; i < 256; i++) {
+      impl->charsWest[i] = sRunning.charsWestern[i];
+      impl->charsJp[i] = sRunning.charsJapanese != nullptr ? sRunning.charsJapanese[i] : sRunning.charsWestern[i];
+    }
+    impl->growGroups = sRunning.groups;
+    impl->grow.assign(sRunning.grow.begin(), sRunning.grow.begin() + sRunning.groups * 101);
+    return Finish(std::move(impl), error);
+  }
   if (dol == nullptr) {
     error = "the disc has no main.dol";
     return false;
@@ -129,6 +143,10 @@ bool DiscRules::Load(const std::string& discPath, std::string& error) {
   for (size_t i = 0; i < impl->grow.size(); i++) {
     impl->grow[i] = Be32(grow.data() + i * 4);
   }
+  return Finish(std::move(impl), error);
+}
+
+bool DiscRules::Finish(std::unique_ptr<Impl> impl, std::string& error) {
   impl->moves = static_cast<const WazaData*>(impl->Global("waza_data"));
   impl->moveCount = impl->Count("waza_data_number");
   impl->itemIndex = static_cast<const uint16_t*>(impl->Global("item_data_index"));

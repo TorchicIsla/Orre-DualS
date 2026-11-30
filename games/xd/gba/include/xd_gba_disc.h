@@ -5,6 +5,7 @@
 #include <xd_save_names.h>
 
 #include <memory>
+#include <vector>
 #include <string>
 
 namespace xd::gba {
@@ -14,6 +15,14 @@ public:
   DiscRules();
   ~DiscRules() override;
   bool Load(const std::string& discPath, std::string& error);
+  /* Inside the running game the disc's main.dol is no longer kept: its two tables come from the game's own code. */
+  struct RunningTables {
+    const uint16_t* charsJapanese = nullptr; // 256 characters each
+    const uint16_t* charsWestern = nullptr;
+    std::vector<uint32_t> grow;               // groups x 101 experience totals
+    uint32_t groups = 0;
+  };
+  static void SetRunningTables(const RunningTables& t);
   const xd::save::GameNames& Names() const;
 
   bool SpeciesValid(uint16_t species) const override;
@@ -37,6 +46,7 @@ public:
 
 private:
   struct Impl;
+  bool Finish(std::unique_ptr<Impl> impl, std::string& error);
   std::unique_ptr<Impl> impl_;
 };
 

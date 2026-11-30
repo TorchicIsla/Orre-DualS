@@ -39,6 +39,7 @@ extern "C" int PortXD_SpeciesIndexOfNational(int national);
 #include <cstring>
 #include <filesystem>
 #include <initializer_list>
+#include <array>
 #include <set>
 #include <string>
 #include <vector>
@@ -91,6 +92,7 @@ void Sequence_SetVisibility(void* seq, bool visible);
 void Sequence_DoAnimation(void* seq, int index);
 void Sequence_Free(void* seq);
 void GSfsysFreeCache(s32 group);
+u32 floorReadMakeModelResID(u32 id);
 }
 
 extern "C" {
@@ -628,7 +630,9 @@ void SpinView(int idx, int count) {
   ApplyView();
 }
 
+bool (*sMapCaptureHook)(GSgfxLayer* layer, int pass) = nullptr; // the companion's map capture (end of file)
 void OnRender(GSgfxLayer* layer, int pass) {
+  if (sMapCaptureHook != nullptr && sMapCaptureHook(layer, pass)) return;
   if (sStep != Step::Armed || sDrawnThisFrame || layer == nullptr) return;
   Job& job = sJobs[sCurrent];
   if (PoseFrame() >= 0.f && job.refined && !job.face && (job.kind == Kind::Pokemon || job.kind == Kind::Trainer) && sFrame < sFirstPictureFrame + 12) return;
@@ -1469,4 +1473,193 @@ extern "C" void PortXD_CompanionModels(const char* dir, const char* want, int qu
     sStep = Step::Next;
   }
   OnFrame(sLiveFrame);
+}
+
+/* ---- dual-screen companion: the Orre map and its pointer, captured while the world map screen is open ----
+   The world map's own models (its land, and the floating pointer) are already loaded then: nothing is loaded or freed
+   here, they are only drawn once more, from a camera of ours above the whole region, into a hidden canvas.
+   Files: orre_map.png (the region from above), orre_pointer.png (the pointer, transparent) and orre_map.js (where
+   each place lands on orre_map.png, 0..1). */
+namespace {
+int sMapStep = 0; // 0 idle, 1 draw the land, 2 draw the pointer, 3 waiting for the pictures, 4 done, 5 failed
+std::vector<_GSmodel*> sMapModels;
+_GSmodel* sMapPointer = nullptr;
+View sMapView, sPointerView;
+std::string sMapDir, sMapNote;
+std::vector<std::array<float, 3>> sMapPlaces;
+std::vector<int> sMapIds;
+uint32_t sMapFrame = 0;
+constexpr u32 kMapSize = 1024, kPointerSize = 256;
+constexpr u64 kMapKey = 0x4D41503100ull;
+
+void SetView(const View& v) {
+  sView = v;
+  ApplyView();
+}
+
+bool MapCaptureRender(GSgfxLayer* layer, int pass) {
+  if ((sMapStep != 1 && sMapStep != 2) || sDrawnThisFrame || layer == nullptr || pass != kPassXlu || (int)layer->type != 0) return false;
+  if (sMapStep == 1) {
+    SetView(sMapView);
+    UseOwnLights(true);
+    GXCreateFrameBuffer(kMapSize, kMapSize);
+    GXClear(GX_TRUE, GX_TRUE, GX_TRUE, GXColor{18, 28, 48, 255}, 0xFFFFFF);
+    for (_GSmodel* m : sMapModels) GSmodelSetRenderCamera(m, sCamera), GSmodelDrawModel(m, layer, kPassOpa);
+    for (_GSmodel* m : sMapModels) GSmodelDrawModel(m, layer, kPassXlu), GSmodelSetRenderCamera(m, nullptr);
+    AuroraReadbackCaptureColorInStream(sStreams[2], kMapKey);
+    GXRestoreFrameBuffer();
+    UseOwnLights(false);
+    sMapStep = sMapPointer != nullptr ? 2 : 3;
+  } else {
+    SetView(sPointerView);
+    UseOwnLights(true);
+    GSmodelSetRenderCamera(sMapPointer, sCamera);
+    for (int k = 0; k < 2; k++) {
+      GXCreateFrameBuffer(kPointerSize * 2, kPointerSize * 2);
+      GXClear(GX_TRUE, GX_TRUE, GX_TRUE, k == 0 ? GXColor{0, 0, 0, 0} : GXColor{255, 255, 255, 255}, 0xFFFFFF);
+      GSmodelDrawModel(sMapPointer, layer, kPassOpa);
+      GSmodelDrawModel(sMapPointer, layer, kPassXlu);
+      AuroraReadbackCaptureColorInStream(sStreams[k], kMapKey + 1);
+      GXRestoreFrameBuffer();
+    }
+    GSmodelSetRenderCamera(sMapPointer, nullptr);
+    UseOwnLights(false);
+    sMapStep = 3;
+  }
+  GScameraLoadActiveCameraMatrix((int)layer->id);
+  sDrawnThisFrame = true;
+  sMapFrame = sLiveFrame;
+  return true;
+}
+
+bool Fetch(int stream, u64 key, u32 w, u32 h, std::vector<uint8_t>& out) {
+  out.resize(static_cast<size_t>(w) * h * 4);
+  AuroraReadbackDest dest{key, out.data(), w * h * 4, GX_FALSE};
+  AuroraReadbackGet(sStreams[stream], &dest, 1);
+  return dest.found != GX_FALSE;
+}
+
+void MapCaptureCollect() {
+  std::vector<uint8_t> land, black, white;
+  if (!Fetch(2, kMapKey, kMapSize, kMapSize, land) || (sMapPointer != nullptr && (!Fetch(0, kMapKey + 1, kPointerSize * 2, kPointerSize * 2, black) ||
+                                                                                  !Fetch(1, kMapKey + 1, kPointerSize * 2, kPointerSize * 2, white)))) {
+    if (sLiveFrame - sMapFrame > 180) sMapStep = 5, sMapNote += "; the pictures never came back";
+    return;
+  }
+  for (size_t i = 3; i < land.size(); i += 4) land[i] = 255;
+  bool ok = WritePng(sMapDir + kSep + "orre_map.png", kMapSize, kMapSize, land);
+  if (sMapPointer != nullptr) {
+    const int n = static_cast<int>(kPointerSize * 2 * kPointerSize * 2);
+    const auto premul = Unblend(black, white, n);
+    const float side = static_cast<float>(kPointerSize * 2);
+    const auto pic = Resample(premul, kPointerSize * 2, kPointerSize * 2, side * 0.5f, side * 0.5f, side, side, kPointerSize, kPointerSize);
+    ok = WritePng(sMapDir + kSep + "orre_pointer.png", kPointerSize, kPointerSize, pic) && ok;
+  }
+  /* where each place lands on the picture: the same camera, worked out by hand */
+  const View& v = sMapView;
+  const Vec eye = Add(v.target, v.dir, v.dist);
+  const Vec f = Normal(Add(v.target, eye, -1.f));
+  const Vec r = Normal(Cross(f, Vec{0.f, 1.f, 0.f}));
+  const Vec u = Cross(r, f);
+  const float t = std::tan(v.fov * 0.5f * 3.14159265f / 180.f);
+  std::string js = "window.XDOrreMap&&XDOrreMap({\"v\":" + std::to_string(sLiveFrame) + ",\"pts\":[";
+  for (size_t i = 0; i < sMapPlaces.size(); i++) {
+    const Vec d = Add(Vec{sMapPlaces[i][0], sMapPlaces[i][1], sMapPlaces[i][2]}, eye, -1.f);
+    const float z = d.x * f.x + d.y * f.y + d.z * f.z;
+    if (z <= 0.f) continue;
+    const float x = (d.x * r.x + d.y * r.y + d.z * r.z) / (z * t), y = (d.x * u.x + d.y * u.y + d.z * u.z) / (z * t);
+    char b[64];
+    std::snprintf(b, sizeof b, "%s[%d,%.4f,%.4f]", i ? "," : "", sMapIds[i], 0.5f + 0.5f * x, 0.5f - 0.5f * y);
+    js += b;
+  }
+  js += "]});\n";
+  if (FILE* fp = std::fopen((sMapDir + kSep + "orre_map.js").c_str(), "wb")) {
+    std::fwrite(js.data(), 1, js.size(), fp);
+    std::fclose(fp);
+  } else {
+    ok = false;
+  }
+  sMapStep = ok ? 4 : 5;
+  sMapNote += ok ? "; saved" : "; could not write the files";
+}
+}
+
+extern "C" const char* PortXD_CompanionMapNote(void) {
+  static std::string t;
+  t = "step " + std::to_string(sMapStep) + (sMapNote.empty() ? std::string() : ", " + sMapNote);
+  return t.c_str();
+}
+
+/* places: n triples (x, y, z) of the places' icons on the map, ids: their indexes. Returns 1 once the files are saved. */
+extern "C" int PortXD_CompanionMapCapture(const char* dir, const float* places, const int* ids, int n) {
+  if (!sLive) return 0;
+  if (sMapStep == 4) return 1;
+  if (sMapStep == 3) {
+    MapCaptureCollect();
+    return sMapStep == 4 ? 1 : 0;
+  }
+  if (sMapStep == 5 || sMapStep == 1 || sMapStep == 2 || n < 3) return 0;
+  if (LiveBusy()) return 0; // a Pokemon is being drawn: next time
+  if (!sLiveReady) {
+    SetUpDrawing();
+    sLiveReady = sCamera != nullptr && sLights[1] != nullptr && sLights[2] != nullptr;
+    if (!sLiveReady) return 0;
+  }
+  sMapDir = dir;
+  sMapModels.clear();
+  const u32 base = floorReadMakeModelResID(0x18530200);
+  for (u32 i = 0; i < 64; i++) {
+    auto* m = static_cast<_GSmodel*>(GSresGetResourceAllGroup(base | i));
+    if (m == nullptr) break;
+    sMapModels.push_back(m);
+  }
+  sMapPointer = static_cast<_GSmodel*>(GSresGetResourceAllGroup(0x18531013));
+  char b[96];
+  std::snprintf(b, sizeof b, "land models %d (base %08x), pointer %s", (int)sMapModels.size(), (unsigned)base, sMapPointer ? "yes" : "no");
+  sMapNote = b;
+  if (sMapModels.empty()) {
+    sMapStep = 5;
+    return 0;
+  }
+  /* frame the places: their middle, and far enough to see the farthest (one far-off outlier left out) */
+  sMapPlaces.clear(), sMapIds.clear();
+  float cx = 0, cz = 0, cy = 0;
+  for (int i = 0; i < n; i++) sMapPlaces.push_back({places[i * 3], places[i * 3 + 1], places[i * 3 + 2]}), sMapIds.push_back(ids[i]);
+  std::vector<float> dist;
+  for (auto& p : sMapPlaces) cx += p[0], cy += p[1], cz += p[2];
+  cx /= n, cy /= n, cz /= n;
+  for (auto& p : sMapPlaces) dist.push_back(std::hypot(p[0] - cx, p[2] - cz));
+  std::vector<float> sorted = dist;
+  std::sort(sorted.begin(), sorted.end());
+  const float limit = sorted[sorted.size() / 2] * 3.f + 1.f;
+  float x0 = 1e9f, x1 = -1e9f, z0 = 1e9f, z1 = -1e9f;
+  for (size_t i = 0; i < sMapPlaces.size(); i++) {
+    if (dist[i] > limit) continue;
+    x0 = std::min(x0, sMapPlaces[i][0]), x1 = std::max(x1, sMapPlaces[i][0]);
+    z0 = std::min(z0, sMapPlaces[i][2]), z1 = std::max(z1, sMapPlaces[i][2]);
+  }
+  const float R = std::max(x1 - x0, z1 - z0) * 0.5f * 1.25f + 5.f;
+  sMapView.target = Vec{(x0 + x1) * 0.5f, cy, (z0 + z1) * 0.5f};
+  sMapView.dir = Normal(Vec{0.f, 1.f, 0.42f}); // from above, tilted a little, like the game's own map
+  sMapView.fov = 30.f;
+  sMapView.dist = R / std::tan(15.f * 3.14159265f / 180.f);
+  sMapView.r = R * 2.f;
+  /* the pointer: framed by its own size */
+  sPointerView = sMapView;
+  if (sMapPointer != nullptr) {
+    Vec mn{}, mx{};
+    if (ReadBounds(sMapPointer, &mn, &mx)) {
+      const float pr = std::max(1.f, 0.5f * std::sqrt((mx.x - mn.x) * (mx.x - mn.x) + (mx.y - mn.y) * (mx.y - mn.y) + (mx.z - mn.z) * (mx.z - mn.z)));
+      sPointerView.target = Vec{(mn.x + mx.x) * 0.5f, (mn.y + mx.y) * 0.5f, (mn.z + mx.z) * 0.5f};
+      sPointerView.dir = Normal(Vec{std::sin(kYaw0), 0.35f, std::cos(kYaw0)});
+      sPointerView.fov = 30.f;
+      sPointerView.r = pr;
+      sPointerView.dist = pr / std::sin(15.f * 3.14159265f / 180.f) * 1.1f;
+    } else {
+      sMapPointer = nullptr;
+    }
+  }
+  sMapCaptureHook = MapCaptureRender;
+  sMapStep = 1;
+  return 0;
 }

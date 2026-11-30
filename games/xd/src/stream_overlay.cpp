@@ -98,6 +98,8 @@ u32 wazaDataBiosGetName(void* waza);
 void* pokemonSeikakuDataBiosGetPtr(u32 id);
 uint32_t floorGetPlaceName(uint32_t floorID);
 void GSmodelGetPosition(void* model, void* out);
+int PortXD_CompanionMapCapture(const char* dir, const float* places, const int* ids, int n);
+const char* PortXD_CompanionMapNote(void);
 void PortXD_CompanionModels(const char* dir, const char* want, int quiet, int floor);
 const char* PortXD_CompanionModelsNote(void);
 /* the world map's places (decomp: worldMapData.h): room, name, camera view */
@@ -1064,12 +1066,16 @@ void CompanionStatus(int tick, bool dexDone, int nextFace);
 /* 3D models (render_icon.cpp, live mode), the room you are in, and which models are ready */
 std::set<int> sModelRows;
 int sOrreWrites = 0;
+std::vector<float> sMapXYZ;
+std::vector<int> sMapIds;
 void CompanionLive(int tick) {
   const int floor = floordata != nullptr ? static_cast<int>(GSfloorGetCurrent()) : 0;
   static int lastFloor = -1, sameSince = 0;
   if (floor != lastFloor) lastFloor = floor, sameSince = tick;
   const bool battle = fightIsFight() != 0;
-  const bool quiet = floor != 0 && !battle && tick - sameSince > 150;
+  static bool mapOpen = false;
+  if (tick % 30 == 5) mapOpen = GSresGetResourceAllGroup(0x18531000) != nullptr;
+  const bool quiet = floor != 0 && !battle && !mapOpen && tick - sameSince > 150;
   std::string want;
   static std::string lastWant;
   if (tick % 60 == 0) {
@@ -1133,12 +1139,11 @@ void CompanionLive(int tick) {
     fs::remove(sFolder / "orre.js", ec);
     oldRemoved = true;
   }
-  static bool mapOpen = false;
-  if (tick % 30 == 5) mapOpen = GSresGetResourceAllGroup(0x18531000) != nullptr;
   if (mapOpen && !mapWasOpen) mapDone = false;
   mapWasOpen = mapOpen;
   if (mapOpen && !mapDone && tick % 30 == 10 && worldmapXD_data != nullptr && worldmapXD_data_number != nullptr && *worldmapXD_data_number > 0) {
     std::string t = "window.XDOrre&&XDOrre({\"places\":[";
+    sMapXYZ.clear(), sMapIds.clear();
     const int n = *worldmapXD_data_number;
     const int cams = worldmap_cameradata_number != nullptr ? static_cast<int>(*worldmap_cameradata_number) : 0;
     int named = 0;
@@ -1159,6 +1164,8 @@ void CompanionLive(int tick) {
         GSmodelGetPosition(icon, v);
         std::snprintf(b, sizeof b, ",\"p\":[%.1f,%.1f,%.1f]", v[0], v[1], v[2]);
         t += b;
+        sMapXYZ.insert(sMapXYZ.end(), {v[0], v[1], v[2]});
+        sMapIds.push_back(i);
       }
       t += "}";
     }
@@ -1180,6 +1187,9 @@ void CompanionLive(int tick) {
     if (WriteWhole(sFolder / "orre.js", t)) mapDone = true;
     sOrreWrites += mapDone ? 1 : 0;
   }
+  static bool captured = false;
+  if (mapOpen && mapDone && !captured && sMapIds.size() >= 3)
+    captured = PortXD_CompanionMapCapture(sFolder.string().c_str(), sMapXYZ.data(), sMapIds.data(), static_cast<int>(sMapIds.size())) != 0;
   if (tick % 30 == 15 && floor != 0 && !battle) {
     const u32 key = floorGetPlaceName(static_cast<uint32_t>(floor));
     const std::string place = key != 0 ? Utf8Of(GSmsgGetGSchar(key)) : std::string();
@@ -1286,13 +1296,13 @@ void CompanionStatus(int tick, bool dexDone, int nextFace) {
     faces = sSmallHave.size();
   }
   const bool data = pokemon_data != nullptr && pokemon_data_number != nullptr;
-  std::string t = "window.XDStatus&&XDStatus({\"build\":\"companion-9\",\"game_data\":" + std::string(data ? "1" : "0") +
+  std::string t = "window.XDStatus&&XDStatus({\"build\":\"companion-10\",\"game_data\":" + std::string(data ? "1" : "0") +
                   ",\"in_game\":" + (floordata != nullptr && GSfloorGetCurrent() != 0 ? "1" : "0") + ",\"disc_face\":" + JNum(sDiscFaceState) +
                   ",\"faces\":" + JNum(static_cast<int>(faces)) + ",\"next_face\":" + JNum(nextFace) + ",\"rows\":" + JNum(data ? *pokemon_data_number : 0) +
                   ",\"poke_face\":" + (poke_face != nullptr ? "1" : "0") + ",\"pieces\":" + (fs::exists(sFolder / "ui" / "hp2.png", ec) ? "1" : "0") +
                   ",\"fonts\":" + (fs::exists(sFolder / "font" / "xd1.ttf", ec) ? "1" : "0") + ",\"dex\":" + (dexDone ? "1" : "0") +
                   ",\"dex_species\":" + JNum(sDexCount) + ",\"face_hits\":" + JNum(sDiscFaceHits) + ",\"face_misses\":" + JNum(sDiscFaceMisses) +
-                  ",\"face_note\":" + JsonString(sDiscFaceNote) + ",\"models\":" + JsonString(PortXD_CompanionModelsNote()) + ",\"orre_writes\":" + JNum(sOrreWrites) + ",\"party_writes\":" + JNum(static_cast<int>(sWrites)) + ",\"folder\":" + JsonString(sFolder.string()) + "});\n";
+                  ",\"face_note\":" + JsonString(sDiscFaceNote) + ",\"models\":" + JsonString(PortXD_CompanionModelsNote()) + ",\"orre_writes\":" + JNum(sOrreWrites) + ",\"map\":" + JsonString(PortXD_CompanionMapNote()) + ",\"party_writes\":" + JNum(static_cast<int>(sWrites)) + ",\"folder\":" + JsonString(sFolder.string()) + "});\n";
   static std::string last;
   if (t != last && WriteWhole(sFolder / "status.js", t)) last = t;
 }

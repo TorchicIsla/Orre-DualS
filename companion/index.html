@@ -202,6 +202,11 @@ body{display:grid;place-items:center;font-family:var(--f);color:var(--ink);-webk
 .tipbar{margin-top:16px;height:60px;border-radius:16px;background:#050506;box-shadow:inset 0 0 0 3px #6a6a70;display:flex;align-items:center;gap:16px;padding:0 20px;font:600 22px var(--f)}
 .tipbar b{padding:4px 12px;border-radius:8px;background:var(--red);font:800 18px var(--f)}
 .orre2{position:absolute;inset:0}
+.osq{position:absolute;top:0;bottom:0;left:50%;aspect-ratio:1;transform:translateX(-50%);max-width:100%}
+.omap{position:absolute;inset:0;width:100%;height:100%;border-radius:10px}
+.optr{position:absolute;width:64px;height:64px;margin:-64px 0 0 -32px;animation:bob2 1.2s ease-in-out infinite;pointer-events:none;filter:drop-shadow(0 4px 6px #000a)}
+@keyframes bob2{0%,100%{transform:translateY(-6px)}50%{transform:translateY(4px)}}
+@media(prefers-reduced-motion:reduce){.optr{animation:none}}
 .orre2 .dot{position:absolute;width:14px;height:14px;margin:-7px 0 0 -7px;border-radius:50%;background:#fff;box-shadow:0 0 0 3px #111}
 .orre2 .dot.v{background:#ffd84a}.orre2 .dot.on{background:#ff4b3a;box-shadow:0 0 0 3px #111,0 0 16px #ff4b3a}
 .orre2 .lbl{position:absolute;transform:translate(-50%,10px);font:700 14px var(--f);color:#ddd;white-space:nowrap;text-shadow:1px 1px 0 #000}
@@ -293,7 +298,7 @@ function map(){
  if(mapAll){$('p1').innerHTML=`<div class="here"><div class="pin2"></div><div><h2 class="tx">ORRE</h2><p class="tx">Every place · red: you are here · yellow: visited</p></div><button class="livechip off" id="golive">MY AREA</button></div>
   <div class="frame" style="height:540px;position:relative"><div class="orre2">${orreDots(true)||'<span style="position:absolute;inset:0;display:grid;place-items:center;color:#888;font:700 26px var(--f);text-align:center;padding:40px">Open the world map in the game once: the places are read while it is on screen.</span>'}</div></div>
   ${ORRE?`<details style="margin-top:8px;font:600 16px monospace;color:#9f9"><summary style="font:700 18px var(--f);color:#5fe3ff">Raw map data (for checking)</summary><div style="max-height:300px;overflow:auto;white-space:pre-wrap;word-break:break-all;background:#000;padding:10px;border-radius:8px">${esc(ORRERAW)}\n${ORRE.slice(0,40).map(q=>`${q.i} floor ${q.floor} cam ${q.cam} sel ${q.sel} flag ${q.flag} | ${q.name} | ${q.place||''} | ${(q.p||[]).join(', ')}`).map(esc).join('\n')}</div></details>`:''}
-  <div class="tx" style="font:600 16px var(--f);color:#5fe3ff;margin-top:6px">Place positions come from the world map's own icons. The game's own map picture comes next.</div>`;return}
+  <div class="tx" style="font:600 16px var(--f);color:#5fe3ff;margin-top:6px">Open the world map in the game once: its picture and pointer are saved from it.</div>`;return}
  const place=viewPlace||PLACE||(data.area||'');
  if(!place&&!DEX){$('p1').innerHTML=`<div class="memo" style="height:300px"><div class="tab tx">MAP</div><div class="box tx" style="font:600 28px/1.5 var(--f)">Waiting for the game's data…</div></div>`;return}
  const sh=DEX?shadowsAt(place):data.shadows.map(x=>({id:0,who:'',lv:0,s:x[1]==='snag'?'snag':x[1]==='seen'?'seen':'no',name:x[0]}));
@@ -317,7 +322,12 @@ let tipN=0;function purify(){
 }
 let ORRE=null;
 let orreKey='',ORRERAW='';window.XDOrre=o=>{if(!o||!o.places||!o.places.length)return;const k=JSON.stringify(o.places);if(k===orreKey)return;orreKey=k;ORRE=o.places;ORRERAW=o.raw||'';if(PAGES[cur]==='ph')home();if(PAGES[cur]==='p1')map()};
+let OMAP=null;window.XDOrreMap=m=>{if(!m||!m.pts||(OMAP&&OMAP.v===m.v))return;OMAP=m;if(PAGES[cur]==='ph')home();if(PAGES[cur]==='p1')map()};
 function orreDots(withLabels){
+ if(OMAP&&ORRE){const by={};for(const q of ORRE)by[q.i]=q;
+  const dots=OMAP.pts.filter(p=>by[p[0]]&&p[1]>=0&&p[1]<=1&&p[2]>=0&&p[2]<=1).map(p=>{const q=by[p[0]],nm=q.place||q.name,L=p[1]*100,T=p[2]*100,on=norm(nm)===norm(PLACE),v=VISITED.some(x=>norm(x)===norm(nm));
+   return `<span class="dot ${on?'on':v?'v':''}" style="left:${L}%;top:${T}%"></span>${on?`<img class="optr" src="orre_pointer.png?v=${OMAP.v}" alt="" style="left:${L}%;top:${T}%" onerror="this.replaceWith(Object.assign(document.createElement('span'),{className:'ptr',style:this.style.cssText}))">`:''}${withLabels?`<span class="lbl" style="left:${L}%;top:${T}%">${esc(nm)}</span>`:''}`}).join('');
+  return `<div class="osq"><img class="omap" src="orre_map.png?v=${OMAP.v}" alt="">${dots}</div>`}
  const P=(ORRE||[]).filter(x=>x.p&&(x.place||x.name));if(!P.length)return '';
  let x0=1e9,x1=-1e9,z0=1e9,z1=-1e9;for(const q of P){x0=Math.min(x0,q.p[0]);x1=Math.max(x1,q.p[0]);z0=Math.min(z0,q.p[2]);z1=Math.max(z1,q.p[2])}
  const W=(x1-x0)||1,H=(z1-z0)||1;
@@ -453,10 +463,10 @@ let dexLoaded=false;
 const load=(f,id)=>{const o=$(id);if(o)o.remove();const sc=document.createElement('script');sc.id=id;sc.src=f+'?t='+Date.now();document.head.append(sc)};
 if(location.protocol!=='https:'){
  load('party.js','feed');setInterval(()=>load('party.js','feed'),1000);
- const slow=()=>{if(!dexLoaded)load('dex.js','dexf');load('memo.js','memof');load('status.js','statf');load('models.js','modf');load('where.js','wheref');load('orre.js','orref')};slow();setInterval(slow,3000);
+ const slow=()=>{if(!dexLoaded)load('dex.js','dexf');load('memo.js','memof');load('status.js','statf');load('models.js','modf');load('where.js','wheref');load('orre.js','orref');load('orre_map.js','omapf')};slow();setInterval(slow,3000);
 }
 let taps=0;$('ball').onclick=()=>{if(++taps<3)return setTimeout(()=>taps=0,900);taps=0;const p=$('stat');
- if(p.classList.toggle('on'))p.textContent='Companion status (tap the ball 3 times to close)\npage: companion-9\n\n'+(STATUS?JSON.stringify(STATUS,null,1):'status.js not written yet')+'\n\ndex: '+(dexLoaded?Object.keys(DEX).length+' species':'not loaded')+'\nmemo: '+data.memo.length+' entries\npieces: '+PIECES};
+ if(p.classList.toggle('on'))p.textContent='Companion status (tap the ball 3 times to close)\npage: companion-10\n\n'+(STATUS?JSON.stringify(STATUS,null,1):'status.js not written yet')+'\n\ndex: '+(dexLoaded?Object.keys(DEX).length+' species':'not loaded')+'\nmemo: '+data.memo.length+' entries\npieces: '+PIECES};
 const pi=new Image();pi.onload=()=>{PIECES=true;$('stage').classList.add('pieces');party()};pi.src='ui/hp2.png';
 let start=0;try{start=+localStorage.getItem('xdpage')||0}catch(e){}show(start);
 }

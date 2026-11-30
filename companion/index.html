@@ -151,7 +151,10 @@ body{display:grid;place-items:center;font-family:var(--f);color:var(--ink);-webk
 .mtabs button{height:36px;padding:0 14px;border-radius:18px;border:0;background:#111;box-shadow:inset 0 0 0 2px #555;font:800 16px var(--f);color:#bbb}
 .mtabs button.on{background:linear-gradient(180deg,#f0423e,var(--red));color:#fff;box-shadow:inset 0 0 0 2px #111}
 .ent.unk{background:#141417}.ent.unk b{color:#666;letter-spacing:2px}.ent.unk .ic{box-shadow:inset 0 0 0 3px #333}
-.ent.unk .ic img{filter:brightness(0)}.ent.unk .lt{color:#222}
+.ent.unk .ic img{filter:var(--sil)}.ent.unk .lt{color:#222}
+:root{--sil:brightness(0) drop-shadow(0 0 1.5px rgba(170,190,240,.75))}
+.ent.unk .ic,.sf.unk,.f3.unk,.mosaic span.s,.pic.unk{background:radial-gradient(circle at 50% 40%,#4a5266,#1a1d26 78%)}
+.sf.unk img,.f3.unk img,.mosaic span.s img,.pic.unk img{filter:var(--sil)}
 .here{display:flex;align-items:center;gap:18px;margin-bottom:14px}
 .pin2{width:54px;height:54px;border-radius:50% 50% 50% 0;rotate:-45deg;background:linear-gradient(135deg,#ff6a5a,#b0101a);box-shadow:0 0 18px rgba(255,80,60,.7);flex:none}
 .here h2{margin:0;font:italic 800 46px/1 var(--f)}.here p{margin:4px 0 0;color:#a9a9b2;font:700 22px var(--f)}
@@ -161,7 +164,7 @@ body{display:grid;place-items:center;font-family:var(--f);color:var(--ink);-webk
 .sp{display:flex;align-items:center;gap:14px;min-height:76px;border-top:2px solid #222;font:700 26px var(--f)}
 .sp:first-child{border-top:0}.sp small{display:block;color:#a9a9b2;font:600 19px var(--f)}
 .sf{position:relative;width:60px;height:60px;border-radius:50%;flex:none;background:radial-gradient(circle at 50% 40%,#5a3a8a,#1a0a33 75%);box-shadow:inset 0 0 0 3px #b47aff;overflow:hidden;display:grid;place-items:center;font:800 24px var(--f);color:#d8bfff}
-.sf img{position:absolute;inset:0;width:100%;height:100%;object-fit:contain}.sf.unk{background:#111;box-shadow:inset 0 0 0 3px #444}.sf.unk img{filter:brightness(0)}
+.sf img{position:absolute;inset:0;width:100%;height:100%;object-fit:contain}.sf.unk{background:#111;box-shadow:inset 0 0 0 3px #444}
 .ar{display:flex;gap:10px;margin-top:16px;overflow-x:auto;scroll-snap-type:x mandatory}
 .ar button{flex:none;scroll-snap-align:start;height:52px;padding:0 20px;border-radius:26px;border:0;background:#111;color:#888;font:800 20px var(--f);box-shadow:inset 0 0 0 3px #444}
 .ar button.v{color:#ddd;box-shadow:inset 0 0 0 3px #777}.ar button.on{background:linear-gradient(180deg,#f0423e,var(--red));color:#fff;box-shadow:inset 0 0 0 3px #111}
@@ -196,13 +199,18 @@ body{display:grid;place-items:center;font-family:var(--f);color:var(--ink);-webk
 .hs{border-radius:14px;background:#000a;box-shadow:inset 0 0 0 2px #555;padding:12px 16px;font:700 20px var(--f);color:#ccc;display:flex;align-items:center;gap:12px;min-height:72px}
 .hs b{font:800 34px var(--n);color:#fff}
 .faces3{display:flex;gap:8px;margin-left:auto}.f3{position:relative;width:44px;height:44px;border-radius:50%;overflow:hidden;background:#000;box-shadow:inset 0 0 0 3px #333}
-.f3 img{position:absolute;inset:0;width:100%;height:100%;object-fit:contain}.f3.sn{box-shadow:inset 0 0 0 3px #b47aff}.f3.unk img{filter:brightness(0)}
+.f3 img{position:absolute;inset:0;width:100%;height:100%;object-fit:contain}.f3.sn{box-shadow:inset 0 0 0 3px #b47aff}
 .row3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:18px;height:360px}
 .row3 .tile{display:block;height:360px}.row3 .tile .art{display:block;height:262px;flex:none;margin-bottom:12px}
 .tipbar{margin-top:16px;height:60px;border-radius:16px;background:#050506;box-shadow:inset 0 0 0 3px #6a6a70;display:flex;align-items:center;gap:16px;padding:0 20px;font:600 22px var(--f)}
 .tipbar b{padding:4px 12px;border-radius:8px;background:var(--red);font:800 18px var(--f)}
 .orre2{position:absolute;inset:0}
 .orre2{container-type:size}
+.zoomable{touch-action:none}
+.zoomable .osq{transform:translate(-50%,-50%) translate(var(--tx,0px),var(--ty,0px)) scale(var(--z,1));transform-origin:50% 50%}
+.zoomable .osq .dot,.zoomable .osq .lbl,.zoomable .osq .optr{scale:calc(1 / var(--z,1))}
+.zoomable .osq .optr{transform-origin:50% 100%}.zoomable .osq .lbl{transform-origin:0 0}
+.orre2 .lbl.up{transform:translate(-50%,calc(-100% - 10px))}
 .osq{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);width:min(100cqw,calc(100cqh * var(--a,1)));height:min(100cqh,calc(100cqw / var(--a,1)))}
 .omap{position:absolute;inset:0;width:100%;height:100%;border-radius:10px}
 .optr{position:absolute;width:64px;height:64px;margin:-64px 0 0 -32px;animation:bob2 1.2s ease-in-out infinite;pointer-events:none;filter:drop-shadow(0 4px 6px #000a)}
@@ -297,9 +305,9 @@ function shadowsAt(place){const out=[];if(!DEX)return out;for(const k in DEX){co
  const id=+k,s=CAUGHT.has(id)?'snag':SEEN.has(id)?'seen':'no';out.push({id,who:w[0],lv:w[2],s,name:s==='no'?'?????':d.name})}}return out}
 function map(){
  if(mapAll){$('p1').innerHTML=`<div class="here"><div class="pin2"></div><div><h2 class="tx">ORRE</h2><p class="tx">Every place · red: you are here · yellow: visited</p></div><button class="livechip off" id="golive">MY AREA</button></div>
-  <div class="frame" style="height:540px;position:relative"><div class="orre2">${orreDots(true)||'<span style="position:absolute;inset:0;display:grid;place-items:center;color:#888;font:700 26px var(--f);text-align:center;padding:40px">Open the world map in the game once: the places are read while it is on screen.</span>'}</div></div>
-  ${ORRE?`<details style="margin-top:8px;font:600 16px monospace;color:#9f9"><summary style="font:700 18px var(--f);color:#5fe3ff">Raw map data (for checking)</summary><div style="max-height:300px;overflow:auto;white-space:pre-wrap;word-break:break-all;background:#000;padding:10px;border-radius:8px">${esc(ORRERAW)}\n${ORRE.slice(0,40).map(q=>`${q.i} floor ${q.floor} cam ${q.cam} sel ${q.sel} flag ${q.flag} | ${q.name} | ${q.place||''} | ${(q.p||[]).join(', ')}`).map(esc).join('\n')}</div></details>`:''}
-  <div class="tx" style="font:600 16px var(--f);color:#5fe3ff;margin-top:6px">Open the world map in the game once: its picture and pointer are saved from it.</div>`;return}
+  <div class="frame" style="height:540px;position:relative;overflow:hidden"><div class="orre2 zoomable">${orreDots(true)||'<span style="position:absolute;inset:0;display:grid;place-items:center;color:#888;font:700 26px var(--f);text-align:center;padding:40px">Open the world map in the game once: the places are read while it is on screen.</span>'}</div></div>
+  ${ORRE&&!OMAP?`<details style="margin-top:8px;font:600 16px monospace;color:#9f9"><summary style="font:700 18px var(--f);color:#5fe3ff">Raw map data (for checking)</summary><div style="max-height:300px;overflow:auto;white-space:pre-wrap;word-break:break-all;background:#000;padding:10px;border-radius:8px">${esc(ORRERAW)}\n${ORRE.slice(0,40).map(q=>`${q.i} floor ${q.floor} cam ${q.cam} sel ${q.sel} flag ${q.flag} | ${q.name} | ${q.place||''} | ${(q.p||[]).join(', ')}`).map(esc).join('\n')}</div></details>`:''}
+  <div class="tx" style="font:600 16px var(--f);color:#5fe3ff;margin-top:6px">Pinch to zoom, drag to move, double-tap to reset.</div>`;requestAnimationFrame(()=>{zoomApply();declutter()});return}
  const place=viewPlace||PLACE||(data.area||'');
  if(!place&&!DEX){$('p1').innerHTML=`<div class="memo" style="height:300px"><div class="tab tx">MAP</div><div class="box tx" style="font:600 28px/1.5 var(--f)">Waiting for the game's data…</div></div>`;return}
  const sh=DEX?shadowsAt(place):data.shadows.map(x=>({id:0,who:'',lv:0,s:x[1]==='snag'?'snag':x[1]==='seen'?'seen':'no',name:x[0]}));
@@ -323,11 +331,37 @@ let tipN=0;function purify(){
 }
 let ORRE=null;
 let orreKey='',ORRERAW='';window.XDOrre=o=>{if(!o||!o.places||!o.places.length)return;const k=JSON.stringify(o.places);if(k===orreKey)return;orreKey=k;ORRE=o.places;ORRERAW=o.raw||'';if(PAGES[cur]==='ph')home();if(PAGES[cur]==='p1')map()};
+const ZM={z:1,x:0,y:0};
+function zoomApply(){const q=document.querySelector('.zoomable .osq');if(!q)return;const f=q.parentElement,W=f.clientWidth,H=f.clientHeight,w=q.offsetWidth,h=q.offsetHeight;
+ ZM.z=Math.min(4,Math.max(1,ZM.z));const mx=Math.max(0,(w*ZM.z-W)/2),my=Math.max(0,(h*ZM.z-H)/2);ZM.x=Math.min(mx,Math.max(-mx,ZM.x));ZM.y=Math.min(my,Math.max(-my,ZM.y));
+ q.style.setProperty('--z',ZM.z);q.style.setProperty('--tx',ZM.x+'px');q.style.setProperty('--ty',ZM.y+'px')}
+function declutter(){const q=document.querySelector('.zoomable .osq');if(!q)return;const QW=q.offsetWidth;
+ const put=[...q.querySelectorAll('.dot')].map(d=>({x:d.offsetLeft-9,y:d.offsetTop-9,w:18,h:18}));
+ const ptr=q.querySelector('.optr');if(ptr)put.push({x:ptr.offsetLeft-32,y:ptr.offsetTop-70,w:64,h:70});
+ for(const l of [...q.querySelectorAll('.lbl')].sort((a,b)=>a.offsetTop-b.offsetTop)){l.style.marginTop='0px';l.style.marginLeft='0px';const w=l.offsetWidth,h=l.offsetHeight,up=l.classList.contains('up');
+  const x0=l.offsetLeft-w/2,y0=up?l.offsetTop-h-10:l.offsetTop+10;
+  /* under the dot, then beside it, then above, then further down */
+  const tries=[[0,0],[w/2+14,-h/2-10],[-w/2-14,-h/2-10],[0,-h-24],[0,h],[w/2+14,-h/2-10+h],[-w/2-14,-h/2-10+h],[0,2*h],[0,-2*h-24]];
+  let pick=null;
+  for(const [dx,dy] of tries){let x=x0+dx;x=Math.min(QW-4-w,Math.max(4,x));const y=y0+dy;if(!put.some(r=>x<r.x+r.w&&r.x<x+w&&y<r.y+r.h&&r.y<y+h)){pick=[x-x0,dy];break}}
+  if(!pick){const x=Math.min(QW-4-w,Math.max(4,x0));pick=[x-x0,0]}
+  l.style.marginLeft=`calc(${pick[0]}px / var(--z,1))`;l.style.marginTop=`calc(${pick[1]}px / var(--z,1))`;put.push({x:x0+pick[0],y:y0+pick[1],w,h})}}
+const PTRS=new Map();let pinch=null,lastTap=0;
+function stageScale(){return parseFloat(($('stage').style.transform.match(/scale\(([^)]+)\)/)||[0,1])[1])||1}
+document.addEventListener('pointerdown',e=>{const f=e.target.closest('.zoomable');if(!f)return;PTRS.set(e.pointerId,{x:e.clientX,y:e.clientY});
+ if(PTRS.size===1){const now=performance.now();if(now-lastTap<300){ZM.z=1;ZM.x=0;ZM.y=0;zoomApply()}lastTap=now}
+ if(PTRS.size===2){const [a,b]=[...PTRS.values()];pinch={d:Math.hypot(a.x-b.x,a.y-b.y),z:ZM.z}}});
+document.addEventListener('pointermove',e=>{if(!PTRS.has(e.pointerId))return;const p=PTRS.get(e.pointerId),s=stageScale();
+ if(PTRS.size===1){ZM.x+=(e.clientX-p.x)/s;ZM.y+=(e.clientY-p.y)/s}
+ p.x=e.clientX;p.y=e.clientY;
+ if(PTRS.size===2&&pinch){const [a,b]=[...PTRS.values()];const d=Math.hypot(a.x-b.x,a.y-b.y);const nz=Math.min(4,Math.max(1,pinch.z*d/Math.max(1,pinch.d)));ZM.x*=nz/ZM.z;ZM.y*=nz/ZM.z;ZM.z=nz}
+ zoomApply()});
+const ptrUp=e=>{PTRS.delete(e.pointerId);if(PTRS.size<2)pinch=null};document.addEventListener('pointerup',ptrUp);document.addEventListener('pointercancel',ptrUp);
 let OMAP=null;window.XDOrreMap=m=>{if(!m||!m.pts||(OMAP&&OMAP.v===m.v))return;OMAP=m;if(PAGES[cur]==='ph')home();if(PAGES[cur]==='p1')map()};
 function orreDots(withLabels){
  if(OMAP&&ORRE){const by={};for(const q of ORRE)by[q.i]=q;
   const cl=v=>Math.min(0.97,Math.max(0.03,v));const dots=OMAP.pts.filter(p=>by[p[0]]).map(p=>{const q=by[p[0]],off=p[1]<0||p[1]>1||p[2]<0||p[2]>1,nm=(q.place||q.name)+(off?' ➜':''),L=cl(p[1])*100,T=cl(p[2])*100,on=norm(nm)===norm(PLACE),v=VISITED.some(x=>norm(x)===norm(nm));
-   return `<span class="dot ${on?'on':v?'v':''}" style="left:${L}%;top:${T}%"></span>${on?`<img class="optr" src="orre_pointer.png?v=${OMAP.v}" alt="" style="left:${L}%;top:${T}%" onerror="this.replaceWith(Object.assign(document.createElement('span'),{className:'ptr',style:this.style.cssText}))">`:''}${withLabels?`<span class="lbl" style="left:${L}%;top:${T}%">${esc(nm)}</span>`:''}`}).join('');
+   return `<span class="dot ${on?'on':v?'v':''}" style="left:${L}%;top:${T}%"></span>${on?`<img class="optr" src="orre_pointer.png?v=${OMAP.v}" alt="" style="left:${L}%;top:${T}%" onerror="this.replaceWith(Object.assign(document.createElement('span'),{className:'ptr',style:this.style.cssText}))">`:''}${withLabels?`<span class="lbl${off&&T>50?' up':''}" style="left:${L}%;top:${T}%">${esc(nm)}</span>`:''}`}).join('');
   return `<div class="osq" style="--a:${OMAP.a||1}"><img class="omap" src="orre_map.png?v=${OMAP.v}" alt="">${dots}</div>`}
  const P=(ORRE||[]).filter(x=>x.p&&(x.place||x.name));if(!P.length)return '';
  let x0=1e9,x1=-1e9,z0=1e9,z1=-1e9;for(const q of P){x0=Math.min(x0,q.p[0]);x1=Math.max(x1,q.p[0]);z0=Math.min(z0,q.p[2]);z1=Math.max(z1,q.p[2])}
@@ -340,7 +374,8 @@ function home(){
   return `<button class="mini2 ${m.shadow?'sh':''} ${m.hp<=0?'ft':''}" data-slot="${i}"><span class="fc">${pic(m)}</span><div class="nm2 tx">${esc(m.name)}<div class="hp"><i class="fill ${hc(p)}" style="width:${p}%"></i></div></div></button>`}).join('');
  const place=PLACE||data.area||'';const sh=place?shadowsAt(place):[];const sn=sh.filter(x=>x.s==='snag').length;
  const caught=[...CAUGHT],seenN=SEEN.size||data.memo.length;
- const mos=Array.from({length:18},(_,k)=>{const id=caught[k];return id?`<span><img src="faces/${id}_small.png" alt="" onerror="this.remove()"></span>`:'<span class="s"></span>'}).join('');
+ let rest=[];try{rest=national().filter(e=>!CAUGHT.has(e.id)).map(e=>e.id)}catch(e){}
+ const mos=Array.from({length:18},(_,k)=>{const id=caught[k],sid=rest[k-caught.length];return id?`<span><img src="faces/${id}_small.png" alt="" onerror="this.remove()"></span>`:`<span class="s">${sid?`<img src="faces/${sid}_small.png" alt="" onerror="this.remove()">`:''}</span>`}).join('');
  const shp=P.filter(m=>m.shadow).slice(0,3);
  $('ph').innerHTML=`<div class="strip2">${sl}</div>
  <button class="tile here2" id="yah"><div class="hrow"><div class="pin3"></div><div style="flex:1;min-width:0"><div class="yah">YOU ARE HERE</div><div class="pl tx">${esc((place||'—').toUpperCase())}</div><div class="sub">${place?'Tap to open this area':'Waiting for the game…'}</div></div><span class="go tx">AREA ▶</span></div>
@@ -381,7 +416,7 @@ function info(id){ /* sample entries, or the live species from dex.js */
  return {name:d.name,types:d.t,ability:d.ab.join(' / '),found,stats:d.b,evo,moves:d.mv,cat:d.cat,e:d.e,ws:d.ws,wp:d.wp};
 }
 let entryTab='moves',entryId=0;const WANT=new Set();
-function wantModel(row){if(!row||WANT.has(row))return;WANT.add(row);try{window.XDNative&&XDNative.want([...WANT].slice(-40).join(','))}catch(e){}}
+function wantModel(row){if(!row||WANT.has(row))return;WANT.add(row);try{window.XDNative&&XDNative.want([...WANT].slice(-40).join(','))}catch(e){}} /* 25 = a still pose, i25 = its idle loop, s25 = its turn */
 function entry(id){
  const e=findEntry(id);if(!e)return;entryId=id;const unk=e.s==='unk';const d=unk?null:info(id);
  if(!unk)wantModel(id);
@@ -397,7 +432,7 @@ function entry(id){
    ${memo('EVOLUTION',d.evo.length>1?`<div class="evo tx">${d.evo.map((x,k)=>(k===1?'<span>▶</span>':'')+`<span class="e ${x[0]===d.name?'me':''}">${esc(x[0])}${x[1]?` <small>${esc(x[1])}</small>`:''}</span>`).join('')}</div>`:'<div class="evo tx" style="color:#888">Does not evolve.</div>')}
   </div><div style="position:relative;min-height:0">${right}${tabs}</div></div>`;
  $('dexs').innerHTML=`<button class="back" id="bk"><i>B</i>BACK</button>
- <div class="dtop"><div class="frame info"><div class="hd tx"><span class="lv">No.${String(e.n).padStart(3,'0')}</span><span>${esc(e.name)}</span></div><div class="pic">${unk?pic(e):modelBox(id,e)}</div></div>
+ <div class="dtop"><div class="frame info"><div class="hd tx"><span class="lv">No.${String(e.n).padStart(3,'0')}</span><span>${esc(e.name)}</span></div><div class="pic${unk?' unk':''}">${unk?pic(e):modelBox(id,e)}</div></div>
  <div class="rows">${row('TYPE',d?d.types.map(t=>`<span class="ty" style="background:${tyc(t)}">${esc(t.toUpperCase())}</span>`).join(''):'—')}${row('ABILITY',d?esc(d.ability):'—')}${row('MEMO',st)}${row('FOUND',d&&d.found?esc(d.found):'—')}</div></div>${body}`;
  $('dexs').classList.add('on');$('title').textContent='POKéMON DATA';
  $('dexs').querySelectorAll('.dbot .memo').forEach(m=>m.style.height='100%');
@@ -405,21 +440,28 @@ function entry(id){
 }
 $('dexs').addEventListener('click',e=>{const t=e.target.closest('[data-tab]');if(t){entryTab=t.dataset.tab;entry(entryId)}});
 /* ---- 3D models: idle loop and turntable strips the game draws into faces/ (models.js says which are ready) ---- */
-let MODELS={};const MV=new WeakMap(),IMGS={};
+let MODELS={};const IMGS={};
 function strip(row,kind){const k=row+'_'+kind;if(!IMGS[k]){const im=new Image();im.src=`faces/${k}.png?v=${(MODELS[row]&&MODELS[row][kind]||[]).join('_')}`;IMGS[k]=im}return IMGS[k]}
+const MVR={};function mst(row){return MVR[row]||(MVR[row]={mode:'still',paused:true,spin:0,t0:0,pt:0,vel:0,want:''})}
+function playLabel(row){const st=mst(row);return st.want==='idle'?'… LOADING':st.mode==='idle'&&!st.paused?'❚❚ PAUSE':'▶ PLAY'}
 function modelBox(row,m){
- if(row&&MODELS[row]&&MODELS[row].idle)return `<div class="mv3" data-row="${row}"><span class="floor"></span><canvas></canvas>${MODELS[row].spin?'<div class="hint tx">◀ DRAG TO TURN ▶</div>':''}<div class="ctl"><button data-act="idle">❚❚ IDLE</button><button data-act="reset">⟲</button></div></div>`;
+ const M=row&&MODELS[row];
+ if(M&&(M.still||M.idle))return `<div class="mv3" data-row="${row}"><span class="floor"></span><canvas></canvas><div class="hint tx">${M.spin?'◀ DRAG TO TURN ▶':mst(row).want==='spin'?'GETTING THE TURN READY…':'◀ DRAG TO TURN ▶'}</div><div class="ctl"><button data-act="play">${playLabel(row)}</button><button data-act="reset">⟲</button></div></div>`;
  return pic(m)+(row&&location.protocol!=='https:'?'<div class="mv3" style="pointer-events:none"><div class="wait">3D model on its way…</div></div>':'');
 }
 window.XDModels=m=>{const before=JSON.stringify(MODELS);MODELS=m||{};if(JSON.stringify(MODELS)===before)return;for(const k in IMGS)delete IMGS[k];
  if($('dexs').classList.contains('on'))entry(entryId);else if(PAGES[cur]==='p0')party();else if(PAGES[cur]==='ph')home()};
 function frameDraw(t){
  for(const box of document.querySelectorAll('.mv3[data-row]')){
-  let st=MV.get(box);const row=+box.dataset.row;if(!st){st={mode:'idle',paused:false,spin:0,t0:t,pt:0};MV.set(box,st)}
-  const meta=MODELS[row]&&MODELS[row][st.mode];if(!meta)continue;const [n,fps,w,h]=meta,im=strip(row,st.mode);if(!im.complete||!im.naturalWidth)continue;
+  const row=+box.dataset.row,st=mst(row),M=MODELS[row]||{};
+  if(st.want==='idle'&&M.idle){st.want='';st.mode='idle';st.paused=false;st.t0=t;const b=box.querySelector('[data-act=play]');if(b)b.textContent=playLabel(row)}
+  if(st.want==='spin'&&M.spin){st.want='';const h=box.querySelector('.hint');if(h)h.textContent='◀ DRAG TO TURN ▶'}
+  let kind=st.mode;if(kind==='still'&&!M.still)kind='idle';if(kind==='spin'&&!M.spin)kind=M.still?'still':'idle';
+  const meta=M[kind];if(!meta)continue;const [n,fps,w,h]=meta,im=strip(row,kind);if(!im.complete||!im.naturalWidth)continue;
+  if(kind!==st.mode&&st.mode!=='spin'&&kind==='idle'&&st.mode==='still'){st.paused=true;st.pt=0}
   const cv=box.querySelector('canvas'),W=cv.clientWidth,H=cv.clientHeight;if(cv.width!==W||cv.height!==H){cv.width=W;cv.height=H}
-  if(st.mode==='spin'&&!drag&&st.vel){st.spin=((st.spin+st.vel)%n+n)%n;st.vel*=0.92;if(Math.abs(st.vel)<0.01)st.vel=0}
-  let f=st.mode==='spin'?st.spin:(st.paused?st.pt:((t-st.t0)/1000*fps)%n);if(st.mode==='idle'&&!st.paused)st.pt=f;
+  if(kind==='spin'&&!drag&&st.vel){st.spin=((st.spin+st.vel)%n+n)%n;st.vel*=0.92;if(Math.abs(st.vel)<0.01)st.vel=0}
+  let f=kind==='still'?0:kind==='spin'?st.spin:(st.paused?st.pt:((t-st.t0)/1000*fps)%n);if(kind==='idle'&&!st.paused)st.pt=f;
   const i=Math.floor(f)%n,k=(i+1)%n,a=f-Math.floor(f);
   const sc=Math.min(W/w,H/h)*0.92,dw=w*sc,dh=h*sc,ctx=cv.getContext('2d'),x=(W-dw)/2,y=(H-dh)/2;ctx.clearRect(0,0,W,H);
   ctx.globalAlpha=1;ctx.drawImage(im,i*w,0,w,h,x,y,dw,dh);if(a>0.02){ctx.globalAlpha=a;ctx.drawImage(im,k*w,0,w,h,x,y,dw,dh);ctx.globalAlpha=1}
@@ -427,12 +469,15 @@ function frameDraw(t){
  requestAnimationFrame(frameDraw);
 }
 requestAnimationFrame(frameDraw);
-$('stage').addEventListener('click',e=>{const b=e.target.closest('.mv3 [data-act]');if(!b)return;e.stopPropagation();const box=b.closest('.mv3'),st=MV.get(box);if(!st)return;
- if(b.dataset.act==='reset'){st.mode='idle';st.paused=false;box.querySelector('[data-act=idle]').textContent='❚❚ IDLE'}
- else{if(st.mode!=='idle'){st.mode='idle'}else st.paused=!st.paused;b.textContent=st.paused?'▶ IDLE':'❚❚ IDLE'}},true);
+$('stage').addEventListener('click',e=>{const b=e.target.closest('.mv3 [data-act]');if(!b)return;e.stopPropagation();const box=b.closest('.mv3'),row=+box.dataset.row,st=mst(row),M=MODELS[row]||{};
+ if(b.dataset.act==='reset'){st.mode='still';st.paused=true;st.pt=0;st.spin=0;st.vel=0;if(st.want==='idle')st.want=''}
+ else if(!M.idle){st.want='idle';wantModel('i'+row)}
+ else if(st.mode!=='idle'){st.mode='idle';st.paused=false;st.t0=performance.now()-st.pt*1000/(M.idle[1]||30)}
+ else{st.paused=!st.paused;if(!st.paused)st.t0=performance.now()-st.pt*1000/(M.idle[1]||30)}
+ b.closest('.ctl').querySelector('[data-act=play]').textContent=playLabel(row)},true);
 let drag=null;
-$('stage').addEventListener('pointerdown',e=>{const box=e.target.closest('.mv3[data-row]');if(!box||e.target.closest('[data-act]'))return;const row=+box.dataset.row,st=MV.get(box);
- if(!st||!MODELS[row]||!MODELS[row].spin)return;st.mode='spin';st.vel=0;drag={box,st,x:e.clientX,start:st.spin,n:MODELS[row].spin[0]};box.setPointerCapture(e.pointerId)});
+$('stage').addEventListener('pointerdown',e=>{const box=e.target.closest('.mv3[data-row]');if(!box||e.target.closest('[data-act]'))return;const row=+box.dataset.row,st=mst(row);
+ if(!MODELS[row]||!MODELS[row].spin){if(st.want!=='spin'){st.want=st.want||'spin';wantModel('s'+row);const h=box.querySelector('.hint');if(h)h.textContent='GETTING THE TURN READY…'}return}st.mode='spin';st.vel=0;drag={box,st,x:e.clientX,start:st.spin,n:MODELS[row].spin[0]};box.setPointerCapture(e.pointerId)});
 $('stage').addEventListener('pointermove',e=>{if(!drag)return;const s=parseFloat(($('stage').style.transform.match(/scale\(([^)]+)\)/)||[0,1])[1])||1;
  const step=(e.clientX-drag.x)/s/(672/drag.n),now=performance.now(),prev=drag.st.spin;drag.st.spin=((drag.start-step)%drag.n+drag.n)%drag.n;
  let dv=drag.st.spin-prev;if(dv>drag.n/2)dv-=drag.n;if(dv<-drag.n/2)dv+=drag.n;drag.st.vel=dv*Math.min(1,16/Math.max(1,now-(drag.t||now)));drag.t=now});
@@ -471,7 +516,7 @@ if(location.protocol!=='https:'){
  const slow=()=>{if(!dexLoaded)load('dex.js','dexf');load('memo.js','memof');load('status.js','statf');load('models.js','modf');load('where.js','wheref');load('orre.js','orref');load('orre_map.js','omapf')};slow();setInterval(slow,3000);
 }
 let taps=0;$('ball').onclick=()=>{if(++taps<3)return setTimeout(()=>taps=0,900);taps=0;const p=$('stat');
- if(p.classList.toggle('on'))p.textContent='Companion status (tap the ball 3 times to close)\npage: companion-10\n\n'+(STATUS?JSON.stringify(STATUS,null,1):'status.js not written yet')+'\n\ndex: '+(dexLoaded?Object.keys(DEX).length+' species':'not loaded')+'\nmemo: '+data.memo.length+' entries\npieces: '+PIECES};
+ if(p.classList.toggle('on'))p.textContent='Companion status (tap the ball 3 times to close)\npage: companion-11\n\n'+(STATUS?JSON.stringify(STATUS,null,1):'status.js not written yet')+'\n\ndex: '+(dexLoaded?Object.keys(DEX).length+' species':'not loaded')+'\nmemo: '+data.memo.length+' entries\npieces: '+PIECES};
 const pi=new Image();pi.onload=()=>{PIECES=true;$('stage').classList.add('pieces');party()};pi.src='ui/hp2.png';
 let start=0;try{start=+localStorage.getItem('xdpage')||0}catch(e){}show(start);
 }

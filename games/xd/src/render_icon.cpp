@@ -138,6 +138,7 @@ struct Job {
   int stripLoop = 0, stripStep = 2, stripCount = 0, stripIdx = 0, stripBad = 0;
   float stripWiden = 1.25f;
   bool stripWidened = false;
+  bool still = false; // companion: one still pose (the idle loop's first frame), made first; the loop only on request
   bool spin = false; // companion: a turntable (the model turned 360 degrees, posed still) instead of the idle loop
   std::vector<std::vector<uint8_t>> stripFrames;
 };
@@ -1148,6 +1149,7 @@ void OnFrame(uint32_t frame) {
         job.stripLoop = loop;
         job.stripStep = sLive ? std::max(1, (loop + 119) / 120) : std::max(2, (loop + 89) / 90); // the companion: every animation frame, up to 120
         job.stripCount = (loop + job.stripStep - 1) / job.stripStep;
+        if (job.still) job.stripStep = loop, job.stripCount = 1;
         sView.dist *= job.stripWiden;
         ApplyView();
         job.stripFrames.clear();
@@ -1403,7 +1405,7 @@ extern "C" void PortXD_RenderIconStart(void) {
    judgment that nothing else is going on (on the map, no battle, the room has not changed for a while). One Pokemon at
    a time: <row>_idle (its idle loop) and <row>_spin (24 angles) go into dir, in the stream overlay's strip format. */
 namespace {
-std::set<int> sLiveQueued;
+std::set<std::string> sLiveQueued;
 uint32_t sLiveFrame = 0;
 std::string sLiveNote;
 bool LiveBusy() { return sStep == Step::Loading || sStep == Step::Settle || sStep == Step::StripWait || sStep == Step::Armed || sStep == Step::Drawn; }
@@ -1430,12 +1432,19 @@ extern "C" void PortXD_CompanionModels(const char* dir, const char* want, int qu
     std::string list = want;
     for (size_t start = 0;;) {
       const size_t comma = list.find(',', start);
-      const int row = std::atoi(list.substr(start, comma == std::string::npos ? std::string::npos : comma - start).c_str());
-      if (row > 0 && row < 0x2000 && sLiveQueued.insert(row).second) {
+      /* 25 = a still pose, i25 = the idle loop, s25 = the turn; each made once (kept from earlier runs) */
+      std::string tok = list.substr(start, comma == std::string::npos ? std::string::npos : comma - start);
+      const char kind = !tok.empty() && (tok[0] == 'i' || tok[0] == 's') ? tok[0] : 'p';
+      const int row = std::atoi(tok.c_str() + (kind == 'p' ? 0 : 1));
+      const std::string name = std::to_string(row) + (kind == 'i' ? "_idle" : kind == 's' ? "_spin" : "_still");
+      bool have = false;
+      if (FILE* fp = std::fopen((sIconDir + kSep + name + ".txt").c_str(), "rb")) have = true, std::fclose(fp);
+      if (row > 0 && row < 0x2000 && !have && sLiveQueued.insert(name).second) {
         AddItem("strip:" + std::to_string(row));
-        AddItem("strip:" + std::to_string(row));
-        sJobs.back().spin = true;
-        sJobs.back().name = std::to_string(row) + "_spin";
+        Job& j = sJobs.back();
+        j.name = name;
+        j.spin = kind == 's';
+        j.still = kind == 'p';
       }
       if (comma == std::string::npos) break;
       start = comma + 1;
@@ -1491,7 +1500,7 @@ std::string sMapDir, sMapNote;
 std::vector<std::array<float, 3>> sMapPlaces;
 std::vector<int> sMapIds;
 uint32_t sMapFrame = 0;
-constexpr u32 kMapW = 1408, kMapH = 640, kPointerSize = 256; // wide, like the companion's map frame
+constexpr u32 kMapW = 2816, kMapH = 1280, kPointerSize = 256; // twice the frame, so zooming in stays sharp // wide, like the companion's map frame
 constexpr float kMapAspect = static_cast<float>(kMapW) / kMapH;
 constexpr u64 kMapKey = 0x4D41503100ull;
 

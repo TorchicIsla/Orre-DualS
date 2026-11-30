@@ -1089,7 +1089,7 @@ void CompanionLive(int tick) {
     if (f && std::getline(f, line)) {
       std::string clean;
       for (char c : line)
-        if ((c >= '0' && c <= '9') || c == ',') clean += c;
+        if ((c >= '0' && c <= '9') || c == ',' || c == 'i' || c == 's') clean += c;
       if (!clean.empty()) want += (want.empty() ? "" : ",") + clean;
     }
   }
@@ -1098,7 +1098,8 @@ void CompanionLive(int tick) {
     lastWant = want;
     for (size_t start = 0;;) {
       const size_t comma = want.find(',', start);
-      const int row = std::atoi(want.substr(start, comma == std::string::npos ? std::string::npos : comma - start).c_str());
+      const std::string tok = want.substr(start, comma == std::string::npos ? std::string::npos : comma - start);
+      const int row = std::atoi(tok.c_str() + (!tok.empty() && (tok[0] == 'i' || tok[0] == 's') ? 1 : 0));
       if (row > 0) sModelRows.insert(row);
       if (comma == std::string::npos) break;
       start = comma + 1;
@@ -1111,7 +1112,7 @@ void CompanionLive(int tick) {
     bool first = true;
     for (int row : sModelRows) {
       std::string one;
-      for (const char* kind : {"idle", "spin"}) {
+      for (const char* kind : {"still", "idle", "spin"}) {
         std::ifstream f(sFolder / "faces" / (std::to_string(row) + "_" + kind + ".txt"));
         int n = 0, w = 0, h = 0;
         double fps = 0;

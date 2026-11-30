@@ -208,6 +208,7 @@ int sShift = 0;
 int sMirDx = 0, sMirDy = 0;
 int sBar = 0;
 int sStretch = 0; /* > 0 while a full-screen menu's backdrop is drawn stretched to the wide picture (its bar width) */
+int sStretchL = 0, sStretchR = 0; // how far that picture reaches past the left / right edge of the 4:3 screen
 
 template <class F> void for_each_sprite(const void* first, F&& f) {
   int n = 0;
@@ -552,9 +553,9 @@ extern "C" void PortXD_WideMenuSprite(const void* window, const void* sprite) {
    (stretched sideways); everything on it stays where it was. The caller restores x and w after drawing. */
 /* for the companion's status screen: what the last full-screen menu drew (its tall pictures), so a menu the stretch
    misses can be seen and handled */
-static char sWideNote[640] = "";
+static char sWideNote[1200] = "";
 static uint32_t sWideNoteFlip = 0;
-static void NoteWide(const WinWorkLayout* w, const Box& b) {
+static void NoteWide(const WinWorkLayout* w, const Box& b, bool other = false) {
   if (b.y1 - b.y0 < 20) return;
   const uint32_t flip = PortVI_GetFlipCount();
   if (flip != sWideNoteFlip) {
@@ -562,19 +563,22 @@ static void NoteWide(const WinWorkLayout* w, const Box& b) {
     std::snprintf(sWideNote, sizeof sWideNote, "menu 0x%X:", static_cast<unsigned>(w->menuID));
   }
   const size_t n = std::strlen(sWideNote);
-  if (n + 24 < sizeof sWideNote) std::snprintf(sWideNote + n, sizeof sWideNote - n, " %d-%dx%d-%d", b.x0, b.x1, b.y0, b.y1);
+  if (n + 24 < sizeof sWideNote) std::snprintf(sWideNote + n, sizeof sWideNote - n, " %s%d-%dx%d-%d", other ? "~" : "", b.x0, b.x1, b.y0, b.y1);
 }
 extern "C" const char* PortXD_WideNote(void) { return sWideNote; }
 
 extern "C" int PortXD_WideBackdropBegin(const void* window, void* sprite, int16_t* saveX, int16_t* saveW) {
-  sStretch = 0;
+  sStretch = 0, sStretchL = 0, sStretchR = 0;
   float wide = 1.f;
   if (window == nullptr || sprite == nullptr || !wide_on(&wide)) return 0;
   const WindowPlan* p = plan_of(window);
   if (p == nullptr || !sPlan.screen) return 0;
   auto* sp = static_cast<SpriteWorkLayout*>(sprite);
-  if (!picture(sp) || hook(sp)) return 0;
   const Box b = box_of(p->w, sp);
+  if (!picture(sp) || hook(sp)) { // not stretched: in the note with a ~, to see what else a full-screen menu draws
+    NoteWide(p->w, b, true);
+    return 0;
+  }
   NoteWide(p->w, b);
   /* a backdrop: a tall picture that reaches the left and / or right edge of the 4:3 screen (one picture or several) */
   const bool left = b.x0 <= 16, right = b.x1 >= 624;
@@ -591,7 +595,9 @@ extern "C" int PortXD_WideBackdropBegin(const void* window, void* sprite, int16_
   const int w = std::abs(static_cast<int>(sp->w)) + (left ? bar : 0) + (right ? bar : 0);
   if (left) sp->x = static_cast<s16>(sp->x - bar);
   sp->w = static_cast<s16>(sp->w < 0 ? -w : w);
-  sStretch = left && right ? bar : 0; // only a full-width picture opens the scissor
+  /* the scissor opens on the side(s) the picture reaches: a picture on one edge only was cut off at that edge before */
+  sStretchL = left ? bar : 0, sStretchR = right ? bar : 0;
+  sStretch = bar;
   return 1;
 }
 
@@ -599,7 +605,7 @@ extern "C" void PortXD_WideBackdropEnd(void* sprite, int16_t x, int16_t w) {
   auto* sp = static_cast<SpriteWorkLayout*>(sprite);
   sp->x = x;
   sp->w = w;
-  sStretch = 0;
+  sStretch = 0, sStretchL = 0, sStretchR = 0;
 }
 
 extern "C" int PortXD_WideMenuShiftNow(void) { return sShift; }
@@ -620,10 +626,10 @@ extern "C" void spriteSetScissor(s32 layer, s32 x, s32 y, s32 w, s32 h) {
   if (l == nullptr) return;
   s16 ox = 0, oy = 0;
   spriteGetOffset(layer, &ox, &oy);
-  if (sStretch != 0) { /* a stretched backdrop: open a full-width scissor out to the wide edges */
+  if (sStretch != 0) { /* a stretched backdrop: open the scissor out to the wide edge(s) it reaches */
     if (ox + x <= 0 && ox + x + w >= 640) {
-      l->hw.scissor[0] = static_cast<u16>(static_cast<s16>(-sStretch));
-      l->hw.scissor[2] = static_cast<u16>(w + 2 * sStretch);
+      l->hw.scissor[0] = static_cast<u16>(static_cast<s16>(-sStretchL));
+      l->hw.scissor[2] = static_cast<u16>(w + sStretchL + sStretchR);
     }
     return;
   }

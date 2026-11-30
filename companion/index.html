@@ -202,7 +202,8 @@ body{display:grid;place-items:center;font-family:var(--f);color:var(--ink);-webk
 .tipbar{margin-top:16px;height:60px;border-radius:16px;background:#050506;box-shadow:inset 0 0 0 3px #6a6a70;display:flex;align-items:center;gap:16px;padding:0 20px;font:600 22px var(--f)}
 .tipbar b{padding:4px 12px;border-radius:8px;background:var(--red);font:800 18px var(--f)}
 .orre2{position:absolute;inset:0}
-.osq{position:absolute;top:0;bottom:0;left:50%;aspect-ratio:1;transform:translateX(-50%);max-width:100%}
+.orre2{container-type:size}
+.osq{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);width:min(100cqw,calc(100cqh * var(--a,1)));height:min(100cqh,calc(100cqw / var(--a,1)))}
 .omap{position:absolute;inset:0;width:100%;height:100%;border-radius:10px}
 .optr{position:absolute;width:64px;height:64px;margin:-64px 0 0 -32px;animation:bob2 1.2s ease-in-out infinite;pointer-events:none;filter:drop-shadow(0 4px 6px #000a)}
 @keyframes bob2{0%,100%{transform:translateY(-6px)}50%{transform:translateY(4px)}}
@@ -327,7 +328,7 @@ function orreDots(withLabels){
  if(OMAP&&ORRE){const by={};for(const q of ORRE)by[q.i]=q;
   const dots=OMAP.pts.filter(p=>by[p[0]]&&p[1]>=0&&p[1]<=1&&p[2]>=0&&p[2]<=1).map(p=>{const q=by[p[0]],nm=q.place||q.name,L=p[1]*100,T=p[2]*100,on=norm(nm)===norm(PLACE),v=VISITED.some(x=>norm(x)===norm(nm));
    return `<span class="dot ${on?'on':v?'v':''}" style="left:${L}%;top:${T}%"></span>${on?`<img class="optr" src="orre_pointer.png?v=${OMAP.v}" alt="" style="left:${L}%;top:${T}%" onerror="this.replaceWith(Object.assign(document.createElement('span'),{className:'ptr',style:this.style.cssText}))">`:''}${withLabels?`<span class="lbl" style="left:${L}%;top:${T}%">${esc(nm)}</span>`:''}`}).join('');
-  return `<div class="osq"><img class="omap" src="orre_map.png?v=${OMAP.v}" alt="">${dots}</div>`}
+  return `<div class="osq" style="--a:${OMAP.a||1}"><img class="omap" src="orre_map.png?v=${OMAP.v}" alt="">${dots}</div>`}
  const P=(ORRE||[]).filter(x=>x.p&&(x.place||x.name));if(!P.length)return '';
  let x0=1e9,x1=-1e9,z0=1e9,z1=-1e9;for(const q of P){x0=Math.min(x0,q.p[0]);x1=Math.max(x1,q.p[0]);z0=Math.min(z0,q.p[2]);z1=Math.max(z1,q.p[2])}
  const W=(x1-x0)||1,H=(z1-z0)||1;
@@ -417,8 +418,11 @@ function frameDraw(t){
   let st=MV.get(box);const row=+box.dataset.row;if(!st){st={mode:'idle',paused:false,spin:0,t0:t,pt:0};MV.set(box,st)}
   const meta=MODELS[row]&&MODELS[row][st.mode];if(!meta)continue;const [n,fps,w,h]=meta,im=strip(row,st.mode);if(!im.complete||!im.naturalWidth)continue;
   const cv=box.querySelector('canvas'),W=cv.clientWidth,H=cv.clientHeight;if(cv.width!==W||cv.height!==H){cv.width=W;cv.height=H}
-  let i=st.mode==='spin'?st.spin:(st.paused?st.pt:Math.floor((t-st.t0)/1000*fps)%n);if(st.mode==='idle'&&!st.paused)st.pt=i;
-  const sc=Math.min(W/w,H/h)*0.92,dw=w*sc,dh=h*sc,ctx=cv.getContext('2d');ctx.clearRect(0,0,W,H);ctx.drawImage(im,i*w,0,w,h,(W-dw)/2,(H-dh)/2,dh?dw:0,dh);
+  if(st.mode==='spin'&&!drag&&st.vel){st.spin=((st.spin+st.vel)%n+n)%n;st.vel*=0.92;if(Math.abs(st.vel)<0.01)st.vel=0}
+  let f=st.mode==='spin'?st.spin:(st.paused?st.pt:((t-st.t0)/1000*fps)%n);if(st.mode==='idle'&&!st.paused)st.pt=f;
+  const i=Math.floor(f)%n,k=(i+1)%n,a=f-Math.floor(f);
+  const sc=Math.min(W/w,H/h)*0.92,dw=w*sc,dh=h*sc,ctx=cv.getContext('2d'),x=(W-dw)/2,y=(H-dh)/2;ctx.clearRect(0,0,W,H);
+  ctx.globalAlpha=1;ctx.drawImage(im,i*w,0,w,h,x,y,dw,dh);if(a>0.02){ctx.globalAlpha=a;ctx.drawImage(im,k*w,0,w,h,x,y,dw,dh);ctx.globalAlpha=1}
  }
  requestAnimationFrame(frameDraw);
 }
@@ -428,9 +432,10 @@ $('stage').addEventListener('click',e=>{const b=e.target.closest('.mv3 [data-act
  else{if(st.mode!=='idle'){st.mode='idle'}else st.paused=!st.paused;b.textContent=st.paused?'▶ IDLE':'❚❚ IDLE'}},true);
 let drag=null;
 $('stage').addEventListener('pointerdown',e=>{const box=e.target.closest('.mv3[data-row]');if(!box||e.target.closest('[data-act]'))return;const row=+box.dataset.row,st=MV.get(box);
- if(!st||!MODELS[row]||!MODELS[row].spin)return;st.mode='spin';drag={box,st,x:e.clientX,start:st.spin,n:MODELS[row].spin[0]};box.setPointerCapture(e.pointerId)});
+ if(!st||!MODELS[row]||!MODELS[row].spin)return;st.mode='spin';st.vel=0;drag={box,st,x:e.clientX,start:st.spin,n:MODELS[row].spin[0]};box.setPointerCapture(e.pointerId)});
 $('stage').addEventListener('pointermove',e=>{if(!drag)return;const s=parseFloat(($('stage').style.transform.match(/scale\(([^)]+)\)/)||[0,1])[1])||1;
- const step=Math.round((e.clientX-drag.x)/s/28);drag.st.spin=((drag.start-step)%drag.n+drag.n)%drag.n});
+ const step=(e.clientX-drag.x)/s/(672/drag.n),now=performance.now(),prev=drag.st.spin;drag.st.spin=((drag.start-step)%drag.n+drag.n)%drag.n;
+ let dv=drag.st.spin-prev;if(dv>drag.n/2)dv-=drag.n;if(dv<-drag.n/2)dv+=drag.n;drag.st.vel=dv*Math.min(1,16/Math.max(1,now-(drag.t||now)));drag.t=now});
 addEventListener('pointerup',()=>{drag=null});
 function closeDex(){$('dexs').classList.remove('on');$('title').textContent=TITLES[cur]}
 $('p3').onclick=e=>{const f=e.target.closest('.chip2');if(f){if(f.dataset.m)memoMode=f.dataset.m;else memoFilter=f.dataset.f;dex();return}const t=e.target.closest('.ent');if(t)entry(+t.dataset.n)};

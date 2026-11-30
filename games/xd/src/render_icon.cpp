@@ -176,6 +176,7 @@ struct View {
   Vec target, dir;
   float dist, fov, r;
 } sView;
+float sAspect = 1.f; // width over height of the picture being drawn (the map is wide)
 
 void finish(int code) {
   std::fprintf(stderr, "[render icon] done: %d made, %d failed (exit %d)\n", sMade, sFailed, code);
@@ -342,7 +343,7 @@ void ApplyView() {
   f32 e[3] = {eye.x, eye.y, eye.z};
   f32 up[3] = {0.f, 1.f, 0.f};
   f32 at[3] = {v.target.x, v.target.y, v.target.z};
-  GScameraSetPerspective(sCamera, v.fov, 1.0f, std::max(v.dist - 2.f * v.r, v.dist * 0.01f), v.dist + 2.f * v.r);
+  GScameraSetPerspective(sCamera, v.fov, sAspect, std::max(v.dist - 2.f * v.r, v.dist * 0.01f), v.dist + 2.f * v.r);
   GScameraSetPosition(sCamera, e);
   GScameraLookAt(sCamera, up, at);
   const Vec right = Normal(Cross(Vec{0.f, 1.f, 0.f}, v.dir));
@@ -1125,7 +1126,7 @@ void OnFrame(uint32_t frame) {
         break;
       }
       if (job.strip && job.spin) {
-        job.stripLoop = 24, job.stripStep = 2, job.stripCount = 24; // 24 angles, 15 degrees apart
+        job.stripLoop = sLive ? 48 : 24, job.stripStep = 2, job.stripCount = job.stripLoop; // 24 angles 15 degrees apart (48 on the companion, for smooth turning)
         sView.dist *= job.stripWiden;
         ApplyView();
         job.stripFrames.clear();
@@ -1145,7 +1146,7 @@ void OnFrame(uint32_t frame) {
           break;
         }
         job.stripLoop = loop;
-        job.stripStep = std::max(2, (loop + 89) / 90);
+        job.stripStep = sLive ? std::max(1, (loop + 119) / 120) : std::max(2, (loop + 89) / 90); // the companion: every animation frame, up to 120
         job.stripCount = (loop + job.stripStep - 1) / job.stripStep;
         sView.dist *= job.stripWiden;
         ApplyView();
@@ -1490,7 +1491,8 @@ std::string sMapDir, sMapNote;
 std::vector<std::array<float, 3>> sMapPlaces;
 std::vector<int> sMapIds;
 uint32_t sMapFrame = 0;
-constexpr u32 kMapSize = 1024, kPointerSize = 256;
+constexpr u32 kMapW = 1408, kMapH = 640, kPointerSize = 256; // wide, like the companion's map frame
+constexpr float kMapAspect = static_cast<float>(kMapW) / kMapH;
 constexpr u64 kMapKey = 0x4D41503100ull;
 
 void SetView(const View& v) {
@@ -1501,12 +1503,13 @@ void SetView(const View& v) {
 bool MapCaptureRender(GSgfxLayer* layer, int pass) {
   if ((sMapStep != 1 && sMapStep != 2) || sDrawnThisFrame || layer == nullptr || pass != kPassXlu || (int)layer->type != 0) return false;
   if (sMapStep == 1) {
+    sAspect = kMapAspect;
     SetView(sMapView);
     UseOwnLights(true);
     /* the camera's viewport is set for the Pokemon pictures (half units): widen it for the map, then put it back */
-    GScameraSetViewport(sCamera, 1, 0.f, 0.f, kMapSize * 0.5f, kMapSize * 0.5f);
-    GScameraSetScissor(sCamera, 1, 0, 0, (s16)kMapSize, (s16)kMapSize);
-    GXCreateFrameBuffer(kMapSize, kMapSize);
+    GScameraSetViewport(sCamera, 1, 0.f, 0.f, kMapW * 0.5f, kMapH * 0.5f);
+    GScameraSetScissor(sCamera, 1, 0, 0, (s16)kMapW, (s16)kMapH);
+    GXCreateFrameBuffer(kMapW, kMapH);
     GXClear(GX_TRUE, GX_TRUE, GX_TRUE, GXColor{18, 28, 48, 255}, 0xFFFFFF);
     for (_GSmodel* m : sMapModels) GSmodelSetRenderCamera(m, sCamera), GSmodelDrawModel(m, layer, kPassOpa);
     for (_GSmodel* m : sMapModels) GSmodelDrawModel(m, layer, kPassXlu), GSmodelSetRenderCamera(m, nullptr);
@@ -1515,6 +1518,7 @@ bool MapCaptureRender(GSgfxLayer* layer, int pass) {
     GScameraSetViewport(sCamera, 1, 0.f, 0.f, sSize * 1.f, sSize * 1.f);
     GScameraSetScissor(sCamera, 1, 0, 0, (s16)(sSize * 2), (s16)(sSize * 2));
     UseOwnLights(false);
+    sAspect = 1.f;
     sMapStep = sMapPointer != nullptr ? 2 : 3;
   } else {
     SetView(sPointerView);
@@ -1547,13 +1551,13 @@ bool Fetch(int stream, u64 key, u32 w, u32 h, std::vector<uint8_t>& out) {
 
 void MapCaptureCollect() {
   std::vector<uint8_t> land, black, white;
-  if (!Fetch(2, kMapKey, kMapSize, kMapSize, land) || (sMapPointer != nullptr && (!Fetch(0, kMapKey + 1, kPointerSize * 2, kPointerSize * 2, black) ||
+  if (!Fetch(2, kMapKey, kMapW, kMapH, land) || (sMapPointer != nullptr && (!Fetch(0, kMapKey + 1, kPointerSize * 2, kPointerSize * 2, black) ||
                                                                                   !Fetch(1, kMapKey + 1, kPointerSize * 2, kPointerSize * 2, white)))) {
     if (sLiveFrame - sMapFrame > 180) sMapStep = 5, sMapNote += "; the pictures never came back";
     return;
   }
   for (size_t i = 3; i < land.size(); i += 4) land[i] = 255;
-  bool ok = WritePng(sMapDir + kSep + "orre_map.png", kMapSize, kMapSize, land);
+  bool ok = WritePng(sMapDir + kSep + "orre_map.png", kMapW, kMapH, land);
   if (sMapPointer != nullptr) {
     const int n = static_cast<int>(kPointerSize * 2 * kPointerSize * 2);
     const auto premul = Unblend(black, white, n);
@@ -1571,12 +1575,12 @@ void MapCaptureCollect() {
   const Vec r = Normal(Cross(f, Vec{0.f, 1.f, 0.f}));
   const Vec u = Cross(r, f);
   const float t = std::tan(v.fov * 0.5f * 3.14159265f / 180.f);
-  std::string js = "window.XDOrreMap&&XDOrreMap({\"v\":" + std::to_string(sLiveFrame) + ",\"pts\":[";
+  std::string js = "window.XDOrreMap&&XDOrreMap({\"v\":" + std::to_string(sLiveFrame) + ",\"a\":" + std::to_string(kMapAspect) + ",\"pts\":[";
   for (size_t i = 0; i < sMapPlaces.size(); i++) {
     const Vec d = Add(Vec{sMapPlaces[i][0], sMapPlaces[i][1], sMapPlaces[i][2]}, eye, -1.f);
     const float z = d.x * f.x + d.y * f.y + d.z * f.z;
     if (z <= 0.f) continue;
-    const float x = (d.x * r.x + d.y * r.y + d.z * r.z) / (z * t), y = (d.x * u.x + d.y * u.y + d.z * u.z) / (z * t);
+    const float x = (d.x * r.x + d.y * r.y + d.z * r.z) / (z * t * kMapAspect), y = (d.x * u.x + d.y * u.y + d.z * u.z) / (z * t);
     char b[64];
     std::snprintf(b, sizeof b, "%s[%d,%.4f,%.4f]", js.back() == '[' ? "" : ",", sMapIds[i], 0.5f + 0.5f * x, 0.5f - 0.5f * y);
     js += b;
@@ -1630,29 +1634,48 @@ extern "C" int PortXD_CompanionMapCapture(const char* dir, const float* places, 
     sMapStep = 5;
     return 0;
   }
-  /* frame the places: their middle, and far enough to see the farthest (one far-off outlier left out) */
+  /* frame the whole land: every land piece's box where it sits, leaving out a piece far bigger than where the places
+     are (the sea around it); the places alone if the boxes can't be read */
   sMapPlaces.clear(), sMapIds.clear();
-  float cx = 0, cz = 0, cy = 0;
-  for (int i = 0; i < n; i++) sMapPlaces.push_back({places[i * 3], places[i * 3 + 1], places[i * 3 + 2]}), sMapIds.push_back(ids[i]);
-  std::vector<float> dist;
-  for (auto& p : sMapPlaces) cx += p[0], cy += p[1], cz += p[2];
-  cx /= n, cy /= n, cz /= n;
-  for (auto& p : sMapPlaces) dist.push_back(std::hypot(p[0] - cx, p[2] - cz));
-  std::vector<float> sorted = dist;
-  std::sort(sorted.begin(), sorted.end());
-  const float limit = sorted[sorted.size() / 2] * 3.f + 1.f;
-  float x0 = 1e9f, x1 = -1e9f, z0 = 1e9f, z1 = -1e9f;
-  for (size_t i = 0; i < sMapPlaces.size(); i++) {
-    if (dist[i] > limit) continue;
-    x0 = std::min(x0, sMapPlaces[i][0]), x1 = std::max(x1, sMapPlaces[i][0]);
-    z0 = std::min(z0, sMapPlaces[i][2]), z1 = std::max(z1, sMapPlaces[i][2]);
+  float cy = 0;
+  float px0 = 1e9f, px1 = -1e9f, pz0 = 1e9f, pz1 = -1e9f;
+  for (int i = 0; i < n; i++) {
+    sMapPlaces.push_back({places[i * 3], places[i * 3 + 1], places[i * 3 + 2]}), sMapIds.push_back(ids[i]);
+    cy += places[i * 3 + 1];
+    px0 = std::min(px0, places[i * 3]), px1 = std::max(px1, places[i * 3]);
+    pz0 = std::min(pz0, places[i * 3 + 2]), pz1 = std::max(pz1, places[i * 3 + 2]);
   }
-  const float R = std::max(x1 - x0, z1 - z0) * 0.5f * 1.25f + 5.f;
+  cy /= n;
+  const float span = std::max(px1 - px0, pz1 - pz0);
+  float x0 = 1e9f, x1 = -1e9f, z0 = 1e9f, z1 = -1e9f;
+  int used = 0;
+  for (_GSmodel* m : sMapModels) {
+    Vec mn{}, mx{};
+    if (!ReadBounds(m, &mn, &mx)) continue;
+    float at[3] = {0.f, 0.f, 0.f};
+    GSmodelGetPosition(m, at);
+    if (std::max(mx.x - mn.x, mx.z - mn.z) > span * 2.5f) continue;
+    x0 = std::min(x0, mn.x + at[0]), x1 = std::max(x1, mx.x + at[0]);
+    z0 = std::min(z0, mn.z + at[2]), z1 = std::max(z1, mx.z + at[2]);
+    used++;
+  }
+  if (used == 0 || x1 - x0 < span * 0.5f) x0 = px0 - span * 0.15f, x1 = px1 + span * 0.15f, z0 = pz0 - span * 0.15f, z1 = pz1 + span * 0.15f;
+  /* never more than twice the places' size, so a stray piece can't shrink everything */
+  const float mxs = span * 1.f;
+  x0 = std::max(x0, px0 - mxs), x1 = std::min(x1, px1 + mxs), z0 = std::max(z0, pz0 - mxs), z1 = std::min(z1, pz1 + mxs);
+  char fb[96];
+  std::snprintf(fb, sizeof fb, "; land box %d pieces %.0f..%.0f x %.0f..%.0f", used, x0, x1, z0, z1);
+  sMapNote += fb;
+  /* from above, tilted a little, like the game's own map; far enough that the box fits the wide picture */
   sMapView.target = Vec{(x0 + x1) * 0.5f, cy, (z0 + z1) * 0.5f};
-  sMapView.dir = Normal(Vec{0.f, 1.f, 0.42f}); // from above, tilted a little, like the game's own map
+  sMapView.dir = Normal(Vec{0.f, 1.f, 0.42f});
   sMapView.fov = 30.f;
-  sMapView.dist = R / std::tan(15.f * 3.14159265f / 180.f);
-  sMapView.r = R * 2.f;
+  const float halfW = (x1 - x0) * 0.5f, halfD = (z1 - z0) * 0.5f;
+  const float tilt = sMapView.dir.y; // the box's depth looks shorter from a tilt
+  const float halfH = halfD * tilt + 2.f;
+  const float t15 = std::tan(15.f * 3.14159265f / 180.f);
+  sMapView.dist = std::max(halfH / t15, halfW / (t15 * kMapAspect)) * 1.04f;
+  sMapView.r = std::max(halfW, halfD) * 2.f;
   /* the pointer: framed by its own size */
   sPointerView = sMapView;
   if (sMapPointer != nullptr) {

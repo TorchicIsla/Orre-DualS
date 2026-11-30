@@ -464,7 +464,7 @@ void FreezeTexAnim(_GSmodel* m, uint32_t frame) {
     if (GSmodelCanAnimate(m) != 0) GSmodelSetAnimRate(m, 0.f), GSmodelSetAnimFrame(m, PoseFrame());
     return;
   }
-  const float tex = sLive ? m->texAnimFrame : 0.f;
+  const float tex = sLive ? reinterpret_cast<const GSmodelLayout*>(m)->texAnimFrame : 0.f;
   GSmodelStopTexAnimation(m);
   GSmodelSetTexAnimRate(m, 0.f);
   GSmodelSetTexAnimFrame(m, tex);

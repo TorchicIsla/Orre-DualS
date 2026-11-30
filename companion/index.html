@@ -258,6 +258,18 @@ body{display:grid;place-items:center;font-family:var(--f);color:var(--ink);-webk
 .g3note{flex:1;font:600 20px/1.35 var(--f);color:#9fb0d8}.g3note.ok{color:#7dff9a}.g3note.bad{color:#ff8a80}
 .g3go{height:72px;padding:0 30px;border-radius:36px;border:0;background:linear-gradient(180deg,#ffe06a,#e0b520);color:#111;font:900 26px var(--f);box-shadow:inset 0 0 0 3px #111}
 .g3go:disabled{opacity:.4}
+.g3i{position:absolute;left:30px;right:30px;top:20px;border-radius:12px;overflow:hidden;box-shadow:0 0 0 3px #000,0 0 0 6px #e8262e,0 20px 60px #000;z-index:6}
+.g3i>.t{height:56px;display:flex;align-items:center;padding:0 22px;background:linear-gradient(180deg,#f0423e,#c8161c 60%,#8e0b10);font:italic 900 28px var(--f);letter-spacing:2px;text-shadow:2px 2px 0 #000}
+.g3i>.t span{margin-left:auto;font:800 16px var(--f);font-style:normal;letter-spacing:1px}
+.g3i>.b{background:#0b0b0d;padding:20px 24px;display:flex;flex-direction:column;gap:16px}
+.g3top2{display:flex;gap:22px}.g3face{position:relative;flex:none;width:170px;height:170px;border-radius:16px;overflow:hidden;background:radial-gradient(circle at 50% 40%,#3b4050,#111 75%);box-shadow:inset 0 0 0 3px #555;display:grid;place-items:center;font:800 60px var(--f);color:#666}.g3face img{position:absolute;inset:0;width:100%;height:100%;object-fit:contain}
+.g3nm{font:800 30px var(--f);margin-bottom:8px}.g3nm{color:#fff}
+.g3k{display:flex;align-items:center;gap:12px;margin-top:6px}.g3k span{width:120px;height:34px;display:grid;place-items:center;background:linear-gradient(180deg,#f0423e,#c8161c);border-radius:4px;font:800 16px var(--f);text-shadow:1px 1px 0 #000}
+.g3k b{flex:1;height:34px;display:flex;align-items:center;gap:8px;padding:0 14px;background:linear-gradient(180deg,#4a4a50,#2e2e33);border-radius:4px;font:800 20px var(--f)}
+.g3two{display:grid;grid-template-columns:1fr 1.3fr;gap:20px}
+.g3s{display:flex;align-items:center;gap:10px;font:800 20px var(--f);padding:4px 0;border-bottom:1px solid #222}.g3s span{width:90px;color:#aaa}.g3s b{width:60px;text-align:right}.g3s small{margin-left:auto;color:#9fb0d8;font:700 16px var(--f)}
+.g3m{display:flex;align-items:center;gap:10px;font:800 21px var(--f);padding:6px 0;border-bottom:1px solid #222}.g3m b{flex:1}.g3m .pp{width:70px;text-align:right}
+.g3nat{font:700 22px var(--f)}.g3yn{display:flex;gap:16px;justify-content:flex-end}
 .g3exp{height:72px;padding:0 24px;border-radius:36px;border:0;background:#111;color:#fff;font:800 22px var(--f);box-shadow:inset 0 0 0 3px #8c7cff}
 .row3 .tile{display:block;height:360px}.row3 .tile .art{display:block;height:262px;flex:none;margin-bottom:12px}
 .tipbar{margin-top:16px;height:60px;border-radius:16px;background:#050506;box-shadow:inset 0 0 0 3px #6a6a70;display:flex;align-items:center;gap:16px;padding:0 20px;font:600 22px var(--f)}
@@ -581,16 +593,29 @@ $('stage').addEventListener('pointermove',e=>{if(!drag)return;const s=parseFloat
  let dv=drag.st.spin-prev;if(dv>drag.n/2)dv-=drag.n;if(dv<-drag.n/2)dv+=drag.n;drag.st.vel=dv*Math.min(1,16/Math.max(1,now-(drag.t||now)));drag.t=now});
 addEventListener('pointerup',()=>{drag=null});
 /* ---- Gen 3 trade (companion_gba.cpp does the work in the game) ---- */
-let GBA=null;const G3={xs:'party',xb:0,gs:'party',gb:0,px:'',pg:'',n:0,msg:'',cls:''};
+let G3I=null;let GBA=null;const G3={xs:'party',xb:0,gs:'party',gb:0,px:'',pg:'',n:0,msg:'',cls:''};
 window.XDGba=o=>{if(!o)return;GBA=o;if(o.res&&G3.n&&o.res.n===G3.n){G3.n=0;G3.msg=o.res.msg;G3.cls=o.res.ok?'ok':'bad';if(o.res.ok){G3.px='';G3.pg='';G3.done=true}}
  if(PAGES[cur]==='p4'&&!$('dexs').classList.contains('on'))gen3()};
 function g3row(m,side){const id=side+':'+m.w,picked=(side==='x'?G3.px:G3.pg)===m.w,can=m.ok&&!m.box;
  const sub=`${m.egg?'Egg':'Lv '+m.lv}${m.nick?` · ${esc(m.nick)}`:''}${m.why?` · ${esc(m.why)}`:m.box?' · move it to the party in the GBA game to trade':''}`;
- return `<button class="g3r ${picked?'pick':''} ${can?'':'no'}" ${can?`data-g3="${id}"`:''}><span class="fc"><span class="lt">${esc((m.n||'?')[0])}</span>${m.sp?`<img src="faces/${m.sp}_small.png" alt="" onerror="this.remove()">`:''}</span><div>${esc(m.egg?'EGG':m.n)}<small>${sub}</small></div>${picked?'<span class="mk" style="background:#ffd84a;color:#111">PICKED</span>':''}</button>`}
+ return `<button class="g3r ${picked?'pick':''} ${can?'':'no'}" data-g3i="${id}"><span class="fc"><span class="lt">${esc((m.n||'?')[0])}</span>${m.sp?`<img src="faces/${m.sp}_small.png" alt="" onerror="this.remove()">`:''}</span><div>${esc(m.egg?'EGG':m.n)}<small>${sub}</small></div>${picked?'<span class="mk" style="background:#ffd84a;color:#111">PICKED</span>':''}</button>`}
 function g3list(side){const isX=side==='x',mode=isX?G3.xs:G3.gs,box=isX?G3.xb:G3.gb;const all=isX?(mode==='party'?GBA.xp:GBA.xb):(mode==='party'?GBA.gp:GBA.gb);
  const boxes=isX?(GBA.boxes||8):14;const list=(all||[]).filter(m=>mode==='party'||m.w.startsWith('b'+box+'s'));
  const tabs=`<div class="g3tabs"><button class="${mode==='party'?'on':''}" data-g3t="${side}:party">PARTY</button><button class="${mode==='box'?'on':''}" data-g3t="${side}:box">BOX ${box+1}</button>${mode==='box'?`<button data-g3t="${side}:prev">◀</button><button data-g3t="${side}:next">▶</button>`:''}</div>`;
  return tabs+(list.length?list.map(m=>g3row(m,side)).join(''):`<div class="tx" style="color:#888;font:600 22px var(--f);padding:10px">${mode==='party'?'No Pokémon.':'This box is empty.'}</div>`)}
+function g3mon(side,w){const L=side==='x'?[...(GBA.xp||[]),...(GBA.xb||[])]:[...(GBA.gp||[]),...(GBA.gb||[])];return L.find(m=>m.w===w)}
+function g3info(){const [side,w]=G3I.split(':'),m=g3mon(side,w);if(!m)return '';const d=DEX&&DEX[m.sp];
+ const types=d?[...new Set((d.t||[]).map(t=>String(t).toUpperCase()))]:[];const ab=d&&d.ab?(d.ab[m.ab2?1:0]||d.ab[0]):'';
+ const can=m.ok&&!m.box,picked=(side==='x'?G3.px:G3.pg)===w;const SN2=['HP','ATK','DEF','SP.ATK','SP.DEF','SPEED'];
+ const row=(k,v)=>`<div class="g3k"><span>${k}</span><b>${v}</b></div>`;
+ return `<div class="g3i"><div class="t">POKéMON INFO<span>${side==='x'?'YOUR XD GAME':esc((GBA.game||'GBA').toUpperCase())}</span></div><div class="b">
+  <div class="g3top2"><span class="fc g3face"><span class="lt">${esc((m.n||'?')[0])}</span>${m.sp?`<img src="faces/${m.sp}_small.png" alt="" onerror="this.remove()">`:''}</span>
+  <div style="flex:1"><div class="g3nm">Lv${m.lv} ${esc(m.nick||m.n)}${m.shiny?' <span style="color:#ffd84a">★</span>':''}</div>
+  ${row('NAME',esc(m.n))}${row('TYPE',types.map(t=>`<span class="ty" style="background:${tyc(t)}">${esc(t)}</span>`).join(' ')||'—')}${row('OT',esc(m.ot||'—'))}${row('ID No.',m.id!==undefined?String(m.id).padStart(5,'0'):'—')}${row('ITEM',esc(m.item||'NONE'))}${row('ABILITY',esc(ab||'—'))}</div></div>
+  <div class="g3two"><div>${(m.st||[]).map((v,k)=>`<div class="g3s"><span>${SN2[k]}</span><b>${v}</b><small>IV ${m.iv?m.iv[k]:'?'}</small></div>`).join('')}</div>
+  <div>${(m.mv||[]).map(x=>`<div class="g3m"><b>${esc(x[0])}</b><span class="ty" style="background:${tyc(x[1])}">${esc(String(x[1]).toUpperCase())}</span><span class="pp">${x[2]}/${x[3]}</span></div>`).join('')||'<span style="color:#888">—</span>'}</div></div>
+  <div class="g3nat"><b style="color:#ff5c5c">${esc((m.nat||'').toUpperCase())}</b> nature.${m.why?` <span style="color:#ffb35c">${esc(m.why)}.</span>`:''}${m.box?' <span style="color:#ffb35c">Move it to the party in the GBA game to trade it.</span>':''}</div>
+  <div class="g3yn">${can?`<button class="g3go" data-g3="${G3I}">${picked?'UNPICK':'PICK FOR TRADE'}</button>`:''}<button class="g3exp" data-g3c="1">CLOSE</button></div></div></div>`}
 function gen3(){const el=$('p4');if(!el)return;
  const native=!!window.XDNative&&!!window.XDNative.gba;
  if(!GBA||!GBA.have||GBA.err&&!GBA.gp){el.innerHTML=`<div style="display:block"><div class="g3top"><div class="g3save"><span class="gb"></span><div>${GBA&&GBA.have?'This save can’t be read':'No GBA save picked'}<small class="${GBA&&GBA.err?'err':''}">${GBA&&GBA.err?esc(GBA.err):'Ruby, Sapphire, Emerald, FireRed or LeafGreen (.sav from your GBA emulator)'}</small></div></div><button class="g3btn" data-g3a="pick">CHOOSE SAVE</button></div>
@@ -599,11 +624,12 @@ function gen3(){const el=$('p4');if(!el)return;
  const note=G3.n?(GBA.wait?esc(GBA.wait):'Trading…'):G3.msg?esc(G3.msg):G3.px&&G3.pg?'Both picked. Stand still in the field, then trade.':'Pick one Pokémon on each side.';
  el.innerHTML=`<div style="display:block"><div class="g3top"><div class="g3save"><span class="gb"></span><div>${esc((GBA.game||'GBA').toUpperCase())}${GBA.trainer?' · '+esc(GBA.trainer):''}<small>${esc(GBA.file||'')}</small></div></div><button class="g3btn" data-g3a="pick">CHOOSE SAVE</button></div>
  <div class="g3cols"><div class="memo"><div class="tab tx">YOUR XD GAME</div><div class="box">${g3list('x')}</div></div><div class="g3mid">⇄</div><div class="memo"><div class="tab tx">${esc((GBA.game||'GBA').toUpperCase())}</div><div class="box">${g3list('g')}</div></div></div>
- <div class="g3foot"><div class="g3note ${G3.n?'':G3.cls}">${note}</div><button class="g3exp" data-g3a="export" ${G3.done?'style="box-shadow:inset 0 0 0 3px #ffd84a"':''}>SAVE GBA COPY</button>${G3.n?'<button class="g3exp" data-g3a="cancel">CANCEL</button>':`<button class="g3go" data-g3a="trade" ${ready&&native?'':'disabled'}>TRADE THESE TWO</button>`}</div></div>`}
-$('p4').addEventListener('click',e=>{const t=e.target.closest('[data-g3t]'),r=e.target.closest('[data-g3]'),a=e.target.closest('[data-g3a]');
+ <div class="g3foot"><div class="g3note ${G3.n?'':G3.cls}">${note}</div><button class="g3exp" data-g3a="export" ${G3.done?'style="box-shadow:inset 0 0 0 3px #ffd84a"':''}>SAVE GBA COPY</button>${G3.n?'<button class="g3exp" data-g3a="cancel">CANCEL</button>':`<button class="g3go" data-g3a="trade" ${ready&&native?'':'disabled'}>TRADE THESE TWO</button>`}</div>${G3I?g3info():''}</div>`}
+$('p4').addEventListener('click',e=>{if(e.target.closest('[data-g3c]')){G3I=null;gen3();return}const inf=e.target.closest('[data-g3i]');if(inf){G3I=inf.dataset.g3i;gen3();return}
+ const t=e.target.closest('[data-g3t]'),r=e.target.closest('[data-g3]'),a=e.target.closest('[data-g3a]');
  if(t){const [side,what]=t.dataset.g3t.split(':');const k=side==='x'?'x':'g',max=side==='x'?(GBA.boxes||8):14;
   if(what==='party'||what==='box')G3[k+'s']=what;else G3[k+'b']=(G3[k+'b']+(what==='next'?1:-1)+max)%max;gen3();return}
- if(r){const [side,w]=r.dataset.g3.split(':');if(side==='x')G3.px=G3.px===w?'':w;else G3.pg=G3.pg===w?'':w;G3.msg='';G3.cls='';gen3();return}
+ if(r){const [side,w]=r.dataset.g3.split(':');if(side==='x')G3.px=G3.px===w?'':w;else G3.pg=G3.pg===w?'':w;G3.msg='';G3.cls='';G3I=null;gen3();return}
  if(!a)return;const act=a.dataset.g3a;
  if(act==='pick'||act==='export'){try{window.XDNative&&XDNative.gba(act)}catch(_){}return}
  if(act==='cancel'&&G3.n){try{XDNative.trade(`0,0,9,${G3.n}`)}catch(_){G3.n=0;gen3()}return}

@@ -10,6 +10,7 @@
 // game's own link trade), no trade evolutions, no Shadow Pokemon that are not purified.
 
 #include "xd_pc_boxes.h"
+#include "xd_pokedex.h"
 
 #include <gen3_save.h>
 #include <xd_gba.h>
@@ -45,6 +46,12 @@ void pokemonBiosCopy(void* dst, const void* src);
 void pokemonBiosSetFriend(void* pokemon, uint16_t value);
 void memoDataSet(int32_t kind, void* pokemon);
 bool PortMenu_Active(void);
+void* wazaDataBiosGetPtr(uint16_t id);
+uint32_t wazaDataBiosGetName(void* waza);
+void* itemDataBiosGetPtr(uint16_t id);
+uint32_t itemDataBiosGetName(void* item);
+void* pokemonSeikakuDataBiosGetPtr(uint32_t id);
+uint16_t* GSmsgGetGSchar(uint32_t key);
 int32_t windowGetActiveID(void); // the game's own menus and message boxes (0: none open)
 bool PortMenu_Pending(void);
 }
@@ -179,6 +186,35 @@ std::string MonJson(const std::string& where, const XdMon& m, State st) {
   if (!nick.empty() && nick != species) j += ",\"nick\":" + Esc(nick);
   if (st != State::Tradeable) j += ",\"why\":" + Esc(Why(st));
   if (st == State::Tradeable && TradeEvolves(m) != 0) j += ",\"why\":" + Esc("would evolve in the trade (not yet)") + ",\"ok\":0";
+  /* the summary: moves, nature, item, trainer, stats */
+  auto text = [](uint32_t key) { return key != 0 ? xd::pokedex::Utf8(GSmsgGetGSchar(key)) : std::string(); };
+  if (st != State::Egg && st != State::Empty) {
+    j += ",\"mv\":[";
+    bool f = true;
+    for (const auto& mv : p.moves) {
+      if (mv.id == 0) continue;
+      void* w = wazaDataBiosGetPtr(mv.id);
+      if (w == nullptr) continue;
+      const int base = static_cast<const uint8_t*>(w)[1];
+      j += std::string(f ? "" : ",") + "[" + Esc(text(wazaDataBiosGetName(w))) + "," + Esc(xd::pokedex::MoveInfoOf(mv.id).typeName) + "," +
+           std::to_string(mv.pp) + "," + std::to_string(base + base * mv.ppUps / 5) + "]";
+      f = false;
+    }
+    j += "]";
+    if (const void* n = pokemonSeikakuDataBiosGetPtr(p.Nature())) {
+      uint32_t key;
+      std::memcpy(&key, static_cast<const uint8_t*>(n) + 0x14, 4);
+      j += ",\"nat\":" + Esc(text(key));
+    }
+    if (p.heldItem != 0)
+      if (void* it = itemDataBiosGetPtr(p.heldItem)) j += ",\"item\":" + Esc(text(itemDataBiosGetName(it)));
+    j += ",\"ot\":" + Esc(xd::save::ToUtf8(p.otName)) + ",\"id\":" + std::to_string(p.OtTrainerId()) + ",\"ab2\":" + (p.SecondAbility() ? "1" : "0") +
+         ",\"shiny\":" + (p.IsShiny() ? "1" : "0") + ",\"st\":[";
+    for (int k = 0; k < 6; k++) j += std::string(k ? "," : "") + std::to_string(p.stats[k]);
+    j += "],\"iv\":[";
+    for (int k = 0; k < 6; k++) j += std::string(k ? "," : "") + std::to_string(p.ivs[k]);
+    j += "]";
+  }
   return j + "}";
 }
 

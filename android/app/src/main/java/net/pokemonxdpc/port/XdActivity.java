@@ -1,6 +1,10 @@
 package net.pokemonxdpc.port;
 
 import android.content.Context;
+import android.content.Intent;
+import android.database.Cursor;
+import android.net.Uri;
+import android.provider.OpenableColumns;
 import android.hardware.display.DisplayManager;
 import android.os.Bundle;
 import android.os.Handler;
@@ -30,6 +34,7 @@ public final class XdActivity extends BorealisActivity implements DisplayManager
     private DisplayManager displays;
     private CompanionPresentation companion;
     private boolean pageCopied;
+    private static final int PICK_GBA = 0x5801, EXPORT_GBA = 0x5802;
 
     private final Runnable poll = new Runnable() {
         @Override public void run() {
@@ -106,6 +111,106 @@ public final class XdActivity extends BorealisActivity implements DisplayManager
         } catch (Exception e) {
             Log.e(TAG, "copying the companion page failed", e);
             return false;
+        }
+    }
+
+    /* ---- Gen 3 trade: the GBA save comes from (and goes back to) the phone through Android's file picker ---- */
+    private File gbaDir() {
+        String dir = null;
+        try { dir = Os.getenv("XD_COMPANION_DIR"); } catch (Exception ignored) { }
+        if (dir == null) return null;
+        File g = new File(dir, "gba");
+        g.mkdirs();
+        return g;
+    }
+
+    void pickGba() {
+        runOnUiThread(() -> {
+            try {
+                Intent i = new Intent(Intent.ACTION_OPEN_DOCUMENT);
+                i.addCategory(Intent.CATEGORY_OPENABLE);
+                i.setType("*/*");
+                startActivityForResult(i, PICK_GBA);
+            } catch (Exception e) {
+                Log.e(TAG, "no file picker", e);
+            }
+        });
+    }
+
+    void exportGba() {
+        runOnUiThread(() -> {
+            File g = gbaDir();
+            if (g == null || !new File(g, "current.sav").exists()) return;
+            String name = readName(g);
+            String base = name.toLowerCase().endsWith(".sav") ? name.substring(0, name.length() - 4) : name;
+            try {
+                Intent i = new Intent(Intent.ACTION_CREATE_DOCUMENT);
+                i.addCategory(Intent.CATEGORY_OPENABLE);
+                i.setType("application/octet-stream");
+                i.putExtra(Intent.EXTRA_TITLE, base + ".traded.sav");
+                startActivityForResult(i, EXPORT_GBA);
+            } catch (Exception e) {
+                Log.e(TAG, "no file picker", e);
+            }
+        });
+    }
+
+    private static String readName(File g) {
+        try (java.io.BufferedReader r = new java.io.BufferedReader(new java.io.FileReader(new File(g, "name.txt")))) {
+            String n = r.readLine();
+            return n == null || n.isEmpty() ? "gba.sav" : n;
+        } catch (Exception e) {
+            return "gba.sav";
+        }
+    }
+
+    private String displayName(Uri uri) {
+        try (Cursor c = getContentResolver().query(uri, new String[]{OpenableColumns.DISPLAY_NAME}, null, null, null)) {
+            if (c != null && c.moveToFirst()) return c.getString(0);
+        } catch (Exception ignored) { }
+        return "gba.sav";
+    }
+
+    private static void copy(InputStream in, OutputStream out) throws java.io.IOException {
+        byte[] buf = new byte[16384];
+        for (int n; (n = in.read(buf)) > 0; ) out.write(buf, 0, n);
+    }
+
+    @Override
+    protected void onActivityResult(int requestCode, int resultCode, Intent data) {
+        if (requestCode != PICK_GBA && requestCode != EXPORT_GBA) {
+            super.onActivityResult(requestCode, resultCode, data);
+            return;
+        }
+        File g = gbaDir();
+        if (resultCode != RESULT_OK || data == null || data.getData() == null || g == null) return;
+        Uri uri = data.getData();
+        try {
+            if (requestCode == PICK_GBA) {
+                File part = new File(g, "current.sav.part");
+                try (InputStream in = getContentResolver().openInputStream(uri); OutputStream out = new FileOutputStream(part)) {
+                    if (in == null) return;
+                    copy(in, out);
+                }
+                long len = part.length();
+                if (len < 0x10000 || len > 0x40000) { part.delete(); Log.w(TAG, "not a GBA save size: " + len); return; }
+                File keep = new File(g, "picked_" + System.currentTimeMillis() + ".sav"); // the save as it was picked
+                try (InputStream in = new java.io.FileInputStream(part); OutputStream out = new FileOutputStream(keep)) { copy(in, out); }
+                try (OutputStream out = new FileOutputStream(new File(g, "name.txt"))) {
+                    out.write(displayName(uri).getBytes(java.nio.charset.StandardCharsets.UTF_8));
+                }
+                part.renameTo(new File(g, "current.sav"));
+            } else {
+                try (InputStream in = new java.io.FileInputStream(new File(g, "current.sav")); OutputStream out = getContentResolver().openOutputStream(uri, "wt")) {
+                    if (out == null) return;
+                    copy(in, out);
+                }
+                try (OutputStream out = new FileOutputStream(new File(g, "exported.txt"))) {
+                    out.write(String.valueOf(System.currentTimeMillis()).getBytes(java.nio.charset.StandardCharsets.US_ASCII));
+                }
+            }
+        } catch (Exception e) {
+            Log.e(TAG, "GBA save copy failed", e);
         }
     }
 

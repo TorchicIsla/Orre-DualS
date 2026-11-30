@@ -79,11 +79,17 @@ const xd::save::GameNames& DiscRules::Names() const { return impl_->names; }
 bool DiscRules::Load(const std::string& discPath, std::string& error) {
   impl_.reset();
   auto impl = std::make_unique<Impl>();
-  if (!impl->names.Load(discPath, error)) {
+  /* An empty path: the game is running (the companion's Gen 3 trade). Its disc is open already and its tables are
+     loaded, so nothing is opened again. */
+  const bool running = discPath.empty();
+  if (running ? !impl->names.LoadFromRunningGame(error) : !impl->names.Load(discPath, error)) {
     return false;
   }
   char err[512] = {};
-  if (!PortXD_LoadCommonRel(&impl->tables, err, sizeof(err))) {
+  const XDCommonTables* live = running ? PortXD_LiveCommonTables() : nullptr;
+  if (live != nullptr) {
+    impl->tables = *live;
+  } else if (!PortXD_LoadCommonRel(&impl->tables, err, sizeof(err))) {
     error = std::string("common_rel: ") + err;
     return false;
   }

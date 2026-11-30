@@ -1184,6 +1184,8 @@ add_custom_command(OUTPUT "${CMAKE_CURRENT_BINARY_DIR}/story_flag_names_data.cpp
   DEPENDS ${CMAKE_CURRENT_SOURCE_DIR}/data/story_flag_names.txt ${CMAKE_CURRENT_SOURCE_DIR}/embed_text.cmake
   VERBATIM)
 list(APPEND XD_PROGRAM_PORT_SOURCES src/script_names.cpp "${CMAKE_CURRENT_BINARY_DIR}/story_flag_names_data.cpp")
+list(APPEND XD_PROGRAM_PORT_SOURCES src/companion_gba.cpp) # dual-screen companion: Gen 3 trade
+list(APPEND XD_PROGRAM_LIBS xd_gba_disc)
 if (NOT WIN32)
   list(REMOVE_ITEM XD_PROGRAM_PORT_SOURCES src/bug_report.cpp src/screenshot.cpp src/state_dump.cpp)
   if (APPLE)
@@ -1257,7 +1259,7 @@ if (_xd_metro_never)
   set_property(SOURCE src/added_rows.cpp APPEND PROPERTY COMPILE_DEFINITIONS XD_HAVE_METRONOME_NEVER_PICK=1)
 endif ()
 set_property(SOURCE src/ui_kit2.cpp src/warp.cpp src/render_icon.cpp src/pack_motions.cpp src/settings_menu.cpp src/playthrough.cpp src/audio_categories.cpp src/button_icons.cpp src/settings_switches.cpp src/hd_textures.cpp src/texture_observers.cpp src/type_icons.cpp
-  src/replay_pacing.cpp src/widescreen.cpp src/online_mirror.cpp src/fsys_unpack_cost.cpp src/challenges.cpp src/walk_helper.cpp src/gen4_eevee.cpp src/online_draft_game.cpp src/pokedex_data.cpp src/forms_moves.cpp src/pokedex_decks.cpp src/pokedex_page.cpp src/memo_sprites.cpp src/stream_overlay.cpp src/online_vs_row.cpp src/pc_trade.cpp src/starter.cpp src/forms_battle.cpp src/mega_fx.cpp src/forms_shop.cpp src/menu_int_hook.cpp src/menu_face_flush.cpp APPEND PROPERTY INCLUDE_DIRECTORIES ${PROJECT_SOURCE_DIR}/platform/compat/include
+  src/replay_pacing.cpp src/widescreen.cpp src/online_mirror.cpp src/fsys_unpack_cost.cpp src/challenges.cpp src/walk_helper.cpp src/gen4_eevee.cpp src/online_draft_game.cpp src/pokedex_data.cpp src/forms_moves.cpp src/pokedex_decks.cpp src/pokedex_page.cpp src/memo_sprites.cpp src/stream_overlay.cpp src/online_vs_row.cpp src/pc_trade.cpp src/companion_gba.cpp src/starter.cpp src/forms_battle.cpp src/mega_fx.cpp src/forms_shop.cpp src/menu_int_hook.cpp src/menu_face_flush.cpp APPEND PROPERTY INCLUDE_DIRECTORIES ${PROJECT_SOURCE_DIR}/platform/compat/include
   ${XD_AURORA_DIR}/include ${XD_SNAPSHOT_DIR}/include)
 if (MSVC)
   set(XD_PROGRAM_LINK_OPTIONS /BASE:0x40000000 /DYNAMICBASE:NO /INCREMENTAL:NO)

@@ -17,10 +17,12 @@ import android.webkit.WebViewClient;
 final class CompanionPresentation extends Presentation {
     private final String url;
     private final java.io.File folder;
+    private final Context outer;
     private WebView web;
 
     CompanionPresentation(Context outer, Display display, String url, java.io.File folder) {
         super(outer, display);
+        this.outer = outer;
         this.url = url;
         this.folder = folder;
     }
@@ -29,7 +31,7 @@ final class CompanionPresentation extends Presentation {
     final class Bridge {
         @JavascriptInterface
         public void want(String rows) {
-            if (rows == null || rows.length() > 4000 || !rows.matches("[0-9,]*")) return;
+            if (rows == null || rows.length() > 4000 || !rows.matches("[0-9,is]*")) return;
             java.io.File tmp = new java.io.File(folder, "companion_want.txt.part");
             try (java.io.FileOutputStream out = new java.io.FileOutputStream(tmp)) {
                 out.write(rows.getBytes(java.nio.charset.StandardCharsets.US_ASCII));
@@ -37,6 +39,27 @@ final class CompanionPresentation extends Presentation {
                 return;
             }
             tmp.renameTo(new java.io.File(folder, "companion_want.txt"));
+        }
+
+        /** Gen 3 trade: pick the GBA save, hand the traded copy back, or ask the game for a trade ("xdBox,xdSlot,gbaSlot,nonce"). */
+        @JavascriptInterface
+        public void gba(String action) {
+            Context c = outer;
+            if (!(c instanceof XdActivity)) return;
+            if ("pick".equals(action)) ((XdActivity) c).pickGba();
+            else if ("export".equals(action)) ((XdActivity) c).exportGba();
+        }
+
+        @JavascriptInterface
+        public void trade(String line) {
+            if (line == null || !line.matches("-?[0-9]{1,2},[0-9]{1,2},[0-9],[0-9]{1,15}")) return;
+            java.io.File tmp = new java.io.File(folder, "companion_trade.txt.part");
+            try (java.io.FileOutputStream out = new java.io.FileOutputStream(tmp)) {
+                out.write(line.getBytes(java.nio.charset.StandardCharsets.US_ASCII));
+            } catch (Exception e) {
+                return;
+            }
+            tmp.renameTo(new java.io.File(folder, "companion_trade.txt"));
         }
     }
 

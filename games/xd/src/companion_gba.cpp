@@ -1,0 +1,386 @@
+// The dual-screen companion's Gen 3 trade: a Game Boy Advance save (Ruby, Sapphire, Emerald, FireRed, LeafGreen) that
+// the player picked on the phone sits at <companion folder>/gba/current.sav (the app's Java side copies it there).
+// This file lists both sides for the page (gba.js) and does a trade the page asks for (companion_trade.txt) while the
+// game is quiet in the field: the received Pokemon goes straight into the running game (party or PC box, the way the
+// online PC trade puts it there), the sent one into the GBA save's party. The GBA save is backed up first and the new
+// one is written as current.sav; the page's SAVE GBA COPY button hands it back to the phone. The XD side lives in the
+// game until the player saves (not saving undoes it).
+//
+// The conversion and the rules are the launcher's GBA trade (games/xd/gba): only the party on the GBA side (as the
+// game's own link trade), no trade evolutions, no Shadow Pokemon that are not purified.
+
+#include "xd_pc_boxes.h"
+
+#include <gen3_save.h>
+#include <xd_gba.h>
+#include <xd_gba_disc.h>
+#include <xd_save.h>
+
+#include <cstdint>
+#include <cstdio>
+#include <cstring>
+#include <ctime>
+#include <filesystem>
+#include <fstream>
+#include <memory>
+#include <string>
+#include <vector>
+
+struct Pokemon;
+enum darkPokemonWhere { place0, place1, place2, place3, place4, place5, place6 };
+struct DarkPokemon {
+  void setPlace(darkPokemonWhere, unsigned char);
+  bool isRelive() const;
+};
+struct PCBOX {
+  static PCBOX* getPointer();
+  bool setPokemon(Pokemon*, signed char, signed char);
+  Pokemon* getPokemon(signed char, signed char);
+};
+extern "C" {
+uintptr_t heroGetStatus(void* hero, uint32_t selector, uint16_t index);
+DarkPokemon* darkPokemonGetDarkPokemon(uint32_t id);
+void pokemonBiosCopy(void* dst, const void* src);
+void pokemonBiosSetFriend(void* pokemon, uint16_t value);
+void memoDataSet(int32_t kind, void* pokemon);
+bool PortMenu_Active(void);
+bool PortMenu_Pending(void);
+}
+bool PortXD_PcTradeBusy(void);
+
+namespace {
+
+namespace fs = std::filesystem;
+namespace g3 = engine::gen3;
+using xd::gba::XdMon;
+using xd::gba::State;
+using xd::save::ByteOrder;
+
+constexpr size_t kRec = xd::save::kPokemonSize;
+constexpr uint16_t kEverstoneEffect = 0x26;
+constexpr uint16_t kAbilityQuirkSpecies = 0x181;
+
+std::unique_ptr<xd::gba::DiscRules> sRules;
+std::string sRulesError;
+g3::Save sGba;
+bool sGbaOk = false;
+std::string sGbaError, sGbaName;
+fs::file_time_type sGbaTime{};
+std::string sResult; // {"n":..,"ok":..,"msg":..}
+std::string sLast;
+
+uint8_t* PartyPtr(int i) { return reinterpret_cast<uint8_t*>(heroGetStatus(nullptr, 3, static_cast<uint16_t>(i))); }
+uint8_t* BoxPtr(int b, int s) {
+  PCBOX* pc = PCBOX::getPointer();
+  return pc != nullptr ? reinterpret_cast<uint8_t*>(pc->getPokemon(static_cast<signed char>(b), static_cast<signed char>(s))) : nullptr;
+}
+bool IsEmptyRec(const uint8_t* p) { return p == nullptr || (p[0] == 0 && p[1] == 0); }
+
+std::string Esc(const std::string& s) {
+  std::string o = "\"";
+  for (unsigned char c : s) {
+    if (c == '"' || c == '\\') o += '\\', o += static_cast<char>(c);
+    else if (c < 0x20) o += ' ';
+    else o += static_cast<char>(c);
+  }
+  return o + "\"";
+}
+
+bool WriteAtomic(const fs::path& to, const void* data, size_t size) {
+  const fs::path part = to.string() + ".part";
+  {
+    std::ofstream f(part, std::ios::binary | std::ios::trunc);
+    if (!f) return false;
+    f.write(static_cast<const char*>(data), static_cast<std::streamsize>(size));
+    if (!f) return false;
+  }
+  std::error_code ec;
+  fs::rename(part, to, ec);
+  return !ec;
+}
+
+bool Rules() {
+  if (sRules) return true;
+  auto r = std::make_unique<xd::gba::DiscRules>();
+  std::string err;
+  if (!r->Load(std::string(), err)) {
+    sRulesError = err;
+    return false;
+  }
+  sRules = std::move(r);
+  sRulesError.clear();
+  return true;
+}
+
+XdMon Live(const uint8_t* p) {
+  XdMon m;
+  m.order = ByteOrder::PC;
+  if (p != nullptr) std::memcpy(m.raw.data(), p, kRec);
+  return m;
+}
+
+int ShadowStatusOf(const XdMon& m) {
+  const uint16_t sid = m.ShadowId();
+  if (sid == 0 || sid >= xd::save::kShadowEntries) return -1;
+  DarkPokemon* d = darkPokemonGetDarkPokemon(sid);
+  return d != nullptr && d->isRelive() ? 4 : 0;
+}
+
+std::string Why(State s) {
+  switch (s) {
+  case State::Egg: return "eggs cannot travel";
+  case State::BadEgg: return "a bad egg";
+  case State::Shadow: return "Shadow: purify it first";
+  case State::ItemNotAllowed: return "its held item cannot go";
+  case State::NoEventFlag: return "this one cannot travel";
+  case State::Impossible: return "the game says it is not legal";
+  default: return xd::gba::StateText(s);
+  }
+}
+
+uint16_t TradeEvolves(const XdMon& m) {
+  if (m.Species() == 0 || !sRules->SpeciesValid(m.Species())) return 0;
+  if (m.Item() != 0 && sRules->ItemKnown(m.Item()) && sRules->ItemHoldEffect(m.Item()) == kEverstoneEffect) return 0;
+  const uint16_t to = sRules->TradeEvolution(m.Species(), m.Item());
+  return to == 0xFFFF ? 0 : to;
+}
+
+std::string MonJson(const std::string& where, const XdMon& m, State st) {
+  const xd::save::Pokemon p = xd::save::ParsePokemon(m.raw.data(), m.order);
+  const std::string species = sRules->Names().Species(p.species);
+  const std::string nick = xd::save::ToUtf8(p.nickname);
+  std::string ok = st == State::Tradeable ? "1" : "0";
+  std::string j = "{\"w\":" + Esc(where) + ",\"sp\":" + std::to_string(p.species) + ",\"n\":" + Esc(species) +
+                  ",\"lv\":" + std::to_string(p.level) + ",\"egg\":" + (st == State::Egg ? "1" : "0") + ",\"ok\":" + ok;
+  if (!nick.empty() && nick != species) j += ",\"nick\":" + Esc(nick);
+  if (st != State::Tradeable) j += ",\"why\":" + Esc(Why(st));
+  if (st == State::Tradeable && TradeEvolves(m) != 0) j += ",\"why\":" + Esc("would evolve in the trade (not yet)") + ",\"ok\":0";
+  return j + "}";
+}
+
+void LoadGba(const fs::path& dir) {
+  const fs::path f = dir / "gba" / "current.sav";
+  std::error_code ec;
+  if (!fs::exists(f, ec)) {
+    sGbaOk = false;
+    sGbaError.clear();
+    sGbaTime = {};
+    return;
+  }
+  const auto t = fs::last_write_time(f, ec);
+  if (ec || (t == sGbaTime && (sGbaOk || !sGbaError.empty()))) return;
+  sGbaTime = t;
+  std::ifstream in(f, std::ios::binary);
+  std::vector<uint8_t> bytes((std::istreambuf_iterator<char>(in)), std::istreambuf_iterator<char>());
+  std::vector<std::string> warnings;
+  g3::Save s;
+  std::string err;
+  sGbaOk = g3::ReadSave(bytes, g3::Game::Unknown, s, err, warnings);
+  sGbaError = sGbaOk ? std::string() : (err.empty() ? std::string("not a GBA Pokemon save") : err);
+  if (sGbaOk) sGba = std::move(s);
+  std::ifstream nm(dir / "gba" / "name.txt");
+  sGbaName.clear();
+  if (nm) std::getline(nm, sGbaName);
+}
+
+std::string Status(const fs::path& dir, const std::string& wait) {
+  std::string t = "window.XDGba&&XDGba({";
+  const bool have = fs::exists(dir / "gba" / "current.sav");
+  t += "\"have\":" + std::string(have ? "1" : "0") + ",\"file\":" + Esc(sGbaName);
+  if (!sRules) {
+    t += ",\"err\":" + Esc("the game's tables are not ready (" + sRulesError + ")");
+  } else if (have && !sGbaOk) {
+    t += ",\"err\":" + Esc(sGbaError);
+  }
+  if (sRules && sGbaOk) {
+    const std::u16string trainer = xd::gba::GbaToText(*sRules, sGba.TrainerName(), 7, 2);
+    t += ",\"game\":" + Esc(g3::GameName(sGba.game)) + ",\"trainer\":" + Esc(xd::save::ToUtf8(trainer));
+    t += ",\"gp\":[";
+    const int count = sGba.PartyCount();
+    std::vector<XdMon> mons;
+    for (int i = 0; i < count && i < 6; i++) {
+      g3::PlainMon g = sGba.PartyMon(i);
+      XdMon m = xd::gba::FromGba(g, *sRules, ByteOrder::PC);
+      State st = g.checksumOk ? xd::gba::TradeState(m, xd::gba::Side::Gba, -1, *sRules) : State::BadEgg;
+      t += std::string(i ? "," : "") + MonJson("p" + std::to_string(i), m, st);
+    }
+    t += "],\"gb\":[";
+    bool first = true;
+    for (int b = 0; b < g3::kBoxCount; b++)
+      for (int s = 0; s < g3::kBoxSlots; s++) {
+        const g3::PlainMon g = sGba.BoxMon(b, s);
+        if (g.IsEmpty()) continue;
+        XdMon m = xd::gba::FromGba(g, *sRules, ByteOrder::PC);
+        std::string j = MonJson("b" + std::to_string(b) + "s" + std::to_string(s), m, State::Tradeable);
+        j.insert(j.size() - 1, ",\"box\":1");
+        t += std::string(first ? "" : ",") + j;
+        first = false;
+      }
+    t += "]";
+  }
+  if (sRules) {
+    t += ",\"xp\":[";
+    for (int i = 0; i < 6; i++) {
+      const uint8_t* p = PartyPtr(i);
+      if (IsEmptyRec(p)) continue;
+      const XdMon m = Live(p);
+      t += std::string(t.back() == '[' ? "" : ",") + MonJson("p" + std::to_string(i), m, xd::gba::TradeState(m, xd::gba::Side::Xd, ShadowStatusOf(m), *sRules));
+    }
+    t += "],\"xb\":[";
+    const int boxes = xd::pcboxes::Count();
+    for (int b = 0; b < boxes; b++)
+      for (int s = 0; s < xd::pcboxes::kSlots; s++) {
+        const uint8_t* p = BoxPtr(b, s);
+        if (IsEmptyRec(p)) continue;
+        const XdMon m = Live(p);
+        t += std::string(t.back() == '[' ? "" : ",") +
+             MonJson("b" + std::to_string(b) + "s" + std::to_string(s), m, xd::gba::TradeState(m, xd::gba::Side::Xd, ShadowStatusOf(m), *sRules));
+      }
+    t += "],\"boxes\":" + std::to_string(boxes);
+  }
+  if (!wait.empty()) t += ",\"wait\":" + Esc(wait);
+  if (!sResult.empty()) t += ",\"res\":" + sResult;
+  return t + "});\n";
+}
+
+bool Battleable(const XdMon& m, State st) { return st != State::Empty && st != State::BadEgg && st != State::Egg && m.Hp() != 0; }
+
+std::string Stamp() {
+  const std::time_t now = std::time(nullptr);
+  std::tm tm{};
+  localtime_r(&now, &tm);
+  char b[32];
+  std::strftime(b, sizeof b, "%Y%m%d-%H%M%S", &tm);
+  return b;
+}
+
+/* xb < 0: XD party slot xs; else XD box xb, place xs. gs: GBA party slot. */
+bool Trade(const fs::path& dir, int xb, int xs, int gs, std::string& msg) {
+  if (!sRules || !sGbaOk) return msg = "Pick a GBA save first.", false;
+  uint8_t* mine = xb < 0 ? (xs >= 0 && xs < 6 ? PartyPtr(xs) : nullptr) : (xb < xd::pcboxes::Count() && xs >= 0 && xs < 30 ? BoxPtr(xb, xs) : nullptr);
+  if (IsEmptyRec(mine)) return msg = "That Pokemon is no longer there.", false;
+  if (xb >= 0 && PCBOX::getPointer() == nullptr) return msg = "The PC boxes are not ready.", false;
+  const int count = sGba.PartyCount();
+  if (gs < 0 || gs >= count) return msg = "Pick a Pokemon in the GBA party.", false;
+  XdMon out = Live(mine);
+  const State outSt = xd::gba::TradeState(out, xd::gba::Side::Xd, ShadowStatusOf(out), *sRules);
+  if (outSt != State::Tradeable) return msg = "Your Pokemon can't go: " + Why(outSt) + ".", false;
+  const g3::PlainMon gMon = sGba.PartyMon(gs);
+  if (!gMon.checksumOk) return msg = "The GBA Pokemon's data is damaged.", false;
+  XdMon in = xd::gba::FromGba(gMon, *sRules, ByteOrder::PC);
+  const State inSt = xd::gba::TradeState(in, xd::gba::Side::Gba, -1, *sRules);
+  if (inSt != State::Tradeable) return msg = "The GBA Pokemon can't come: " + Why(inSt) + ".", false;
+  if (TradeEvolves(out) != 0 || TradeEvolves(in) != 0) return msg = "One of them would evolve in the trade. That isn't supported yet, so nothing was changed.", false;
+  /* each party keeps one that can battle */
+  bool xdAble = xb >= 0;
+  for (int i = 0; i < 6 && !xdAble; i++) {
+    const uint8_t* p = PartyPtr(i);
+    if (IsEmptyRec(p)) continue;
+    const XdMon m = i == xs ? in : Live(p);
+    xdAble = Battleable(m, xd::gba::TradeState(m, xd::gba::Side::Xd, ShadowStatusOf(m), *sRules));
+  }
+  if (!xdAble) return msg = "Your party would have no Pokemon left that can battle.", false;
+  bool gbaAble = false;
+  for (int i = 0; i < count && i < 6 && !gbaAble; i++) {
+    if (i == gs) continue;
+    const g3::PlainMon g = sGba.PartyMon(i);
+    const XdMon m = xd::gba::FromGba(g, *sRules, ByteOrder::PC);
+    gbaAble = Battleable(m, xd::gba::TradeState(m, xd::gba::Side::Gba, -1, *sRules));
+  }
+  if (!gbaAble) return msg = "The GBA party would have no Pokemon left that can battle.", false;
+
+  /* the GBA side first (nothing in the game changes until it is safely written) */
+  XdMon sent = out;
+  sent.SetU16(0x06, 0x46);
+  if (sent.Species() == kAbilityQuirkSpecies) {
+    const bool on = sRules->SecondAbility(sent.Species()) != 0 && sent.AbilityBit();
+    const bool flip = !on && sRules->SecondAbility(sent.Species()) != 0;
+    sent.SetU8(0x1D, static_cast<uint8_t>(flip ? (sent.U8(0x1D) | 0x40) : (sent.U8(0x1D) & ~0x40)));
+  }
+  const g3::PlainMon rec = xd::gba::ToGba(sent, *sRules);
+  g3::Save next = sGba;
+  next.SetPartyMon(gs, rec);
+  if (!rec.IsEgg()) {
+    const uint16_t nat = sRules->NationalDex(rec.Species());
+    if (nat != 0) next.RegisterInDex(nat, rec.Pid());
+  }
+  std::string err;
+  const std::vector<uint8_t> bytes = g3::WriteSave(next, err);
+  if (bytes.empty()) return msg = "The new GBA save could not be made (" + err + ").", false;
+  {
+    g3::Save check;
+    std::vector<std::string> warnings;
+    if (!g3::ReadSave(bytes, next.game, check, err, warnings) || check.PartyMon(gs).Pid() != rec.Pid())
+      return msg = "The new GBA save did not check out, so nothing was changed.", false;
+  }
+  const fs::path gdir = dir / "gba", cur = gdir / "current.sav", backup = gdir / ("backup_" + Stamp() + ".sav");
+  std::error_code ec;
+  fs::copy_file(cur, backup, fs::copy_options::overwrite_existing, ec);
+  if (ec) return msg = "The GBA save could not be backed up, so nothing was changed.", false;
+  if (!WriteAtomic(cur, bytes.data(), bytes.size())) return msg = "The new GBA save could not be written, so nothing was changed.", false;
+
+  /* the XD side: as the online PC trade puts a received Pokemon into the game */
+  alignas(16) uint8_t incoming[0xD0] = {};
+  in.SetU16(0x06, 0x46);
+  std::memcpy(incoming, in.raw.data(), kRec);
+  incoming[0xBA] = incoming[0xBB] = 0;
+  const uint16_t sid = out.ShadowId();
+  if (sid != 0 && sid < xd::save::kShadowEntries) {
+    if (DarkPokemon* d = darkPokemonGetDarkPokemon(sid)) d->setPlace(place5, 0);
+  }
+  bool placed = true;
+  if (xb < 0) pokemonBiosCopy(mine, incoming);
+  else placed = PCBOX::getPointer()->setPokemon(reinterpret_cast<Pokemon*>(incoming), static_cast<signed char>(xb), static_cast<signed char>(xs));
+  if (!placed) {
+    fs::copy_file(backup, cur, fs::copy_options::overwrite_existing, ec); // put the GBA save back as it was
+    return msg = "The PC box would not take the Pokemon, so nothing was changed.", false;
+  }
+  uint8_t* got = xb < 0 ? PartyPtr(xs) : BoxPtr(xb, xs);
+  if (got != nullptr) {
+    pokemonBiosSetFriend(got, 0x46);
+    memoDataSet(0, got);
+  }
+  msg = sRules->Names().Species(out.Species()) + " went to " + g3::GameName(sGba.game) + ", " + sRules->Names().Species(in.Species()) +
+        " arrived. Save your game to keep it, then tap SAVE GBA COPY.";
+  return true;
+}
+
+}
+
+/* Called by the stream overlay's companion every frame while the game runs. quiet: the player stands in the field. */
+extern "C" void PortXD_CompanionGba(const char* dirText, int tick, int quiet) {
+  if (dirText == nullptr || dirText[0] == 0) return;
+  const fs::path dir(dirText);
+  std::error_code ec;
+  const fs::path req = dir / "companion_trade.txt";
+  const bool asked = fs::exists(req, ec);
+  if (tick % 60 != 7 && !asked) return;
+  if (!fs::exists(dir / "gba" / "current.sav", ec) && !asked && !sRules) return; // nothing to do until a save is picked
+  Rules();
+  LoadGba(dir);
+  std::string wait;
+  if (asked) {
+    const bool safe = quiet && !PortMenu_Active() && !PortMenu_Pending() && !PortXD_PcTradeBusy();
+    if (!safe) {
+      wait = "Waiting for you to stand still in the field…";
+    } else {
+      std::ifstream f(req);
+      std::string line;
+      std::getline(f, line);
+      f.close();
+      fs::remove(req, ec);
+      int xb = -9, xs = -1, gs = -1;
+      long nonce = 0;
+      std::string msg;
+      bool ok = false;
+      if (std::sscanf(line.c_str(), "%d,%d,%d,%ld", &xb, &xs, &gs, &nonce) == 4) ok = Trade(dir, xb, xs, gs, msg);
+      else msg = "The trade request could not be read.";
+      sResult = "{\"n\":" + std::to_string(nonce) + ",\"ok\":" + (ok ? "1" : "0") + ",\"msg\":" + Esc(msg) + "}";
+      std::fprintf(stderr, "[companion gba] trade %s: %s\n", ok ? "done" : "refused", msg.c_str());
+      sGbaTime = {};
+      LoadGba(dir);
+    }
+  }
+  const std::string t = Status(dir, wait);
+  if (t != sLast && WriteAtomic(dir / "gba.js", t.data(), t.size())) sLast = t;
+}

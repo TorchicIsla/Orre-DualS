@@ -39,6 +39,7 @@ struct PCBOX {
 };
 extern "C" {
 uintptr_t heroGetStatus(void* hero, uint32_t selector, uint16_t index);
+void* savedataGetStatus(void* save, int32_t kind); // kind 16: the gift (event) ribbons
 DarkPokemon* darkPokemonGetDarkPokemon(uint32_t id);
 void pokemonBiosCopy(void* dst, const void* src);
 void pokemonBiosSetFriend(void* pokemon, uint16_t value);
@@ -318,6 +319,20 @@ bool Trade(const fs::path& dir, int xb, int xs, int gs, std::string& msg) {
   const g3::PlainMon rec = xd::gba::ToGba(sent, *sRules);
   g3::Save next = sGba;
   next.SetPartyMon(gs, rec);
+  /* gift ribbons, as the link trade does: each side takes the ones it doesn't have (XD from the GBA first) */
+  uint8_t* xdGift = static_cast<uint8_t*>(savedataGetStatus(nullptr, 16));
+  uint8_t xdGiftAfter[g3::kGiftRibbons] = {};
+  int ribbonsIn = 0, ribbonsOut = 0;
+  if (xdGift != nullptr) {
+    const uint8_t* gbaGift = sGba.GiftRibbons();
+    for (int i = 0; i < g3::kGiftRibbons; i++) {
+      xdGiftAfter[i] = xdGift[i] == 0 && gbaGift[i] != 0 ? gbaGift[i] : xdGift[i];
+      ribbonsIn += xdGift[i] == 0 && gbaGift[i] != 0 ? 1 : 0;
+    }
+    uint8_t* giftOut = next.GiftRibbons();
+    for (int i = 0; i < g3::kGiftRibbons; i++)
+      if (giftOut[i] == 0 && xdGiftAfter[i] != 0) giftOut[i] = xdGiftAfter[i], ribbonsOut++;
+  }
   if (!rec.IsEgg()) {
     const uint16_t nat = sRules->NationalDex(rec.Species());
     if (nat != 0) next.RegisterInDex(nat, rec.Pid());
@@ -353,13 +368,15 @@ bool Trade(const fs::path& dir, int xb, int xs, int gs, std::string& msg) {
     fs::copy_file(backup, cur, fs::copy_options::overwrite_existing, ec); // put the GBA save back as it was
     return msg = "The PC box would not take the Pokemon, so nothing was changed.", false;
   }
+  if (xdGift != nullptr) std::memcpy(xdGift, xdGiftAfter, g3::kGiftRibbons);
   uint8_t* got = xb < 0 ? PartyPtr(xs) : BoxPtr(xb, xs);
   if (got != nullptr) {
     pokemonBiosSetFriend(got, 0x46);
     memoDataSet(0, got);
   }
   msg = sRules->Names().Species(out.Species()) + " went to " + g3::GameName(sGba.game) + ", " + sRules->Names().Species(in.Species()) +
-        " arrived. Save your game to keep it, then tap SAVE GBA COPY.";
+        " arrived." + (ribbonsIn + ribbonsOut ? " Gift ribbons shared: " + std::to_string(ribbonsIn) + " to XD, " + std::to_string(ribbonsOut) + " to the GBA." : std::string()) +
+        " Save your game to keep it, then tap SAVE GBA COPY.";
   return true;
 }
 

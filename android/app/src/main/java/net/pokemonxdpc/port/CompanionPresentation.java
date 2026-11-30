@@ -63,6 +63,19 @@ final class CompanionPresentation extends Presentation {
             tmp.renameTo(new java.io.File(folder, "companion_settings.txt"));
         }
 
+        /** Battle page taps: "kind,sel,target,row,nonce" (companion_battle.txt). */
+        @JavascriptInterface
+        public void battle(String line) {
+            if (line == null || !line.matches("[mstx],-?[0-9]{1,2},[0-9],[0-9]{1,5},[0-9]{1,15}")) return;
+            java.io.File tmp = new java.io.File(folder, "companion_battle.txt.part");
+            try (java.io.FileOutputStream out = new java.io.FileOutputStream(tmp)) {
+                out.write(line.getBytes(java.nio.charset.StandardCharsets.US_ASCII));
+            } catch (Exception e) {
+                return;
+            }
+            tmp.renameTo(new java.io.File(folder, "companion_battle.txt"));
+        }
+
         @JavascriptInterface
         public void trade(String line) {
             if (line == null || !line.matches("-?[0-9]{1,2},[0-9]{1,2},[0-9],[0-9]{1,15}")) return;

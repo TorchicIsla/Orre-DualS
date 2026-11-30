@@ -102,6 +102,7 @@ u32 GSflagGet(u32 id);
 void GSmodelGetPosition(void* model, void* out);
 int PortXD_CompanionMapCapture(const char* dir, const float* places, const int* ids, int n);
 void PortXD_CompanionGba(const char* dir, int tick, int quiet);
+void PortXD_CompanionBattle(const char* dir, int tick);
 const char* PortXD_CompanionMapNote(void);
 void PortXD_CompanionModels(const char* dir, const char* want, int quiet, int floor);
 const char* PortXD_CompanionModelsNote(void);
@@ -1179,6 +1180,7 @@ void CompanionLive(int tick) {
     }
   }
   PortXD_CompanionGba(sFolder.string().c_str(), tick, quiet ? 1 : 0); // Gen 3 trade (companion_gba.cpp)
+  PortXD_CompanionBattle(sFolder.string().c_str(), tick); // battle page (companion_battle.cpp)
   /* Companion setting "make every Pokemon's 3D model": a still pose for each species, one at a time while quiet */
   static bool premake = false;
   static std::vector<uint16_t> preRows;
@@ -1502,7 +1504,7 @@ void CompanionStatus(int tick, bool dexDone, int nextFace) {
     faces = sSmallHave.size();
   }
   const bool data = pokemon_data != nullptr && pokemon_data_number != nullptr;
-  std::string t = "window.XDStatus&&XDStatus({\"build\":\"companion-15\",\"game_data\":" + std::string(data ? "1" : "0") +
+  std::string t = "window.XDStatus&&XDStatus({\"build\":\"companion-16\",\"game_data\":" + std::string(data ? "1" : "0") +
                   ",\"in_game\":" + (floordata != nullptr && GSfloorGetCurrent() != 0 ? "1" : "0") + ",\"disc_face\":" + JNum(sDiscFaceState) +
                   ",\"faces\":" + JNum(static_cast<int>(faces)) + ",\"next_face\":" + JNum(nextFace) + ",\"rows\":" + JNum(data ? *pokemon_data_number : 0) +
                   ",\"poke_face\":" + (poke_face != nullptr ? "1" : "0") + ",\"pieces\":" + (fs::exists(sFolder / "ui" / "hp2.png", ec) ? "1" : "0") +

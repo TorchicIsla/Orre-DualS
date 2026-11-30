@@ -2,33 +2,47 @@
 
 The version is in `DS_VERSION`. Each push to `dual-screen` builds that version; its section below becomes the release notes on GitHub. Raise the version for a new release; a rebuild of the same version replaces that release's APK.
 
-## v1.0.0
+## v0.1
 
-The first versioned release (after test build 31).
+The first public release of **Pokémon XD Dual Screen**: the Android build of the Pokémon XD PC Port with a companion on the second screen, made for dual-screen handhelds like the AYN Thor. The game runs on the top screen; the bottom screen is a live companion in the native XD style that reads everything from your own game as you play.
 
-### New
-- **TIPS page.** Tap the tip bar on Home. Shows your story chapter, a NEXT line with the place and trainer (read from your disc), a jump to the map, a story progress bar, and tips for the area you're in (Shadow Pokémon left to snag, item boxes still closed). A NO SPOILERS switch hides who you'll face next.
-- **Pokédex entries from your Emerald ROM.** ⚙ → CHOOSE ROM. The ROM is read once for the entry text, category, height and weight of all 386 Pokémon; nothing is kept or shipped. ENTRY opens first when there is one.
-- **GBA box trades.** Pokémon in the GBA save's PC boxes can be traded both ways, not just the party.
-- **Box grid in the Gen 3 trade.** Boxes show as a 6×5 grid like the game's PC, with what you picked below it.
-- **Move descriptions in battle.** FIGHT shows each move's description, power and accuracy.
-- **Controller shortcuts.** Hold Select and press B to go back, L / R for the previous / next page. The game doesn't see those presses.
-- **Hide the top-screen battle menu.** While the battle page is open, the game's FIGHT / POKéMON menu isn't drawn (it still works with the controller). It comes back whenever a choice is handed to the top screen. ⚙ to turn off.
+### What you need
+- A dual-screen Android device (made and tested on the AYN Thor). On a one-screen device the game runs as usual, without the companion.
+- Your own Pokémon XD: Gale of Darkness disc. Nothing from the game is in the APK: names, pictures, models and text are all read from your disc while you play.
+- Optional: a Pokémon Ruby, Sapphire, Emerald, FireRed or LeafGreen save for trading, and your own Pokémon Emerald ROM for Pokédex entries and the Emerald extras.
 
-### Changed
-- **Home fills the screen.** Bigger party cards with level; the page slides up only while an achievement pop-up shows.
-- **Purification fills the screen.**
-- **Widescreen menus.** Full-screen menus like the summary stretch their backdrop to the screen edges, so the field no longer shows at the sides.
-- **Rounded squares instead of circles** for faces, Purify Chamber slots and the Pokédex mosaic.
-- **No web font.** The page uses only the game's fonts from your disc; nothing is loaded from the internet.
+### The companion
+- **Home:** your party, where you are now (with the Shadow Pokémon still to snag here), the Pokédex, Purification, the Orre map and the Gen 3 trade at a glance, and a tip bar.
+- **Party:** each Pokémon's summary in the XD style, with its live 3D model (still pose, idle animation, drag to turn).
+- **Pokédex:** National and met order; unseen Pokémon stay hidden. Each entry has stats, evolutions you can tap, and three tabs:
+  - **MOVES:** LEVEL-UP, TM / HM, EGG and TUTOR.
+  - **WHERE:** in Orre (Shadow Pokémon, Poké Spots) and, with your ROM, in Emerald (routes, method, levels, odds).
+  - **ENTRY:** the entry, category, height and weight from your Emerald ROM. ENTRY opens first when there is one.
+- **Orre map:** the real map with where you are, every place you can tap, and each area's Shadow Pokémon and item boxes (ticked when opened).
+- **Purification:** every Shadow Pokémon's heart gauge as it really is, the Purify Chamber's nine sets, and the Shadow Pokémon in your PC.
+- **TIPS:** tap the tip bar. Where you are in the story, where to go next and who you'll face (names from your disc), how far along you are, and tips for the area you're in. NO SPOILERS hides who's next.
+- **Battle:** opens by itself in a battle. FIGHT (each move's description, power, accuracy and how well it works on the foe), POKéMON (switch), BAG, SNAG and CALL / RUN. Works in story battles, double battles and battle mode; not in online battles. While it's open, the game's own battle menu on the top screen is hidden (⚙ to keep it).
+- **Gen 3 trade:** trade live with your Ruby, Sapphire, Emerald, FireRed or LeafGreen save, while standing in the field:
+  - Party or PC boxes on both sides; boxes show as a 6×5 grid like the game's PC.
+  - Full summaries of both Pokémon, with the GBA Pokémon's ribbons.
+  - Your GBA save is backed up before every trade, gift ribbons are shared both ways, and SAVE GBA COPY puts the traded save back on your device.
+- **Achievements:** 28 to earn (snagging, purifying, the Pokédex, Orre, your party, trading), with an unlock pop-up.
+- **Settings (⚙):**
+  - Make every Pokémon's 3D model in the background.
+  - Play idle animations right away.
+  - Tips on the home screen.
+  - Your Emerald ROM.
+  - Hide the top-screen battle menu.
 
-### Fixed
-- **Battle sim / battle mode:** your side and team were blank. The battle page now reads your team from the battle.
-- **Double battles:** the Pokémon choosing a move is matched by its place in the team, not its nickname (two of the same species no longer mix up).
-- **Status moves** no longer show "NORMAL DAMAGE".
-- **Text cut off in boxes** (ability, FOUND, names): too-long text now shrinks or wraps instead.
-- **Heart gauges:** show the real amount (a part-filled last bar, "96% closed"). The Purify Chamber and PC gauges were always shown full.
-- **Snag and purify counts** come from each Shadow Pokémon's own record (a normally caught Pokémon of the same species no longer counts as snagged).
-- **First launch:** achievements you'd already earned unlock quietly instead of a "8 achievements unlocked" pop-up.
-- **Empty level-up move lists** (e.g. Ledyba): the Pokédex data is rebuilt if it was read before the game's move tables were ready.
-- **3D models:** the idle animation lines up with the still pose (no jump in size when it starts). Applies to models made from this version on.
+### Controls
+- Tap everything on the bottom screen.
+- Hold **Select** and press **B** to go back, **L / R** for the previous / next page. The game doesn't see those presses.
+
+### The game
+- **Widescreen menus:** full-screen menus like the summary fill the wide screen instead of showing the field at the sides.
+
+### Good to know
+- **Back up first:** export your saves before installing a new version.
+- **Status screen:** tap the Poké Ball at the top of the companion three times. It's useful in bug reports.
+- **Older 3D models:** models made by older test builds may jump in size when their animation starts. Delete the `faces` folder's `*_idle` files to remake them.
+- **Not supported yet:** trades that make a Pokémon evolve, and the Japanese Emerald ROM.

@@ -315,6 +315,31 @@ public final class XdActivity extends BorealisActivity implements DisplayManager
         });
     }
 
+    /* the home-screen icon (AndroidManifest activity-aliases): exactly one is on; the others off, without closing the app */
+    static final String[] ICONS = {"Sunset", "Feathers", "Eclipse", "Calm"};
+
+    void setIcon(String which) {
+        boolean known = false;
+        for (String n : ICONS) known |= n.equalsIgnoreCase(which);
+        if (!known) return;
+        final android.content.pm.PackageManager pm = getPackageManager();
+        final String pkg = XdActivity.class.getPackage().getName();
+        try {
+            for (String n : ICONS) { // the new one on first, so there is always one icon
+                if (!n.equalsIgnoreCase(which)) continue;
+                pm.setComponentEnabledSetting(new android.content.ComponentName(this, pkg + ".Icon" + n),
+                        android.content.pm.PackageManager.COMPONENT_ENABLED_STATE_ENABLED, android.content.pm.PackageManager.DONT_KILL_APP);
+            }
+            for (String n : ICONS) {
+                if (n.equalsIgnoreCase(which)) continue;
+                pm.setComponentEnabledSetting(new android.content.ComponentName(this, pkg + ".Icon" + n),
+                        android.content.pm.PackageManager.COMPONENT_ENABLED_STATE_DISABLED, android.content.pm.PackageManager.DONT_KILL_APP);
+            }
+        } catch (Exception e) {
+            Log.w(TAG, "app icon", e);
+        }
+    }
+
     void exportGba() {
         runOnUiThread(() -> {
             File g = gbaDir();

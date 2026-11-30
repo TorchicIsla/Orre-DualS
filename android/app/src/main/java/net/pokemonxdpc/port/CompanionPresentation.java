@@ -66,6 +66,12 @@ final class CompanionPresentation extends Presentation {
             else ((XdActivity) outer).exportBackup(json);
         }
 
+        /** The app icon picked in the settings: "Sunset", "Feathers", "Eclipse" or "Calm". */
+        @JavascriptInterface
+        public void icon(String which) {
+            if (which != null && which.matches("[A-Za-z]{1,10}") && outer instanceof XdActivity) ((XdActivity) outer).setIcon(which);
+        }
+
         /** A copy of something the page keeps (its achievements) in the companion folder: keep_<name>.js, read back at start. */
         @JavascriptInterface
         public void keep(String name, String json) {

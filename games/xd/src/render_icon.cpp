@@ -93,6 +93,7 @@ void Sequence_DoAnimation(void* seq, int index);
 void Sequence_Free(void* seq);
 void GSfsysFreeCache(s32 group);
 u32 floorReadMakeModelResID(u32 id);
+void GSmodelGetPosition(void* model, void* out);
 }
 
 extern "C" {
@@ -1502,12 +1503,17 @@ bool MapCaptureRender(GSgfxLayer* layer, int pass) {
   if (sMapStep == 1) {
     SetView(sMapView);
     UseOwnLights(true);
+    /* the camera's viewport is set for the Pokemon pictures (half units): widen it for the map, then put it back */
+    GScameraSetViewport(sCamera, 1, 0.f, 0.f, kMapSize * 0.5f, kMapSize * 0.5f);
+    GScameraSetScissor(sCamera, 1, 0, 0, (s16)kMapSize, (s16)kMapSize);
     GXCreateFrameBuffer(kMapSize, kMapSize);
     GXClear(GX_TRUE, GX_TRUE, GX_TRUE, GXColor{18, 28, 48, 255}, 0xFFFFFF);
     for (_GSmodel* m : sMapModels) GSmodelSetRenderCamera(m, sCamera), GSmodelDrawModel(m, layer, kPassOpa);
     for (_GSmodel* m : sMapModels) GSmodelDrawModel(m, layer, kPassXlu), GSmodelSetRenderCamera(m, nullptr);
     AuroraReadbackCaptureColorInStream(sStreams[2], kMapKey);
     GXRestoreFrameBuffer();
+    GScameraSetViewport(sCamera, 1, 0.f, 0.f, sSize * 1.f, sSize * 1.f);
+    GScameraSetScissor(sCamera, 1, 0, 0, (s16)(sSize * 2), (s16)(sSize * 2));
     UseOwnLights(false);
     sMapStep = sMapPointer != nullptr ? 2 : 3;
   } else {
@@ -1553,6 +1559,9 @@ void MapCaptureCollect() {
     const auto premul = Unblend(black, white, n);
     const float side = static_cast<float>(kPointerSize * 2);
     const auto pic = Resample(premul, kPointerSize * 2, kPointerSize * 2, side * 0.5f, side * 0.5f, side, side, kPointerSize, kPointerSize);
+    int solid = 0;
+    for (size_t k = 3; k < pic.size(); k += 4) solid += pic[k] > 32;
+    sMapNote += "; pointer pixels " + std::to_string(solid);
     ok = WritePng(sMapDir + kSep + "orre_pointer.png", kPointerSize, kPointerSize, pic) && ok;
   }
   /* where each place lands on the picture: the same camera, worked out by hand */
@@ -1569,7 +1578,7 @@ void MapCaptureCollect() {
     if (z <= 0.f) continue;
     const float x = (d.x * r.x + d.y * r.y + d.z * r.z) / (z * t), y = (d.x * u.x + d.y * u.y + d.z * u.z) / (z * t);
     char b[64];
-    std::snprintf(b, sizeof b, "%s[%d,%.4f,%.4f]", i ? "," : "", sMapIds[i], 0.5f + 0.5f * x, 0.5f - 0.5f * y);
+    std::snprintf(b, sizeof b, "%s[%d,%.4f,%.4f]", js.back() == '[' ? "" : ",", sMapIds[i], 0.5f + 0.5f * x, 0.5f - 0.5f * y);
     js += b;
   }
   js += "]});\n";
@@ -1651,6 +1660,14 @@ extern "C" int PortXD_CompanionMapCapture(const char* dir, const float* places, 
     if (ReadBounds(sMapPointer, &mn, &mx)) {
       const float pr = std::max(1.f, 0.5f * std::sqrt((mx.x - mn.x) * (mx.x - mn.x) + (mx.y - mn.y) * (mx.y - mn.y) + (mx.z - mn.z) * (mx.z - mn.z)));
       sPointerView.target = Vec{(mn.x + mx.x) * 0.5f, (mn.y + mx.y) * 0.5f, (mn.z + mx.z) * 0.5f};
+      /* the bounds are the model's own; it sits somewhere on the map, so aim where it is */
+      float at[3] = {0.f, 0.f, 0.f};
+      GSmodelGetPosition(sMapPointer, at);
+      if (std::hypot(at[0] - sPointerView.target.x, at[2] - sPointerView.target.z) > pr * 2.f)
+        sPointerView.target = Vec{at[0] + sPointerView.target.x, at[1] + sPointerView.target.y, at[2] + sPointerView.target.z};
+      char pb[96];
+      std::snprintf(pb, sizeof pb, "; pointer size %.1f at %.0f,%.0f,%.0f", pr, at[0], at[1], at[2]);
+      sMapNote += pb;
       sPointerView.dir = Normal(Vec{std::sin(kYaw0), 0.35f, std::cos(kYaw0)});
       sPointerView.fov = 30.f;
       sPointerView.r = pr;

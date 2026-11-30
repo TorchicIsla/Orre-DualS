@@ -71,6 +71,8 @@ extern u32 darkPokemonList_number;
 BOOL darkPokemonBiosGetFightFlag(u16 id);
 BOOL darkPokemonBiosGetSnatchSuccessFlag(u16 id);
 BOOL darkPokemonBiosGetReliveFlag(u16 id);
+int PortXD_StoryStepCount(void);
+int PortXD_StoryStep(int i, unsigned* battle, unsigned* story);
 f32 pokemonGetDp(void* pokemon);
 uint16_t pokemonBiosGetDarkpokemonDataId(void* pokemon);
 u32 darkPokemonBiosGetDarkPoint(u16 id);
@@ -1382,6 +1384,35 @@ void CompanionLive(int tick) {
     t += "]});\n";
     static std::string last;
     if (t != last && WriteWhole(sFolder / "purify.js", t)) last = t;
+  }
+  /* TIPS page: where the story is (the speedrun's boss battles, in order), and each step's place and trainer from the disc */
+  if (tick % 300 == 200 && floor != 0) {
+    static std::vector<std::pair<std::string, std::string>> names;
+    static int tries = 0;
+    const int n = PortXD_StoryStepCount();
+    bool missing = static_cast<int>(names.size()) != n;
+    for (const auto& x : names) missing = missing || x.first.empty();
+    if (missing && tries++ < 20) { // the disc's battle tables and text may not be there yet: again later
+      names.assign(static_cast<size_t>(n), {});
+      for (int i = 0; i < n; i++) {
+        unsigned battle = 0;
+        PortXD_StoryStep(i, &battle, nullptr);
+        std::string who;
+        const std::string place = battle != 0 ? xd::pokedex::BattlePlace(battle, &who) : std::string();
+        names[static_cast<size_t>(i)] = {place, who};
+      }
+    }
+    if (static_cast<int>(names.size()) != n) names.assign(static_cast<size_t>(n), {});
+    unsigned story = 0;
+    std::string t = "window.XDStory&&XDStory({\"steps\":[";
+    for (int i = 0; i < n; i++) {
+      const int done = PortXD_StoryStep(i, nullptr, &story);
+      t += std::string(i ? "," : "") + "[" + (done > 0 ? "1" : "0") + "," + JsonString(names[static_cast<size_t>(i)].first) + "," +
+           JsonString(names[static_cast<size_t>(i)].second) + "]";
+    }
+    t += "],\"v\":" + JNum(static_cast<int>(story)) + "});\n";
+    static std::string last;
+    if (t != last && WriteWhole(sFolder / "story.js", t)) last = t;
   }
   /* Item boxes: the game's own list (each box's room, item, count, and the flag set once it is opened) */
   if (tick % 300 == 200 && floor != 0 && !battle && floor_tresure_list != nullptr && floor_tresure_list_number != nullptr) {

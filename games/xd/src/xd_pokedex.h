@@ -32,6 +32,8 @@ unsigned ListsChanged();
 
 const engine::pokedex::Where& WhereOf(uint16_t index);
 void AddTrainerPlaces(std::map<uint16_t, engine::pokedex::Where>& where);
+/* a battle's place and its first trainer's name, from the disc (empty when not known) */
+std::string BattlePlace(uint32_t battle, std::string* who);
 
 std::string Utf8(const uint16_t* chars);
 bool EntriesAvailable();

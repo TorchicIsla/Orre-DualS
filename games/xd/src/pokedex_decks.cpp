@@ -147,6 +147,24 @@ std::string PlaceOf(std::string arena) {
 
 }
 
+std::string BattlePlace(uint32_t b, std::string* who) {
+  if (who != nullptr) who->clear();
+  if (fight_encount_data == nullptr || fight_encount_data_number == nullptr || b >= *fight_encount_data_number) return std::string();
+  if (!sDecksRead) ReadDecks();
+  const FightEncountData& fe = static_cast<const FightEncountData*>(fight_encount_data)[b];
+  const auto* floors = static_cast<const FightFloorData*>(fight_floor_data);
+  const std::string arena = floors != nullptr && fe.fightFloorDataId < *fight_floor_data_number ? Words(floors[fe.fightFloorDataId].name) : std::string();
+  for (int slot = 0; slot < 4 && who != nullptr && who->empty(); slot++) {
+    const uint32_t ids = fe.trainerInfo[slot].ids;
+    const uint32_t grp = ids >> 16, trainerIndex = ids & 0xFFFF;
+    if (grp == 0) continue;
+    const auto deck = sDecks.find(static_cast<uint16_t>(getDeckResourceID(static_cast<u8>(grp)) >> 16));
+    if (deck == sDecks.end() || trainerIndex >= deck->second.size()) continue;
+    *who = Words(deck->second[trainerIndex].nameMsg);
+  }
+  return arena.empty() ? arena : PlaceOf(arena);
+}
+
 void AddTrainerPlaces(std::map<uint16_t, ep::Where>& where) {
   if (!sDecksRead) ReadDecks();
   if (sDecks.empty() || fight_encount_data == nullptr || fight_encount_data_number == nullptr) return;

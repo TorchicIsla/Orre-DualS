@@ -1200,3 +1200,13 @@ extern "C" int32_t PortXD_MenuNameEntryOpen(int32_t mode, intptr_t param) {
   xd::speedrun::NewGameConfirmed();
   return menuNameEntryOpen(mode, param);
 }
+
+/* dual-screen companion (TIPS page): the story's steps, in order (the same boss battles the speedrun splits use) */
+extern "C" int PortXD_StoryStepCount(void) { return static_cast<int>(kSplitCount); }
+extern "C" int PortXD_StoryStep(int i, unsigned* battle, unsigned* story) {
+  if (i < 0 || static_cast<size_t>(i) >= kSplitCount) return -1;
+  const uint32_t now = SafeStory();
+  if (battle != nullptr) *battle = kSplits[i].battles.empty() ? 0u : *kSplits[i].battles.begin();
+  if (story != nullptr) *story = now;
+  return SplitReached(kSplits[i], now) ? 1 : 0;
+}

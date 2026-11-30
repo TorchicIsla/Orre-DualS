@@ -33,6 +33,20 @@ body{display:grid;place-items:center;font-family:var(--f);color:var(--ink);-webk
 .lr:active,.pg:active{translate:0 2px}
 .panel{position:absolute;left:28px;right:28px;top:124px;bottom:22px;display:none}
 .panel.on{display:block}
+.tp{display:flex;flex-direction:column;gap:16px;height:100%}
+.now{border-radius:14px;background:linear-gradient(135deg,#5a1014,#2a0a0c 55%,#232327);box-shadow:inset 0 0 0 3px var(--red);padding:18px 22px}
+.now .k{font:800 20px var(--f);color:#ff8a7a;letter-spacing:1px}.now .t{font:italic 800 44px/1.05 var(--f);margin:4px 0 6px}.now .d{font:600 22px/1.4 var(--f);color:#e6d6d6}
+.goal{display:flex;gap:14px;align-items:center;margin-top:14px}.goal .gb{flex:1;border-radius:10px;background:#000a;box-shadow:inset 0 0 0 2px #555;padding:10px 14px;font:700 21px var(--f);color:#fff}.goal .gb b{color:#ffd84a}
+.goal .gb small{display:block;font:800 15px var(--f);color:#ffd84a;letter-spacing:1px;margin-bottom:2px}.goal .go{height:64px;padding:0 22px;border:0;border-radius:10px;background:var(--red);color:#fff;font:800 22px var(--f);box-shadow:inset 0 0 0 3px #111}
+.track{display:grid;grid-template-columns:repeat(auto-fit,minmax(0,1fr));grid-auto-flow:column;gap:6px;margin-top:16px}.track i{height:16px;background:#2a2a30;box-shadow:inset 0 0 0 2px #000}.track i.d{background:linear-gradient(#ff7a70,#c8161c)}.track i.n{background:#ffd84a}
+.trl{display:flex;justify-content:space-between;font:800 16px var(--f);color:#c9b0b0;margin-top:6px}
+.tp .cols{display:grid;grid-template-columns:1.15fr 1fr;gap:16px;flex:1;min-height:0}.tp .cols .memo .box{height:100%}
+.tip2{display:flex;gap:14px;padding:12px 0;border-top:2px solid #222;font:600 21px/1.35 var(--f);color:#ddd}.tip2:first-child{border-top:0}
+.tip2 .bd{flex:none;width:110px;height:30px;border-radius:6px;display:grid;place-items:center;font:800 14px var(--f);color:#fff;background:#3a3a40}
+.bd.bs{background:#5a18b0}.bd.bi{background:#2f6b2f}.bd.br{background:var(--red)}.sp2{color:#888;font:700 16px var(--f);margin-top:4px}
+.spoil{display:flex;align-items:center;gap:10px;border:0;background:none;padding:0;font:800 17px var(--f);color:#c9b0b0;flex:none}.spoil span{width:54px;height:30px;border-radius:6px;background:#111;box-shadow:inset 0 0 0 2px #555;position:relative}.spoil span::after{content:'';position:absolute;left:4px;top:4px;width:22px;height:22px;border-radius:4px;background:#666}.spoil span.on{background:var(--red)}.spoil span.on::after{left:28px;background:#fff}
+#ph .tipbar{cursor:pointer}
+
 #ph.on{display:flex;flex-direction:column;transition:padding-bottom .25s}#stage.toasting #ph.on{padding-bottom:118px}
 #ph .row3{flex:1;min-height:0;height:auto}#ph .row3 .tile{height:auto;display:flex;flex-direction:column}#ph .row3 .tile .art{flex:1;height:auto;min-height:0}#ph .here2{flex:none}#ph .tipbar{flex:none}
 /* shared pieces */
@@ -369,6 +383,7 @@ button:focus-visible{outline:4px solid #ffd84a;outline-offset:2px}
  <section class="panel" id="p5"></section>
  <section class="panel" id="p6"></section>
  <section class="panel" id="p7"></section>
+ <section class="panel" id="p8"></section>
  <div id="atoast"></div>
  <section class="dexs" id="dexs"></section>
  <div id="stat"></div>
@@ -531,7 +546,7 @@ function home(){
  </div>
  ${SET.tips?`<div class="tipbar tx"><b>TIP</b>${esc(TIPS[tipN%TIPS.length])}</div>`:''}`;
 }
-$('ph').onclick=e=>{const s=e.target.closest('[data-slot]');if(s){sel=+s.dataset.slot;show(1);return}
+$('ph').onclick=e=>{if(e.target.closest('.tipbar')){show(9);return}const s=e.target.closest('[data-slot]');if(s){sel=+s.dataset.slot;show(1);return}
  if(e.target.closest('#yah')){viewPlace=null;mapAll=false;show(2);return}
  const g=e.target.closest('[data-go]');if(g){if(g.dataset.all)mapAll=true;show(+g.dataset.go)}};
 setInterval(()=>{tipN++;if(PAGES[cur]==='ph'){const t=document.querySelector('#ph .tipbar');if(t)t.innerHTML='<b>TIP</b>'+esc(TIPS[tipN%TIPS.length])}},12000);
@@ -686,7 +701,7 @@ $('p4').addEventListener('click',e=>{if(e.target.closest('[data-g3c]')){G3I=null
  if(act==='trade'&&G3.px&&G3.pg){const m=G3.px.match(/^b(\d+)s(\d+)$/),xb=m?+m[1]:-1,xs=m?+m[2]:+G3.px.slice(1),gq=G3.pg.match(/^b(\d+)s(\d+)$/),gs=gq?100+(+gq[1])*30+(+gq[2]):+G3.pg.slice(1);G3.n=Date.now()%1e12;G3.msg='';G3.done=false;
   try{XDNative.trade(`${xb},${xs},${gs},${G3.n}`)}catch(_){G3.n=0}gen3()}});
 /* ---- companion settings (kept on the phone; the game side gets them through companion_settings.txt) ---- */
-const SET=(()=>{let o={};try{o=JSON.parse(localStorage.getItem('xdset')||'{}')}catch(e){}return Object.assign({premake:false,autoplay:false,tips:true,hidebm:true},o)})();
+const SET=(()=>{let o={};try{o=JSON.parse(localStorage.getItem('xdset')||'{}')}catch(e){}return Object.assign({premake:false,autoplay:false,tips:true,hidebm:true,nospoil:true},o)})();
 function sendSettings(){try{localStorage.setItem('xdset',JSON.stringify(SET))}catch(e){}try{window.XDNative&&XDNative.setting&&XDNative.setting(`premake=${SET.premake?1:0}\nhidebm=${SET.hidebm?1:0}`)}catch(e){}}
 let PRE=null;window.XDPremake=o=>{PRE=o;if(PAGES[cur]==='p5')settings()};
 function settings(){const row=(k,t,sub,extra='')=>`<div class="setr"><div>${t}<small>${sub}</small>${extra}</div><button class="sw ${SET[k]?'on':''}" data-set="${k}" aria-pressed="${SET[k]}"></button></div>`;
@@ -763,6 +778,43 @@ $('p6').addEventListener('click',e=>{const o=BAT||{},P=bteam(o);
   bsend('m',+mv.dataset.mv,0,askRow);return}
  const sw=e.target.closest('[data-sw]');if(sw){const m=P.find(x=>x.slot===+sw.dataset.sw)||P[+sw.dataset.sw];const askRow=o.ask||(o.ours&&o.ours[0])||0;
   BASK=`<div class="bask"><div class="t">SWITCH</div><div class="b"><div class="q">Send out ${esc(m.name)}?</div><div class="yn"><button class="y" data-yes="s,${sw.dataset.sw},0,${askRow}">YES</button><button data-no="1">NO</button></div></div></div>`;battle()}});
+/* ---- TIPS: where the story is (story.js: the boss battles in order, each with its place and trainer from the disc) ----
+   The wording below is the companion's own; place and trainer names are the game's, read from the player's disc. */
+let STORY=null;window.XDStory=o=>{if(!o||!o.steps)return;STORY=o;if(PAGES[cur]==='p8')tipsPage()};
+const CHAP=[
+ ['Something is wrong at the lab','Your journey starts here. Someone is causing trouble close to home: look around and stop them.'],
+ ['Out into Orre','You have a Snag Machine now. Head out, meet the locals and look for strange Pokémon.'],
+ ['Following the trail','The people behind the Shadow Pokémon have a hideout somewhere. Track it down.'],
+ ['Out in the wild','Odd reports are coming in from the caves and the Poké Spots. Go and see what is going on.'],
+ ['The rough part of town','Someone in town knows more than they say. Ask around and stay sharp.'],
+ ['The big city','The city has a problem of its own. Find out who is really in charge.'],
+ ['A giant machine','A huge machine is causing trouble. Find out who is at the controls.'],
+ ['The missing ship','A ship that vanished turns up somewhere unexpected. Get on board.'],
+ ['Back where it started','Someone is still lurking close to home. Go back and deal with them.'],
+ ['An old gang','A gang of Pokémon thieves has plans of its own. Pay them a visit.'],
+ ['The secret base','The trail leads to the organization’s base. Break in.'],
+ ['The island stronghold','You have reached their island fortress. Fight your way through.'],
+ ['The inner circle','Their top people stand between you and the leader.'],
+ ['The final battle','Only the leader is left.'],
+ ['After the story','You have beaten the game. Snag and purify the Shadow Pokémon you missed, and try the Colosseums.']];
+function tipsPage(){const el=$('p8');if(!el)return;const st=STORY&&STORY.steps||[],done=st.filter(x=>x[0]).length,n=st.length||14;
+ const nx=st.find(x=>!x[0]),ch=CHAP[Math.min(done,CHAP.length-1)],place=PLACE||data.area||'';
+ const next=!STORY?'<span style="color:#888">Waiting for the game…</span>':!nx?'Everything in the story is done.':nx[1]?`Go to <b>${esc(nx[1])}</b>${nx[2]&&!SET.nospoil?` and beat <b>${esc(nx[2])}</b>`:''}.`:'Keep following the story.';
+ const track=Array.from({length:n},(_,k)=>`<i class="${k<done?'d':k===done?'n':''}"></i>`).join('');
+ const sh=place?shadowsAt(place):[],left=sh.filter(x=>x.s!=='snag'),its=place?itemsAt(place):[],shut=its.filter(i=>!i[3]);
+ const row=(c,l,x,sub)=>`<div class="tip2"><span class="bd ${c}">${l}</span><div>${x}${sub?`<div class="sp2">${sub}</div>`:''}</div></div>`;
+ const here=[left.length?row('bs','SHADOW',`${left.length===1?'A Shadow Pokémon is':left.length+' Shadow Pokémon are'} still here to snag. Bring Poké Balls and wear it down first.`,`${sh.length-left.length} of ${sh.length} snagged here`):sh.length?row('bs','SHADOW','Every Shadow Pokémon here is snagged.'):'',
+  shut.length?row('bi','ITEMS',`${shut.length} item box${shut.length>1?'es are':' is'} still closed here.`,'Tap MAP to see where'):its.length?row('bi','ITEMS','Every item box here is open.'):'',
+  row('br','PEOPLE','Some people only say something new after story events. Come back later.')].join('');
+ const good=TIPS.slice(0,4).map((t,k)=>row('',['PURIFY','BATTLE','EXP','SNAG'][k]||'TIP',esc(t))).join('');
+ el.innerHTML=`<div class="tp"><div class="now tx"><div style="display:flex;justify-content:space-between;align-items:flex-start;gap:16px"><div class="k">WHAT'S GOING ON · CHAPTER ${Math.min(done+1,n+1)} OF ${n+1}</div><button class="spoil" data-spoil="1">NO SPOILERS <span class="${SET.nospoil?'on':''}"></span></button></div>
+  <div class="t">${esc(ch[0])}</div><div class="d">${esc(ch[1])}</div>
+  <div class="goal"><div class="gb"><small>NEXT</small>${next}</div>${nx&&nx[1]?`<button class="go" data-tmap="${esc(nx[1])}">MAP ▶</button>`:''}</div>
+  <div class="track">${track}</div><div class="trl"><span>START</span><span style="color:#ffd84a">YOU ARE HERE</span><span>THE END</span></div></div>
+  <div class="cols"><div class="memo"><div class="tab tx">${esc(place?'HERE IN '+place.toUpperCase():'HERE')}</div><div class="box tx">${here}</div></div>
+  <div class="memo"><div class="tab tx">GOOD TO KNOW</div><div class="box tx">${good}</div></div></div></div>`}
+$('p8').addEventListener('click',e=>{if(e.target.closest('[data-spoil]')){SET.nospoil=!SET.nospoil;sendSettings();tipsPage();return}
+ const m=e.target.closest('[data-tmap]');if(m){const want=m.dataset.tmap,hit=(ORRE||[]).find(q=>placeMatch(want,q.place||q.name));viewPlace=hit?(hit.place||hit.name):null;mapAll=!hit;show(2)}});
 /* ---- achievements: worked out from what the companion already reads; kept on this device ---- */
 const ACH=(()=>{const L=[];const a=(id,cat,ic,t,d,need,src,sh)=>L.push({id,cat,ic,t,d,need,src,sh});
  const snag=()=>PUR&&PUR.snag?PUR.snag.filter(x=>x[2]).length:DEX?[...CAUGHT].filter(i=>DEX[i]&&DEX[i].sh).length:null;
@@ -800,8 +852,8 @@ $('p7').addEventListener('click',e=>{const b=e.target.closest('[data-ac]');if(b)
 setInterval(acheck,5000);
 function closeDex(){$('dexs').classList.remove('on');$('title').textContent=TITLES[cur];$('hb').classList.toggle('on',cur!==0)}
 $('p3').onclick=e=>{const f=e.target.closest('.chip2');if(f){if(f.dataset.m)memoMode=f.dataset.m;else memoFilter=f.dataset.f;dex();return}const t=e.target.closest('.ent');if(t)entry(+t.dataset.n)};
-const PAGES=['ph','p0','p1','p2','p3','p4','p5','p6','p7'],TITLES=['POKéMON XD','PARTY','MAP','PURIFICATION','STRATEGY MEMO','GEN 3 TRADE','COMPANION SETTINGS','BATTLE','ACHIEVEMENTS'];let cur=0;
-function show(i){closeDex();cur=(i+PAGES.length)%PAGES.length;bview(PAGES[cur]==='p6');$('title').textContent=TITLES[cur];if(PAGES[cur]==='ph')home();if(PAGES[cur]==='p4')gen3();if(PAGES[cur]==='p5')settings();if(PAGES[cur]==='p6')battle();if(PAGES[cur]==='p7')achv();$('troph').classList.toggle('off',cur!==0);$('gear').classList.toggle('off',cur!==0);if(PAGES[cur]==='p2')purify();if(PAGES[cur]==='p1')map();$('hb').classList.toggle('on',cur!==0);
+const PAGES=['ph','p0','p1','p2','p3','p4','p5','p6','p7','p8'],TITLES=['POKéMON XD','PARTY','MAP','PURIFICATION','STRATEGY MEMO','GEN 3 TRADE','COMPANION SETTINGS','BATTLE','ACHIEVEMENTS','TIPS'];let cur=0;
+function show(i){closeDex();cur=(i+PAGES.length)%PAGES.length;bview(PAGES[cur]==='p6');$('title').textContent=TITLES[cur];if(PAGES[cur]==='ph')home();if(PAGES[cur]==='p4')gen3();if(PAGES[cur]==='p5')settings();if(PAGES[cur]==='p6')battle();if(PAGES[cur]==='p7')achv();if(PAGES[cur]==='p8')tipsPage();$('troph').classList.toggle('off',cur!==0);$('gear').classList.toggle('off',cur!==0);if(PAGES[cur]==='p2')purify();if(PAGES[cur]==='p1')map();$('hb').classList.toggle('on',cur!==0);
  document.querySelectorAll('.pg').forEach(b=>b.setAttribute('aria-selected',+b.dataset.p===cur));
  document.querySelectorAll('.panel').forEach(p=>p.classList.toggle('on',p.id===PAGES[cur]));
  try{localStorage.setItem('xdpage',cur)}catch(e){}}
@@ -835,7 +887,7 @@ const load=(f,id)=>{const o=$(id);if(o)o.remove();const sc=document.createElemen
 if(location.protocol!=='https:'){
  load('party.js','feed');setInterval(()=>load('party.js','feed'),1000);
  load('entries.js','entf');
- const slow=()=>{load('rom.js','romf');if(!dexLoaded)load('dex.js','dexf');load('memo.js','memof');load('status.js','statf');load('models.js','modf');load('where.js','wheref');load('orre.js','orref');load('orre_map.js','omapf');load('items.js','itemsf');load('gba.js','gbaf');load('purify.js','purf');load('premake.js','pref')};
+ const slow=()=>{load('rom.js','romf');if(!dexLoaded)load('dex.js','dexf');load('memo.js','memof');load('status.js','statf');load('models.js','modf');load('where.js','wheref');load('orre.js','orref');load('orre_map.js','omapf');load('items.js','itemsf');load('gba.js','gbaf');load('purify.js','purf');load('story.js','storyf');load('premake.js','pref')};
 setInterval(()=>load('battle.js','batf'),700);slow();setInterval(slow,3000);
 }
 let taps=0;$('ball').onclick=()=>{if(++taps<3)return setTimeout(()=>taps=0,900);taps=0;const p=$('stat');

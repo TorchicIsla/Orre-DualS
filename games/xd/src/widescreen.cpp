@@ -207,6 +207,7 @@ const WindowPlan* sWindow = nullptr;
 int sShift = 0;
 int sMirDx = 0, sMirDy = 0;
 int sBar = 0;
+int sStretch = 0; /* > 0 while a full-screen menu's backdrop is drawn stretched to the wide picture (its bar width) */
 
 template <class F> void for_each_sprite(const void* first, F&& f) {
   int n = 0;
@@ -546,6 +547,37 @@ extern "C" void PortXD_WideMenuSprite(const void* window, const void* sprite) {
   if (mirrored) sShift = -sShift;
 }
 
+/* Full-screen menus (the summary, the PC, ...) are drawn for 4:3: the field showed at the sides. Their backdrop (a picture
+   covering the whole 640x480 screen) is drawn wider, out to the edges of the wide picture, with the same texture area
+   (stretched sideways); everything on it stays where it was. The caller restores x and w after drawing. */
+extern "C" int PortXD_WideBackdropBegin(const void* window, void* sprite, int16_t* saveX, int16_t* saveW) {
+  sStretch = 0;
+  float wide = 1.f;
+  if (window == nullptr || sprite == nullptr || !wide_on(&wide)) return 0;
+  const WindowPlan* p = plan_of(window);
+  if (p == nullptr || !sPlan.screen) return 0;
+  auto* sp = static_cast<SpriteWorkLayout*>(sprite);
+  if (!picture(sp) || hook(sp)) return 0;
+  const Box b = box_of(p->w, sp);
+  if (b.x0 > 16 || b.x1 < 624 || b.y1 - b.y0 < 240) return 0;
+  const int bar = static_cast<int>(320.0f * (wide - 1.0f) + 0.5f);
+  if (bar <= 0) return 0;
+  *saveX = sp->x;
+  *saveW = sp->w;
+  const int w = std::abs(static_cast<int>(sp->w)) + 2 * bar;
+  sp->x = static_cast<s16>(sp->x - bar);
+  sp->w = static_cast<s16>(sp->w < 0 ? -w : w);
+  sStretch = bar;
+  return 1;
+}
+
+extern "C" void PortXD_WideBackdropEnd(void* sprite, int16_t x, int16_t w) {
+  auto* sp = static_cast<SpriteWorkLayout*>(sprite);
+  sp->x = x;
+  sp->w = w;
+  sStretch = 0;
+}
+
 extern "C" int PortXD_WideMenuShiftNow(void) { return sShift; }
 
 extern "C" void PortXD_WideMenuSpriteDone(void) { sShift = sWindow != nullptr && !sWindow->pieces ? sWindow->shift : 0; }
@@ -559,11 +591,18 @@ extern "C" void PortXD_MenuSpriteSetOffset(s32 layer, s16 x, s16 y) {
 
 extern "C" void spriteSetScissor(s32 layer, s32 x, s32 y, s32 w, s32 h) {
   PortXD_RealSpriteSetScissor(layer, x, y, w, h);
-  if (sShift == 0) return;
+  if (sShift == 0 && sStretch == 0) return;
   GSgfxLayer* l = GSgfxLayerFindByID(layer);
   if (l == nullptr) return;
   s16 ox = 0, oy = 0;
   spriteGetOffset(layer, &ox, &oy);
+  if (sStretch != 0) { /* a stretched backdrop: open a full-width scissor out to the wide edges */
+    if (ox + x <= 0 && ox + x + w >= 640) {
+      l->hw.scissor[0] = static_cast<u16>(static_cast<s16>(-sStretch));
+      l->hw.scissor[2] = static_cast<u16>(w + 2 * sStretch);
+    }
+    return;
+  }
   const int left = std::clamp(ox + x + sShift, -sBar, 640 + sBar);
   l->hw.scissor[0] = static_cast<u16>(static_cast<s16>(left));
   if (sMenuLog != 0) {

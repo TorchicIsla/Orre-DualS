@@ -1,0 +1,2 @@
+407776488 /home/runner/work/Orre-DS/Orre-DS/build/android/arm64/games/xd/libxdgame.so
+69040 /home/runner/work/Orre-DS/Orre-DS/build/android/arm64/games/xd/libmain.so

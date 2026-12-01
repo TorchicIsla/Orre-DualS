@@ -7,7 +7,10 @@ enum GSgfxLayerType {};
 #include <game/gsgfxlayer.h>
 struct GSgfxLayer : public GSgfxLayerData {};
 
+#include <imgui.h>
+
 #include <algorithm>
+#include <atomic>
 #include <cstddef>
 #include <cstdint>
 #include <cstdio>
@@ -165,6 +168,8 @@ void spriteGetOffset(s32 layer, s16* x, s16* y);
 void spriteSetOffset(s32 layer, s16 x, s16 y);
 uint32_t PortVI_GetFlipCount(void);
 void menuDataBiosGetXY(s32 menuID, s16* x, s16* y);
+void PortVideo_SetFrameDrawer(void (*draw)());
+void PortMenu_PictureRect(float* x, float* y, float* scale);
 }
 
 namespace {
@@ -534,11 +539,39 @@ bool edge_menus_on() {
 }
 
 extern "C" int OnlineMirror_WindowShift(const void* window, const void* sprite, int* dx, int* dy);
+/* The Pokemon summary (menu 0x5E) stays 4:3 in widescreen, with plain bars at the sides: its 3D backdrop only covers
+   4:3, so stretching its pictures left the field showing at the left and an uneven patch at the lower right. While the
+   summary is up (and for two more frames) no menu piece is moved or stretched, and the bars are drawn over the sides. */
+static std::atomic<uint32_t> sBoxFlip{0};
+static bool boxed(const void* window) {
+  const uint32_t flip = PortVI_GetFlipCount();
+  if (window != nullptr && static_cast<const WinWorkLayout*>(window)->menuID == 0x5E) sBoxFlip = flip == 0 ? 1 : flip;
+  const uint32_t b = sBoxFlip;
+  return b != 0 && flip - b <= 2;
+}
+static void DrawBoxBars() {
+  float wide = 1.f;
+  if (!boxed(nullptr) || !wide_on(&wide)) return;
+  float x = 0.f, y = 0.f, s = 1.f;
+  PortMenu_PictureRect(&x, &y, &s);
+  const ImVec2 size = ImGui::GetIO().DisplaySize;
+  ImDrawList* dl = ImGui::GetForegroundDrawList();
+  if (dl == nullptr) return;
+  const ImU32 bar = IM_COL32(10, 10, 14, 255);
+  if (x > 0.5f) dl->AddRectFilled(ImVec2(0.f, 0.f), ImVec2(x, size.y), bar);
+  const float right = x + 640.f * s;
+  if (right < size.x - 0.5f) dl->AddRectFilled(ImVec2(right, 0.f), ImVec2(size.x, size.y), bar);
+}
+static struct BoxBarsRegister {
+  BoxBarsRegister() { PortVideo_SetFrameDrawer(&DrawBoxBars); }
+} sBoxBarsRegister;
+
 extern "C" void PortXD_WideMenuSprite(const void* window, const void* sprite) {
   sWindow = nullptr;
   sShift = 0;
   sMirDx = sMirDy = 0;
   const bool mirrored = window != nullptr && OnlineMirror_WindowShift(window, sprite, &sMirDx, &sMirDy) != 0;
+  if (boxed(window)) return;  // the summary: nothing moves
   if (!edge_menus_on()) return;
   sWindow = plan_of(window);
   if (sWindow == nullptr) return;
@@ -571,6 +604,7 @@ extern "C" int PortXD_WideBackdropBegin(const void* window, void* sprite, int16_
   sStretch = 0, sStretchL = 0, sStretchR = 0;
   float wide = 1.f;
   if (window == nullptr || sprite == nullptr || !wide_on(&wide)) return 0;
+  if (boxed(window)) return 0;  // the summary stays 4:3
   const WindowPlan* p = plan_of(window);
   if (p == nullptr || !sPlan.screen) return 0;
   auto* sp = static_cast<SpriteWorkLayout*>(sprite);
@@ -599,33 +633,6 @@ extern "C" int PortXD_WideBackdropBegin(const void* window, void* sprite, int16_
   sStretchL = left ? bar : 0, sStretchR = right ? bar : 0;
   sStretch = bar;
   return 1;
-}
-
-/* The Pokemon summary (menu 0x5E) leaves its lower-right corner open, even in 4:3: the 3D scene behind it shows there,
-   and in widescreen a wide strip of it. Right after the summary's top band (full width, at the top) is drawn stretched,
-   its plain striped part is drawn again over that corner, in bands about as tall as the stripes' own spacing; the
-   summary's other pieces are drawn after it, so anything of theirs there stays on top. */
-extern "C" void PortXD_WideCornerFill(void* window, void* sprite, void (*draw)(void*, void*)) {
-  if (sStretchL <= 0 || sStretchR <= 0 || window == nullptr || sprite == nullptr || draw == nullptr) return;
-  const auto* w = static_cast<const WinWorkLayout*>(window);
-  if (w->menuID != 0x5E) return;
-  auto* sp = static_cast<SpriteWorkLayout*>(sprite);
-  const int top = w->offY + sp->y, height = std::abs(static_cast<int>(sp->h));
-  if (top > 4 || height < 60 || sp->uw == 0 || sp->uh == 0) return;
-  const s16 kx = sp->x, ky = sp->y, kw = sp->w, kh = sp->h, ku = sp->u, kv = sp->v, kuw = sp->uw, kuh = sp->uh;
-  const int x0 = 590, x1 = 640 + sStretchR, band = 56;
-  for (int y = 304; y < 480; y += band) {
-    sp->x = static_cast<s16>(x0 - w->offX);
-    sp->y = static_cast<s16>(y - w->offY);
-    sp->w = static_cast<s16>(x1 - x0);
-    sp->h = static_cast<s16>(std::min(band, 480 - y));
-    sp->u = static_cast<s16>(ku + kuw / 16); // a slice near the left of the band: stripes only
-    sp->uw = static_cast<s16>(kuw / 16);
-    sp->v = static_cast<s16>(kv + kuh / 4);
-    sp->uh = static_cast<s16>(kuh / 2);
-    draw(window, sprite);
-  }
-  sp->x = kx, sp->y = ky, sp->w = kw, sp->h = kh, sp->u = ku, sp->v = kv, sp->uw = kuw, sp->uh = kuh;
 }
 
 extern "C" void PortXD_WideBackdropEnd(void* sprite, int16_t x, int16_t w) {

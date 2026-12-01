@@ -2,6 +2,15 @@
 
 The version is in `DS_VERSION`. Each push to `dual-screen` builds that version; its section below becomes the release notes on GitHub. Raise the version for a new release; a rebuild of the same version replaces that release's APK.
 
+## v0.4.2
+
+### Fixed
+- **Widescreen summary:** the Pokémon summary now stays 4:3 with plain bars at the sides. Its 3D backdrop only covers 4:3, so the widened version showed the field on the left and an uneven patch at the lower right.
+- **Home:** long names (like TEDDIURSA) fit on one line.
+
+### New
+- **SAVE A REPORT** also includes a picture of the top screen.
+
 ## v0.4.1
 
 The companion on Pokémon XG.

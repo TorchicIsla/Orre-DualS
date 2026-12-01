@@ -66,6 +66,7 @@ int32_t PortXD_MoveCategory(uint16_t waza);
 int PortXD_IsXG(void);
 int PortXD_MtShadows(int* snagged, int* purified);
 uint16_t zokuseiBiosGetWazaJoutai(uint32_t id, uint32_t target);
+void PortXD_ScreenshotTo(void* hwnd, const char* folder, uint32_t field, uint32_t gameFrame);
 extern unsigned char xdExpLevelLimit;
 u16* GSmsgGetGSchar(u32 msg);
 const char* PortXD_DiscPath(void);
@@ -1599,6 +1600,16 @@ void CompanionLive(int tick) {
     t += "],\"v\":" + JNum(static_cast<int>(story)) + "});\n";
     static std::string last;
     if (t != last && WriteWhole(sFolder / "story.js", t)) last = t;
+  }
+  /* SAVE A REPORT asks for a picture of the top screen (companion_shot.txt); it is saved as shot/f0.png for the report */
+  if (tick % 10 == 3) {
+    std::error_code ec;
+    const fs::path req = sFolder / "companion_shot.txt";
+    if (fs::exists(req, ec)) {
+      fs::remove(req, ec);
+      fs::remove(sFolder / "shot" / "f0.png", ec);
+      PortXD_ScreenshotTo(nullptr, (sFolder / "shot").string().c_str(), 0, 0);
+    }
   }
   /* the engine's options the companion follows: Shadow totals (with More Shadow Pokemon), level cap, Physical/Special split, Fairy,
      the highest National number loaded, randomizer and XG. The page only mentions an option while it is on. */

@@ -251,6 +251,12 @@ public final class XdActivity extends BorealisActivity implements DisplayManager
         if (dir == null || dir.isEmpty()) return;
         final File folder = new File(dir);
         new Thread(() -> {
+            /* ask the game for a picture of the top screen; it lands in shot/f0.png within a moment */
+            File shot = new File(new File(folder, "shot"), "f0.png");
+            long asked = System.currentTimeMillis();
+            try {
+                writeText(new File(folder, "companion_shot.txt"), "1");
+            } catch (Exception ignored) { }
             StringBuilder b = new StringBuilder();
             b.append("Pokemon XD Dual Screen report, ").append(new java.util.Date()).append("\n");
             b.append("device: ").append(android.os.Build.MANUFACTURER).append(' ').append(android.os.Build.MODEL)
@@ -263,6 +269,20 @@ public final class XdActivity extends BorealisActivity implements DisplayManager
                 }
             } catch (Exception e) {
                 b.append("(the log could not be read: ").append(e.getMessage()).append(")\n");
+            }
+            for (int i = 0; i < 40 && !(shot.isFile() && shot.lastModified() >= asked - 2000 && shot.length() > 0); i++) {
+                try { Thread.sleep(100); } catch (InterruptedException ignored) { }
+            }
+            if (shot.isFile() && shot.length() > 0 && shot.length() < 12 * 1024 * 1024) {
+                try {
+                    byte[] png = new byte[(int) shot.length()];
+                    try (java.io.DataInputStream in = new java.io.DataInputStream(new java.io.FileInputStream(shot))) { in.readFully(png); }
+                    b.append("\n==== top screen (PNG, base64) ====\n").append(android.util.Base64.encodeToString(png, android.util.Base64.DEFAULT));
+                } catch (Exception e) {
+                    b.append("\n(the top screen picture could not be read: ").append(e.getMessage()).append(")\n");
+                }
+            } else {
+                b.append("\n(no top screen picture)\n");
             }
             try {
                 writeText(new File(folder, "report.txt"), b.toString());

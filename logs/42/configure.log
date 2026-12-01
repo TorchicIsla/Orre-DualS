@@ -1,0 +1,531 @@
+-- The C compiler identification is Clang 19.0.1
+-- The CXX compiler identification is Clang 19.0.1
+-- Detecting C compiler ABI info
+-- Detecting C compiler ABI info - done
+-- Check for working C compiler: /usr/local/lib/android/sdk/ndk/28.2.13676358/toolchains/llvm/prebuilt/linux-x86_64/bin/clang - skipped
+-- Detecting C compile features
+-- Detecting C compile features - done
+-- Detecting CXX compiler ABI info
+-- Detecting CXX compiler ABI info - done
+-- Check for working CXX compiler: /usr/local/lib/android/sdk/ndk/28.2.13676358/toolchains/llvm/prebuilt/linux-x86_64/bin/clang++ - skipped
+-- Detecting CXX compile features
+-- Detecting CXX compile features - done
+-- xd: 64-bit build
+[1/9] Creating directories for 'libusb-populate'
+[1/9] Performing download step (download, verify and extract) for 'libusb-populate'
+-- Downloading...
+   dst='/home/runner/work/Orre-DS/Orre-DS/build/android/arm64/_deps/libusb-subbuild/libusb-populate-prefix/src/libusb-1.0.30.tar.bz2'
+   timeout='none'
+   inactivity timeout='none'
+-- Using src='https://github.com/libusb/libusb/releases/download/v1.0.30/libusb-1.0.30.tar.bz2'
+CMake Error at libusb-subbuild/libusb-populate-prefix/src/libusb-populate-stamp/download-libusb-populate.cmake:163 (message):
+  Each download failed!
+
+    error: downloading 'https://github.com/libusb/libusb/releases/download/v1.0.30/libusb-1.0.30.tar.bz2' failed
+          status_code: 22
+          status_string: "HTTP response code said error"
+          log:
+          --- LOG BEGIN ---
+          timeout on name lookup is not supported
+
+  Host github.com:443 was resolved.
+
+  IPv6: (none)
+
+  IPv4: 140.82.112.3
+
+    Trying 140.82.112.3:443...
+
+  ALPN: curl offers h2,http/1.1
+
+  [5 bytes data]
+
+  TLSv1.3 (OUT), TLS handshake, Client hello (1):
+
+  [512 bytes data]
+
+   CAfile: /etc/ssl/certs/ca-certificates.crt
+   CApath: /etc/ssl/certs
+
+  [5 bytes data]
+
+  TLSv1.3 (IN), TLS handshake, Server hello (2):
+
+  [122 bytes data]
+
+  [5 bytes data]
+
+  [5 bytes data]
+
+  [1 bytes data]
+
+  TLSv1.3 (IN), TLS handshake, Encrypted Extensions (8):
+
+  [19 bytes data]
+
+  [5 bytes data]
+
+  [1 bytes data]
+
+  TLSv1.3 (IN), TLS handshake, Certificate (11):
+
+  [2748 bytes data]
+
+  [5 bytes data]
+
+  [1 bytes data]
+
+  TLSv1.3 (IN), TLS handshake, CERT verify (15):
+
+  [80 bytes data]
+
+  [5 bytes data]
+
+  [1 bytes data]
+
+  TLSv1.3 (IN), TLS handshake, Finished (20):
+
+  [36 bytes data]
+
+  [5 bytes data]
+
+  TLSv1.3 (OUT), TLS change cipher, Change cipher spec (1):
+
+  [1 bytes data]
+
+  [5 bytes data]
+
+  [1 bytes data]
+
+  TLSv1.3 (OUT), TLS handshake, Finished (20):
+
+  [36 bytes data]
+
+  SSL connection using TLSv1.3 / TLS_AES_128_GCM_SHA256 / [blank] / UNDEF
+
+  ALPN: server accepted h2
+
+  Server certificate:
+
+   subject: CN=github.com
+   start date: Oct 30 00:00:00 2026 GMT
+   expire date: Jan 27 23:59:59 2027 GMT
+   subjectAltName: host "github.com" matched cert's "github.com"
+   issuer: C=GB; O=Sectigo Limited; CN=Sectigo Public Server Authentication CA DV E36
+   SSL certificate verify ok.
+    Certificate level 0: Public key type ? (256/128 Bits/secBits), signed using ecdsa-with-SHA256
+    Certificate level 1: Public key type ? (256/128 Bits/secBits), signed using ecdsa-with-SHA384
+    Certificate level 2: Public key type ? (384/192 Bits/secBits), signed using ecdsa-with-SHA384
+
+  [5 bytes data]
+
+  [1 bytes data]
+
+  Connected to github.com (140.82.112.3) port 443
+
+  using HTTP/2
+
+  [HTTP/2] [1] OPENED stream for
+  https://github.com/libusb/libusb/releases/download/v1.0.30/libusb-1.0.30.tar.bz2
+
+
+  [HTTP/2] [1] [:method: GET]
+
+  [HTTP/2] [1] [:scheme: https]
+
+  [HTTP/2] [1] [:authority: github.com]
+
+  [HTTP/2] [1] [:path:
+  /libusb/libusb/releases/download/v1.0.30/libusb-1.0.30.tar.bz2]
+
+  [HTTP/2] [1] [user-agent: curl/8.10.1]
+
+  [HTTP/2] [1] [accept: */*]
+
+  [5 bytes data]
+
+  [1 bytes data]
+
+  GET /libusb/libusb/releases/download/v1.0.30/libusb-1.0.30.tar.bz2 HTTP/2
+
+  Host: github.com
+
+  User-Agent: curl/8.10.1
+
+  Accept: */*
+
+  
+
+  Request completely sent off
+
+  [5 bytes data]
+
+  [1 bytes data]
+
+  TLSv1.3 (IN), TLS handshake, Newsession Ticket (4):
+
+  [57 bytes data]
+
+  [5 bytes data]
+
+  [1 bytes data]
+
+  TLSv1.3 (IN), TLS handshake, Newsession Ticket (4):
+
+  [57 bytes data]
+
+  [5 bytes data]
+
+  [1 bytes data]
+
+  [5 bytes data]
+
+  [1 bytes data]
+
+  [5 bytes data]
+
+  [1 bytes data]
+
+  HTTP/2 302 
+
+  date: Tue, 01 Dec 2026 07:13:09 GMT
+
+  content-type: text/html; charset=utf-8
+
+  vary: X-PJAX, X-PJAX-Container, Turbo-Visit, Turbo-Frame, X-Requested-With,
+  X-GitHub-Client-Version, Sec-Fetch-Site,Accept-Encoding, Accept,
+  X-Requested-With
+
+  location:
+  https://release-assets.githubusercontent.com/github-production-release-asset/15120676/d35c49d2-b1e4-4858-a5a6-2650a4c86007?sp=r&sv=2018-11-09&sr=b&spr=https&se=2026-12-01T08%3A01%3A52Z&rscd=attachment%3B+filename%3Dlibusb-1.0.30.tar.bz2&rsct=application%2Foctet-stream&skoid=96c2d410-5711-43a1-aedd-ab1947aa7ab0&sktid=398a6654-997b-47e9-b12b-9515b896b4de&skt=2026-12-01T07%3A01%3A37Z&ske=2026-12-01T08%3A01%3A52Z&sks=b&skv=2018-11-09&sig=8TEHEXU4q7ZAMXKKT2yHA84R9LR3ctCTOdKa7FeONVg%3D&jwt=eyJ0eXAiOiJKV1QiLCJhbGciOiJIUzI1NiJ9.eyJpc3MiOiJnaXRodWIuY29tIiwiYXVkIjoicmVsZWFzZS1hc3NldHMuZ2l0aHVidXNlcmNvbnRlbnQuY29tIiwia2V5Ijoia2V5MSIsImV4cCI6MTc5NjEwOTQ4OSwibmJmIjoxNzk2MTA5MTg5LCJwYXRoIjoicmVsZWFzZWFzc2V0cHJvZHVjdGlvbi5ibG9iLmNvcmUud2luZG93cy5uZXQifQ.-1ZXw_uTkBwDjjIvNm2HEb01yx8weCjIzB8ncukFDvw&response-content-disposition=attachment%3B%20filename%3Dlibusb-1.0.30.tar.bz2&response-content-type=application%2Foctet-stream
+
+
+  cache-control: no-cache
+
+  strict-transport-security: max-age=31536000; includeSubdomains; preload
+
+  x-frame-options: deny
+
+  x-content-type-options: nosniff
+
+  x-xss-protection: 0
+
+  referrer-policy: no-referrer-when-downgrade
+
+  content-security-policy: default-src 'none'; base-uri 'self'; child-src
+  github.githubassets.com github.com/assets-cdn/worker/ github.com/assets/
+  gist.github.com/assets-cdn/worker/; connect-src 'self' uploads.github.com
+  www.githubstatus.com collector.github.com raw.githubusercontent.com
+  api.github.com github-cloud.s3.amazonaws.com
+  github-production-repository-file-5c1aeb.s3.amazonaws.com
+  github-production-upload-manifest-file-7fdce7.s3.amazonaws.com
+  github-production-user-asset-6210df.s3.amazonaws.com
+  *.rel.tunnels.api.visualstudio.com wss://*.rel.tunnels.api.visualstudio.com
+  github.githubassets.com objects-origin.githubusercontent.com
+  copilot-proxy.githubusercontent.com proxy.individual.githubcopilot.com
+  proxy.business.githubcopilot.com proxy.enterprise.githubcopilot.com
+  *.actions.githubusercontent.com wss://*.actions.githubusercontent.com
+  productionresultssa0.blob.core.windows.net
+  productionresultssa1.blob.core.windows.net
+  productionresultssa2.blob.core.windows.net
+  productionresultssa3.blob.core.windows.net
+  productionresultssa4.blob.core.windows.net
+  productionresultssa5.blob.core.windows.net
+  productionresultssa6.blob.core.windows.net
+  productionresultssa7.blob.core.windows.net
+  productionresultssa8.blob.core.windows.net
+  productionresultssa9.blob.core.windows.net
+  productionresultssa10.blob.core.windows.net
+  productionresultssa11.blob.core.windows.net
+  productionresultssa12.blob.core.windows.net
+  productionresultssa13.blob.core.windows.net
+  productionresultssa14.blob.core.windows.net
+  productionresultssa15.blob.core.windows.net
+  productionresultssa16.blob.core.windows.net
+  productionresultssa17.blob.core.windows.net
+  productionresultssa18.blob.core.windows.net
+  productionresultssa19.blob.core.windows.net
+  productionresultssa30.blob.core.windows.net
+  productionresultssa31.blob.core.windows.net
+  productionresultssa32.blob.core.windows.net
+  github-production-repository-image-32fea6.s3.amazonaws.com
+  github-production-release-asset-2e65be.s3.amazonaws.com insights.github.com
+  wss://alive.github.com wss://alive-staging.github.com api.githubcopilot.com
+  api.individual.githubcopilot.com api.business.githubcopilot.com
+  api.enterprise.githubcopilot.com wss://*.wps.githubcopilot.com
+  wss://production-copilot-host.webpubsub.azure.com
+  wss://production-copilot-host-centralus.webpubsub.azure.com
+  wss://production-copilot-host-centralus-02.webpubsub.azure.com
+  wss://production-copilot-host-westus.webpubsub.azure.com
+  wss://production-copilot-host-westus3.webpubsub.azure.com
+  wss://production-copilot-host-eastasia.webpubsub.azure.com
+  wss://production-copilot-host-austriaeast.webpubsub.azure.com
+  api.github.com/cmc_internal/api/; font-src github.githubassets.com;
+  form-action 'self' github.com gist.github.com
+  copilot-workspace.githubnext.com objects-origin.githubusercontent.com;
+  frame-ancestors 'none'; frame-src viewscreen.githubusercontent.com
+  notebooks.githubusercontent.com; img-src 'self' data: blob:
+  github.githubassets.com media.githubusercontent.com
+  camo.githubusercontent.com identicons.github.com
+  avatars.githubusercontent.com private-avatars.githubusercontent.com
+  github-cloud.s3.amazonaws.com objects.githubusercontent.com
+  release-assets.githubusercontent.com
+  secured-user-images.githubusercontent.com user-images.githubusercontent.com
+  private-user-images.githubusercontent.com opengraph.githubassets.com
+  repository-images.githubusercontent.com
+  marketplace-screenshots.githubusercontent.com
+  copilotprodattachments.blob.core.windows.net/github-production-copilot-attachments/
+  github-production-user-asset-6210df.s3.amazonaws.com
+  customer-stories-feed.github.com spotlights-feed.github.com
+  explore-feed.github.com *.googleusercontent.com
+  objects-origin.githubusercontent.com *.githubusercontent.com; manifest-src
+  'self'; media-src github.com user-images.githubusercontent.com
+  secured-user-images.githubusercontent.com
+  private-user-images.githubusercontent.com
+  github-production-user-asset-6210df.s3.amazonaws.com gist.github.com
+  github.githubassets.com; script-src github.githubassets.com; style-src
+  'unsafe-inline' github.githubassets.com; upgrade-insecure-requests;
+  worker-src github.githubassets.com github.com/assets-cdn/worker/
+  github.com/assets/ gist.github.com/assets-cdn/worker/
+
+  server: github.com
+
+  content-length: 0
+
+  x-github-request-id: 8C50:30D260:331E9D:435670:6B0E74F4
+
+  x-github-edge-region: iad
+
+  Ignoring the response-body
+
+  setting size while ignoring
+
+  
+
+  Connection #0 to host github.com left intact
+
+  Issue another request to this URL:
+  'https://release-assets.githubusercontent.com/github-production-release-asset/15120676/d35c49d2-b1e4-4858-a5a6-2650a4c86007?sp=r&sv=2018-11-09&sr=b&spr=https&se=2026-12-01T08%3A01%3A52Z&rscd=attachment%3B+filename%3Dlibusb-1.0.30.tar.bz2&rsct=application%2Foctet-stream&skoid=96c2d410-5711-43a1-aedd-ab1947aa7ab0&sktid=398a6654-997b-47e9-b12b-9515b896b4de&skt=2026-12-01T07%3A01%3A37Z&ske=2026-12-01T08%3A01%3A52Z&sks=b&skv=2018-11-09&sig=8TEHEXU4q7ZAMXKKT2yHA84R9LR3ctCTOdKa7FeONVg%3D&jwt=eyJ0eXAiOiJKV1QiLCJhbGciOiJIUzI1NiJ9.eyJpc3MiOiJnaXRodWIuY29tIiwiYXVkIjoicmVsZWFzZS1hc3NldHMuZ2l0aHVidXNlcmNvbnRlbnQuY29tIiwia2V5Ijoia2V5MSIsImV4cCI6MTc5NjEwOTQ4OSwibmJmIjoxNzk2MTA5MTg5LCJwYXRoIjoicmVsZWFzZWFzc2V0cHJvZHVjdGlvbi5ibG9iLmNvcmUud2luZG93cy5uZXQifQ.-1ZXw_uTkBwDjjIvNm2HEb01yx8weCjIzB8ncukFDvw&response-content-disposition=attachment%3B%20filename%3Dlibusb-1.0.30.tar.bz2&response-content-type=application%2Foctet-stream'
+
+
+  timeout on name lookup is not supported
+
+  Host release-assets.githubusercontent.com:443 was resolved.
+
+  IPv6: (none)
+
+  IPv4: 185.199.110.133, 185.199.111.133, 185.199.108.133, 185.199.109.133
+
+    Trying 185.199.110.133:443...
+
+  ALPN: curl offers h2,http/1.1
+
+  [5 bytes data]
+
+  TLSv1.3 (OUT), TLS handshake, Client hello (1):
+
+  [512 bytes data]
+
+   CAfile: /etc/ssl/certs/ca-certificates.crt
+   CApath: /etc/ssl/certs
+
+  [5 bytes data]
+
+  TLSv1.3 (IN), TLS handshake, Server hello (2):
+
+  [122 bytes data]
+
+  [5 bytes data]
+
+  [5 bytes data]
+
+  [1 bytes data]
+
+  TLSv1.3 (IN), TLS handshake, Encrypted Extensions (8):
+
+  [19 bytes data]
+
+  [5 bytes data]
+
+  [1 bytes data]
+
+  TLSv1.3 (IN), TLS handshake, Certificate (11):
+
+  [4153 bytes data]
+
+  [5 bytes data]
+
+  [1 bytes data]
+
+  TLSv1.3 (IN), TLS handshake, CERT verify (15):
+
+  [264 bytes data]
+
+  [5 bytes data]
+
+  [1 bytes data]
+
+  TLSv1.3 (IN), TLS handshake, Finished (20):
+
+  [36 bytes data]
+
+  [5 bytes data]
+
+  TLSv1.3 (OUT), TLS change cipher, Change cipher spec (1):
+
+  [1 bytes data]
+
+  [5 bytes data]
+
+  [1 bytes data]
+
+  TLSv1.3 (OUT), TLS handshake, Finished (20):
+
+  [36 bytes data]
+
+  SSL connection using TLSv1.3 / TLS_AES_128_GCM_SHA256 / [blank] / UNDEF
+
+  ALPN: server accepted h2
+
+  Server certificate:
+
+   subject: CN=*.github.io
+   start date: Sep 30 23:44:46 2026 GMT
+   expire date: Dec 29 23:44:45 2026 GMT
+   subjectAltName: host "release-assets.githubusercontent.com" matched cert's "*.githubusercontent.com"
+   issuer: C=US; O=Let's Encrypt; CN=YR1
+   SSL certificate verify ok.
+    Certificate level 0: Public key type ? (2048/112 Bits/secBits), signed using sha256WithRSAEncryption
+    Certificate level 1: Public key type ? (2048/112 Bits/secBits), signed using sha256WithRSAEncryption
+    Certificate level 2: Public key type ? (4096/128 Bits/secBits), signed using sha256WithRSAEncryption
+    Certificate level 3: Public key type ? (4096/128 Bits/secBits), signed using sha256WithRSAEncryption
+
+  [5 bytes data]
+
+  [1 bytes data]
+
+  TLSv1.3 (IN), TLS handshake, Newsession Ticket (4):
+
+  [193 bytes data]
+
+  [5 bytes data]
+
+  [1 bytes data]
+
+  Connected to release-assets.githubusercontent.com (185.199.110.133) port
+  443
+
+  using HTTP/2
+
+  [HTTP/2] [1] OPENED stream for
+  https://release-assets.githubusercontent.com/github-production-release-asset/15120676/d35c49d2-b1e4-4858-a5a6-2650a4c86007?sp=r&sv=2018-11-09&sr=b&spr=https&se=2026-12-01T08%3A01%3A52Z&rscd=attachment%3B+filename%3Dlibusb-1.0.30.tar.bz2&rsct=application%2Foctet-stream&skoid=96c2d410-5711-43a1-aedd-ab1947aa7ab0&sktid=398a6654-997b-47e9-b12b-9515b896b4de&skt=2026-12-01T07%3A01%3A37Z&ske=2026-12-01T08%3A01%3A52Z&sks=b&skv=2018-11-09&sig=8TEHEXU4q7ZAMXKKT2yHA84R9LR3ctCTOdKa7FeONVg%3D&jwt=eyJ0eXAiOiJKV1QiLCJhbGciOiJIUzI1NiJ9.eyJpc3MiOiJnaXRodWIuY29tIiwiYXVkIjoicmVsZWFzZS1hc3NldHMuZ2l0aHVidXNlcmNvbnRlbnQuY29tIiwia2V5Ijoia2V5MSIsImV4cCI6MTc5NjEwOTQ4OSwibmJmIjoxNzk2MTA5MTg5LCJwYXRoIjoicmVsZWFzZWFzc2V0cHJvZHVjdGlvbi5ibG9iLmNvcmUud2luZG93cy5uZXQifQ.-1ZXw_uTkBwDjjIvNm2HEb01yx8weCjIzB8ncukFDvw&response-content-disposition=attachment%3B%20filename%3Dlibusb-1.0.30.tar.bz2&response-content-type=application%2Foctet-stream
+
+
+  [HTTP/2] [1] [:method: GET]
+
+  [HTTP/2] [1] [:scheme: https]
+
+  [HTTP/2] [1] [:authority: release-assets.githubusercontent.com]
+
+  [HTTP/2] [1] [:path:
+  /github-production-release-asset/15120676/d35c49d2-b1e4-4858-a5a6-2650a4c86007?sp=r&sv=2018-11-09&sr=b&spr=https&se=2026-12-01T08%3A01%3A52Z&rscd=attachment%3B+filename%3Dlibusb-1.0.30.tar.bz2&rsct=application%2Foctet-stream&skoid=96c2d410-5711-43a1-aedd-ab1947aa7ab0&sktid=398a6654-997b-47e9-b12b-9515b896b4de&skt=2026-12-01T07%3A01%3A37Z&ske=2026-12-01T08%3A01%3A52Z&sks=b&skv=2018-11-09&sig=8TEHEXU4q7ZAMXKKT2yHA84R9LR3ctCTOdKa7FeONVg%3D&jwt=eyJ0eXAiOiJKV1QiLCJhbGciOiJIUzI1NiJ9.eyJpc3MiOiJnaXRodWIuY29tIiwiYXVkIjoicmVsZWFzZS1hc3NldHMuZ2l0aHVidXNlcmNvbnRlbnQuY29tIiwia2V5Ijoia2V5MSIsImV4cCI6MTc5NjEwOTQ4OSwibmJmIjoxNzk2MTA5MTg5LCJwYXRoIjoicmVsZWFzZWFzc2V0cHJvZHVjdGlvbi5ibG9iLmNvcmUud2luZG93cy5uZXQifQ.-1ZXw_uTkBwDjjIvNm2HEb01yx8weCjIzB8ncukFDvw&response-content-disposition=attachment%3B%20filename%3Dlibusb-1.0.30.tar.bz2&response-content-type=application%2Foctet-stream]
+
+
+  [HTTP/2] [1] [user-agent: curl/8.10.1]
+
+  [HTTP/2] [1] [accept: */*]
+
+  [5 bytes data]
+
+  [1 bytes data]
+
+  GET
+  /github-production-release-asset/15120676/d35c49d2-b1e4-4858-a5a6-2650a4c86007?sp=r&sv=2018-11-09&sr=b&spr=https&se=2026-12-01T08%3A01%3A52Z&rscd=attachment%3B+filename%3Dlibusb-1.0.30.tar.bz2&rsct=application%2Foctet-stream&skoid=96c2d410-5711-43a1-aedd-ab1947aa7ab0&sktid=398a6654-997b-47e9-b12b-9515b896b4de&skt=2026-12-01T07%3A01%3A37Z&ske=2026-12-01T08%3A01%3A52Z&sks=b&skv=2018-11-09&sig=8TEHEXU4q7ZAMXKKT2yHA84R9LR3ctCTOdKa7FeONVg%3D&jwt=eyJ0eXAiOiJKV1QiLCJhbGciOiJIUzI1NiJ9.eyJpc3MiOiJnaXRodWIuY29tIiwiYXVkIjoicmVsZWFzZS1hc3NldHMuZ2l0aHVidXNlcmNvbnRlbnQuY29tIiwia2V5Ijoia2V5MSIsImV4cCI6MTc5NjEwOTQ4OSwibmJmIjoxNzk2MTA5MTg5LCJwYXRoIjoicmVsZWFzZWFzc2V0cHJvZHVjdGlvbi5ibG9iLmNvcmUud2luZG93cy5uZXQifQ.-1ZXw_uTkBwDjjIvNm2HEb01yx8weCjIzB8ncukFDvw&response-content-disposition=attachment%3B%20filename%3Dlibusb-1.0.30.tar.bz2&response-content-type=application%2Foctet-stream
+  HTTP/2
+
+  Host: release-assets.githubusercontent.com
+
+  User-Agent: curl/8.10.1
+
+  Accept: */*
+
+  
+
+  Request completely sent off
+
+  [5 bytes data]
+
+  [1 bytes data]
+
+  [5 bytes data]
+
+  [1 bytes data]
+
+  [5 bytes data]
+
+  [1 bytes data]
+
+  HTTP/2 618 
+
+  server: Varnish
+
+  retry-after: 0
+
+  accept-ranges: bytes
+
+  date: Tue, 01 Dec 2026 07:19:16 GMT
+
+  via: 1.1 varnish
+
+  x-served-by: cache-iad-khef600094-IAD
+
+  x-cache: MISS
+
+  x-cache-hits: 0
+
+  x-timer: S1796109557.957533,VS0,VE0
+
+  content-disposition: attachment; filename=libusb-1.0.30.tar.bz2
+
+  content-type: application/octet-stream
+
+  content-length: 430
+
+  The requested URL returned error: 618
+
+  
+
+  [5 bytes data]
+
+  [1 bytes data]
+
+  [5 bytes data]
+
+  [1 bytes data]
+
+  Connection #1 to host release-assets.githubusercontent.com left intact
+
+
+
+          --- LOG END ---
+          
+    
+
+
+FAILED: [code=1] libusb-populate-prefix/src/libusb-populate-stamp/libusb-populate-download /home/runner/work/Orre-DS/Orre-DS/build/android/arm64/_deps/libusb-subbuild/libusb-populate-prefix/src/libusb-populate-stamp/libusb-populate-download 
+cd /home/runner/work/Orre-DS/Orre-DS/build/android/arm64/_deps && /usr/local/bin/cmake -DCMAKE_MESSAGE_LOG_LEVEL=VERBOSE -P /home/runner/work/Orre-DS/Orre-DS/build/android/arm64/_deps/libusb-subbuild/libusb-populate-prefix/src/libusb-populate-stamp/download-libusb-populate.cmake && /usr/local/bin/cmake -DCMAKE_MESSAGE_LOG_LEVEL=VERBOSE -P /home/runner/work/Orre-DS/Orre-DS/build/android/arm64/_deps/libusb-subbuild/libusb-populate-prefix/src/libusb-populate-stamp/verify-libusb-populate.cmake && /usr/local/bin/cmake -DCMAKE_MESSAGE_LOG_LEVEL=VERBOSE -P /home/runner/work/Orre-DS/Orre-DS/build/android/arm64/_deps/libusb-subbuild/libusb-populate-prefix/src/libusb-populate-stamp/extract-libusb-populate.cmake && /usr/local/bin/cmake -E touch /home/runner/work/Orre-DS/Orre-DS/build/android/arm64/_deps/libusb-subbuild/libusb-populate-prefix/src/libusb-populate-stamp/libusb-populate-download
+ninja: build stopped: subcommand failed.
+
+CMake Error at /usr/local/share/cmake-3.31/Modules/FetchContent.cmake:1918 (message):
+  Build step for libusb failed: 1
+Call Stack (most recent call first):
+  /usr/local/share/cmake-3.31/Modules/FetchContent.cmake:1609 (__FetchContent_populateSubbuild)
+  /usr/local/share/cmake-3.31/Modules/FetchContent.cmake:2145:EVAL:2 (__FetchContent_doPopulation)
+  /usr/local/share/cmake-3.31/Modules/FetchContent.cmake:2145 (cmake_language)
+  /usr/local/share/cmake-3.31/Modules/FetchContent.cmake:1978:EVAL:1 (__FetchContent_Populate)
+  /usr/local/share/cmake-3.31/Modules/FetchContent.cmake:1978 (cmake_language)
+  cmake/XdLibUSB.cmake:37 (FetchContent_Populate)
+  CMakeLists.txt:91 (include)
+
+
+-- Configuring incomplete, errors occurred!

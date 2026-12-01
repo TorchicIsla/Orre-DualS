@@ -2,7 +2,7 @@
   <img src="docs/dual-screen/icon.png" width="128" alt="ORRE DS icon">
 </p>
 
-<h1 align="center">ORRE DS</h1>
+<h1 align="center">ORRE - DS</h1>
 
 <p align="center">
   <b>Pokémon XD: Gale of Darkness on two screens.</b><br>

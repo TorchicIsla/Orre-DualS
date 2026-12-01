@@ -43,6 +43,7 @@ extern char** environ;
 #endif
 
 #include <atomic>
+#include <cctype>
 #include <chrono>
 #include <condition_variable>
 #include <cstdint>
@@ -64,6 +65,7 @@ extern "C" {
 int32_t PortXD_MoveCategory(uint16_t waza);
 int PortXD_IsXG(void);
 int PortXD_MtShadows(int* snagged, int* purified);
+uint16_t zokuseiBiosGetWazaJoutai(uint32_t id, uint32_t target);
 extern unsigned char xdExpLevelLimit;
 u16* GSmsgGetGSchar(u32 msg);
 const char* PortXD_DiscPath(void);
@@ -161,6 +163,13 @@ namespace xd::stream {
 namespace {
 namespace fs = std::filesystem;
 namespace es = engine::settings;
+
+/* the made faces and models, kept apart for Pokemon XG: its species rows hold other Pokemon and forms than XD's */
+std::string FacesDir() { return PortXD_IsXG() ? "faces_xg" : "faces"; }
+std::string Upper(std::string s) {
+  for (char& c : s) c = static_cast<char>(std::toupper(static_cast<unsigned char>(c)));
+  return s;
+}
 using Clock = std::chrono::steady_clock;
 
 constexpr int kVersion = 2;
@@ -492,7 +501,7 @@ int RunHelper(const std::string& items, bool packs) {
   fs::path exe;
   const char* disc = PortXD_DiscPath();
   if (!HelperExe(exe) || disc == nullptr || disc[0] == 0) return -1;
-  const fs::path faces = sFolder / "faces", scratch = sFolder / "helper";
+  const fs::path faces = sFolder / FacesDir(), scratch = sFolder / "helper";
   std::error_code ec;
   fs::create_directories(faces, ec);
   fs::create_directories(scratch / "card", ec);
@@ -600,7 +609,7 @@ void HelperMain() {
         sStripBusy.erase(w);
       }
       for (StripWant w : batch) {
-        const bool made = fs::exists(sFolder / "faces" / (std::to_string(w.row) + (w.shiny ? "_idle_shiny" : "_idle") + ".txt"), ec);
+        const bool made = fs::exists(sFolder / FacesDir() / (std::to_string(w.row) + (w.shiny ? "_idle_shiny" : "_idle") + ".txt"), ec);
         if (!made && batch.size() > 1 && !w.alone) {
           w.alone = true;
           sStripQueue.insert(w);
@@ -632,7 +641,7 @@ void ThreadMain() {
       sFaceJobs.pop_front();
       lk.unlock();
       std::error_code ec;
-      fs::create_directories(sFolder / "faces", ec);
+      fs::create_directories(sFolder / FacesDir(), ec);
       const std::string n = std::to_string(j.row);
       bool changed = false;
       if (j.rgba.empty()) {
@@ -644,7 +653,7 @@ void ThreadMain() {
             have = (sh ? sStillShinyHave : sStillHave).count(j.row) != 0;
           }
           if (have) continue;
-          const fs::path to = sFolder / "faces" / (n + suffix);
+          const fs::path to = sFolder / FacesDir() / (n + suffix);
           if (CopyFile(pictures / ("pokemon_" + n + suffix), to)) {
             int w = 0, h = 0;
             if (!PngSize(to, w, h)) { fs::remove(to, ec); continue; }
@@ -658,7 +667,7 @@ void ThreadMain() {
           std::lock_guard<std::mutex> g(sMu);
           return (j.shiny ? sSmallShinyHave : sSmallHave).count(j.row) != 0;
         }();
-        if (!have && engine::hdtex::WritePngRgba(sFolder / "faces" / (n + (j.shiny ? "_small_shiny.png" : "_small.png")), static_cast<uint32_t>(j.w), static_cast<uint32_t>(j.h), j.rgba.data())) {
+        if (!have && engine::hdtex::WritePngRgba(sFolder / FacesDir() / (n + (j.shiny ? "_small_shiny.png" : "_small.png")), static_cast<uint32_t>(j.w), static_cast<uint32_t>(j.h), j.rgba.data())) {
           std::lock_guard<std::mutex> g(sMu);
           (j.shiny ? sSmallShinyHave : sSmallHave).insert(j.row);
           changed = true;
@@ -669,7 +678,7 @@ void ThreadMain() {
         }();
         if (!j.shiny && !haveSil) {
           const auto sil = Silhouette(j.rgba, j.w, j.h);
-          if (engine::hdtex::WritePngRgba(sFolder / "faces" / (n + "_sil.png"), static_cast<uint32_t>(j.w), static_cast<uint32_t>(j.h), sil.data())) {
+          if (engine::hdtex::WritePngRgba(sFolder / FacesDir() / (n + "_sil.png"), static_cast<uint32_t>(j.w), static_cast<uint32_t>(j.h), sil.data())) {
             std::lock_guard<std::mutex> g(sMu);
             sSilHave.insert(j.row);
             changed = true;
@@ -840,14 +849,14 @@ void PicturesOf(Member& m) {
   std::lock_guard<std::mutex> g(sMu);
   const std::string n = std::to_string(m.row);
   if (m.shiny && sStillShinyHave.count(m.row)) {
-    m.still = "faces/" + n + "_shiny.png";
+    m.still = FacesDir() + "/" + n + "_shiny.png";
     m.stillW = sStillShinyHave[m.row].first, m.stillH = sStillShinyHave[m.row].second;
   } else if (sStillHave.count(m.row)) {
-    m.still = "faces/" + n + ".png";
+    m.still = FacesDir() + "/" + n + ".png";
     m.stillW = sStillHave[m.row].first, m.stillH = sStillHave[m.row].second;
   }
-  if (m.shiny && sSmallShinyHave.count(m.row)) m.small = "faces/" + n + "_small_shiny.png";
-  else if (sSmallHave.count(m.row)) m.small = "faces/" + n + "_small.png";
+  if (m.shiny && sSmallShinyHave.count(m.row)) m.small = FacesDir() + "/" + n + "_small_shiny.png";
+  else if (sSmallHave.count(m.row)) m.small = FacesDir() + "/" + n + "_small.png";
   m.face = !m.still.empty() ? m.still : m.small;
 }
 
@@ -858,7 +867,7 @@ void IdleOf(Member& m) {
   else {
     e.first = 180;
     e.second = Member::Idle{};
-    const std::string base = "faces/" + std::to_string(m.row) + (m.shiny ? "_idle_shiny" : "_idle");
+    const std::string base = FacesDir() + "/" + std::to_string(m.row) + (m.shiny ? "_idle_shiny" : "_idle");
     std::error_code ec;
     const char* ext = fs::exists(sFolder / (base + ".png"), ec) ? ".png" : ".webp";
     if (fs::exists(sFolder / (base + ext), ec)) {
@@ -1061,6 +1070,7 @@ std::string BuildText(const std::vector<Member>& party, bool battle) {
   }
   t += "],\"in_battle\":";
   t += battle ? "true" : "false";
+  t += std::string(",\"ed\":\"") + (PortXD_IsXG() ? "xg" : "xd") + "\"";
   return t;
 }
 
@@ -1108,7 +1118,7 @@ void Start() {
   sFolder = xd::SettingsFolder() / "stream_overlay";
   if (const char* own = std::getenv("XD_STREAM_OVERLAY_DIR"); own != nullptr && own[0] != 0 && Explicit()) sFolder = fs::path(own);
   std::error_code ec;
-  fs::create_directories(sFolder / "faces", ec);
+  fs::create_directories(sFolder / FacesDir(), ec);
 #ifndef _WIN32
   if (CompanionOn()) setenv("XD_COMPANION_DIR", sFolder.string().c_str(), 1); // the app's Java side opens the companion from here
 #endif
@@ -1118,7 +1128,7 @@ void Start() {
   {
     std::lock_guard<std::mutex> g(sMu);
     sQuit = false;
-    for (const auto& e : fs::directory_iterator(sFolder / "faces", ec)) {
+    for (const auto& e : fs::directory_iterator(sFolder / FacesDir(), ec)) {
       const std::string n = e.path().stem().string();
       if (n.empty() || e.path().extension() != ".png") continue;
       const int row = std::atoi(n.c_str());
@@ -1232,7 +1242,8 @@ void SlotTick(int tick) {
     rom = std::strstr(head, "\"game\":\"Emerald\"") != nullptr;
   }
   const bool boss = PortXD_StoryStep(0, nullptr, nullptr) != 0;
-  const bool on = setting && rom && boss;
+  const bool xg = PortXD_IsXG() != 0;  // XG has its own Poke Spots: the slot stays off there (not tried on XG)
+  const bool on = setting && rom && boss && !xg;
   /* national number -> species row, and what XD already gives (Shadow Pokemon, the spots' own rows) */
   std::map<int, u16> rowOf;
   std::set<int> inXd;
@@ -1296,7 +1307,7 @@ void SlotTick(int tick) {
   }
   if (on != lastOn) std::fprintf(stderr, "[companion] Emerald in the slot: %s\n", on ? "on" : "off");
   lastOn = on;
-  const std::string why = !setting ? "setting" : !rom ? "rom" : !boss ? "story" : "";
+  const std::string why = !setting ? "setting" : xg ? "xg" : !rom ? "rom" : !boss ? "story" : "";
   const std::string t = "window.XDSlot&&XDSlot({\"on\":" + std::string(on ? "1" : "0") + ",\"why\":\"" + why + "\",\"day\":" + JNum(day) +
                         ",\"spots\":[" + spots + "]});\n";
   static std::string last;
@@ -1344,9 +1355,9 @@ void CompanionLive(int tick) {
   if (!redoOnce) {
     redoOnce = true;
     std::error_code ec;
-    if (!fs::exists(sFolder / "faces" / ".remade1", ec)) {
-      for (const char* kind : {"still", "idle", "spin"}) fs::remove(sFolder / "faces" / (std::string("151_") + kind + ".txt"), ec);
-      WriteWhole(sFolder / "faces" / ".remade1", "Mew\n");
+    if (!fs::exists(sFolder / FacesDir() / ".remade1", ec)) {
+      for (const char* kind : {"still", "idle", "spin"}) fs::remove(sFolder / FacesDir() / (std::string("151_") + kind + ".txt"), ec);
+      WriteWhole(sFolder / FacesDir() / ".remade1", "Mew\n");
     }
   }
   PortXD_CompanionBattle(sFolder.string().c_str(), tick); // battle page (companion_battle.cpp)
@@ -1379,7 +1390,7 @@ void CompanionLive(int tick) {
   }
   const auto haveStill = [&](uint16_t r) {
     std::error_code ec2;
-    return fs::exists(sFolder / "faces" / (std::to_string(r) + "_still.txt"), ec2) || fs::exists(sFolder / "faces" / (std::to_string(r) + "_idle.txt"), ec2);
+    return fs::exists(sFolder / FacesDir() / (std::to_string(r) + "_still.txt"), ec2) || fs::exists(sFolder / FacesDir() / (std::to_string(r) + "_idle.txt"), ec2);
   };
   if (!preRows.empty() && tick % 600 == 300) {
     preDone = 0;
@@ -1400,7 +1411,7 @@ void CompanionLive(int tick) {
       if (preWaiting != 0) preWant = std::to_string(preWaiting), preSince = tick;
     }
   }
-  const std::string faces = (sFolder / "faces").string();
+  const std::string faces = (sFolder / FacesDir()).string();
   PortXD_CompanionModels(faces.c_str(), changed ? want.c_str() : !preWant.empty() ? preWant.c_str() : nullptr, quiet ? 1 : 0, floor);
   if (tick % 120 == 30) {
     std::string t = "window.XDModels&&XDModels({";
@@ -1408,7 +1419,7 @@ void CompanionLive(int tick) {
     for (int row : sModelRows) {
       std::string one;
       for (const char* kind : {"still", "idle", "spin"}) {
-        std::ifstream f(sFolder / "faces" / (std::to_string(row) + "_" + kind + ".txt"));
+        std::ifstream f(sFolder / FacesDir() / (std::to_string(row) + "_" + kind + ".txt"));
         int n = 0, w = 0, h = 0;
         double fps = 0;
         if (f && (f >> n >> fps >> w >> h) && n > 0 && w > 0 && h > 0) {
@@ -1605,10 +1616,27 @@ void CompanionLive(int tick) {
     static bool splitReady = false;
     if (!splitReady) splitReady = true, split = engine::settings::Global().Bool("gameplay.physical_special_split");
     const bool cap = xd::challenges::Active("level_cap");
+    const bool xg = PortXD_IsXG() != 0;  // XG has the split and Fairy built in
+    /* the game's own type chart (what XD, XG or modern types really use): attacker -> defender -> x2 / x0.5 / x0, neutral left out */
+    std::string chart = "{";
+    for (uint32_t a = 0; a < 24; a++) {
+      const std::string an = xd::pokedex::TypeNameOf(static_cast<uint8_t>(a));
+      if (an.empty()) break;
+      std::string row;
+      for (uint32_t d = 0; d < 24; d++) {
+        const std::string dn = xd::pokedex::TypeNameOf(static_cast<uint8_t>(d));
+        if (dn.empty()) break;
+        const uint16_t v = zokuseiBiosGetWazaJoutai(a, d);
+        const char* m = v == 0x41 ? "2" : v == 0x42 ? "0.5" : v == 0x43 ? "0" : nullptr;
+        if (m != nullptr) row += std::string(row.empty() ? "" : ",") + JsonString(Upper(dn)) + ":" + m;
+      }
+      chart += std::string(chart.size() > 1 ? "," : "") + JsonString(Upper(an)) + ":{" + row + "}";
+    }
+    chart += "}";
     std::string t = "window.XDOpts&&XDOpts({\"shadows\":" + JNum(storyTotal) + ",\"base\":" + JNum(base) + ",\"more\":" + (more ? "1" : "0") +
                     ",\"mt\":" + JNum(mt) + ",\"mts\":" + JNum(mtSnag) + ",\"mtp\":" + JNum(mtPur) + ",\"cap\":" + JNum(cap ? static_cast<int>(xdExpLevelLimit) : 0) +
-                    ",\"split\":" + (split.Valid() && split.Get() ? "1" : "0") + ",\"fairy\":" + (xd::challenges::Active("modern_types") ? "1" : "0") +
-                    ",\"dex\":" + JNum(highest) + ",\"rando\":" + (xd::pt::LoadedRandomizer().empty() ? "0" : "1") + ",\"xg\":" + (PortXD_IsXG() ? "1" : "0") + "});\n";
+                    ",\"split\":" + (xg || (split.Valid() && split.Get()) ? "1" : "0") + ",\"fairy\":" + (xg || xd::challenges::Active("modern_types") ? "1" : "0") +
+                    ",\"dex\":" + JNum(highest) + ",\"rando\":" + (xd::pt::LoadedRandomizer().empty() ? "0" : "1") + ",\"xg\":" + (xg ? "1" : "0") + ",\"ed\":\"" + (xg ? "xg" : "xd") + "\",\"chart\":" + chart + "});\n";
     static std::string last;
     if (t != last && WriteWhole(sFolder / "opts.js", t)) last = t;
   }

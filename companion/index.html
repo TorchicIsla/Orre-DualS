@@ -474,7 +474,10 @@ div.bc.off{opacity:.38}
 <script src="sample.js" onerror="0"></script>
 <script>
 {
-const VER='0.4.0',BLD='';
+const VER='0.4.1',BLD='';
+/* Pokémon XD or Pokémon XG (the game says which): each keeps its own achievements, places, trades and made faces */
+const ED=(()=>{try{return localStorage.getItem('xded')==='xg'?'xg':'xd'}catch(e){return 'xd'}})(),K=k=>ED==='xg'?k+'_xg':k,FD=ED==='xg'?'faces_xg/':'faces/',KEEPN=ED==='xg'?'achxg':'ach';
+function edition(ed){if(ed!=='xg'&&ed!=='xd'||ed===ED)return false;try{localStorage.setItem('xded',ed);if(localStorage.getItem('xded')!==ed)return false}catch(e){return false}location.reload();return true}
 const NOTES=null; /* the build puts this version's release notes here (CHANGELOG-dual-screen.md) */
 /* page errors: kept for SAVE A REPORT, and a small red mark on the ball */
 const PERR=[];const perr=m=>{if(PERR.length<30)PERR.push(new Date().toLocaleTimeString()+' '+m);const b=document.getElementById('ball');if(b)b.classList.add('err')};
@@ -497,7 +500,7 @@ const row=(t,v)=>`<div class="r"><div class="tag">${t}</div><div class="val tx">
 const memo=(t,body,cls='')=>`<div class="memo ${cls}"><div class="tab tx">${t}</div><div class="box">${body}</div></div>`;
 /* opts.js: the engine's options (More Shadow Pokémon, level cap, split, Fairy, Pokédex size, randomizer, XG). Off: nothing changes on the page. */
 let OPTS={shadows:83,base:83,more:0,mt:0,cap:0,split:0,fairy:0,dex:386,rando:0,xg:0};
-window.XDOpts=o=>{if(!o)return;const k=JSON.stringify(o);if(k===JSON.stringify(OPTS))return;OPTS=Object.assign({},OPTS,o);if(!(OPTS.shadows>0))OPTS.shadows=83;
+window.XDOpts=o=>{if(!o)return;if(o.ed&&edition(o.ed))return;const k=JSON.stringify(o);if(k===JSON.stringify(OPTS))return;OPTS=Object.assign({},OPTS,o);if(!(OPTS.shadows>0))OPTS.shadows=83;
  if(OPTS.fairy&&!TY.Fairy)TY.Fairy='#e48bd0';const p=PAGES[cur];party();if(p==='ph')home();if(p==='p8')tipsPage();if(p==='p3')dex();if(p==='p7')achv();if(p==='p6'&&!BASK)battle()};
 let ptab=SUB.pt||'moves';
 const catTag=c=>OPTS.split&&c!=null?`<span class="ty cat c${c}">${['STATUS','PHYS','SPEC'][c]||''}</span>`:'';
@@ -531,7 +534,7 @@ function party(){
 }
 /* ---- Map: the room you are in (where.js), Shadow Pokemon of that place from the Pokedex data ---- */
 let PLACE='',viewPlace=null,VISITED=[],mapAll=false,viewSub='';
-try{VISITED=JSON.parse(localStorage.getItem('xdvisited')||'[]')}catch(e){}
+try{VISITED=JSON.parse(localStorage.getItem(K('xdvisited'))||'[]')}catch(e){}
 const norm=t=>String(t||'').trim().toLowerCase();
 const pn=t=>norm(t).replace(/[éè]/g,'e').replace(/[^a-z0-9]+/g,' ').trim();
 function placeMatch(a,place){const x=pn(a),p=pn(place);return !!p&&(x===p||x.startsWith(p+' ')||p.startsWith(x+' '))}
@@ -560,7 +563,7 @@ function map(){
  $('p1').innerHTML=`<div class="here"><div class="pin2"></div><div><h2 class="tx">${esc(place.toUpperCase()||'—')}</h2><p class="tx">${live?'You are here':'Looking ahead'}</p></div><button class="livechip ${live?'':'off'}" id="golive">${live?'● LIVE':'BACK TO LIVE'}</button></div>
  <div class="tx" style="font:800 22px var(--f);margin-bottom:16px">SHADOWS ${sn}/${sh.length} SNAGGED<div class="pb"><i style="width:${sh.length?sn/sh.length*100:0}%;background:linear-gradient(#c48cff,#7a2cd6)"></i></div></div>
  ${subs.length?`<div class="subt"><button data-sub="" class="${viewSub?'':'on'}">ALL</button>${subs.map(x=>`<button data-sub="${esc(x)}" class="${viewSub===x?'on':''}">${esc(x.toUpperCase())}</button>`).join('')}</div>`:''}
- <div class="two" style="height:${subs.length?548:600}px"><div class="memo list"><div class="tab tx">SHADOW POKéMON HERE</div><div class="box">${sh.length?sh.map(x=>`<div class="sp tx" ${x.id?`data-n="${x.id}"`:''}><span class="sf ${x.s==='no'?'unk':''}">${x.id?`<img src="faces/${x.id}_small.png" alt="" onerror="this.remove()">`:'?'}</span><div>${esc(x.name)}<small>${esc(x.who)}${x.lv?` · Lv ${x.lv}`:''}${!viewSub&&subOf(x.at)?` · ${esc(subOf(x.at))}`:''}</small></div><span class="mk ${x.s==='snag'?'sn':x.s==='seen'?'sn2':'no'}" style="margin-left:auto">${x.s==='snag'?'SNAGGED':x.s==='seen'?'SEEN':'NOT MET'}</span></div>`).join(''):'<div class="tx" style="font:600 26px/1.5 var(--f);color:#888">No Shadow Pokémon here.</div>'}</div></div>
+ <div class="two" style="height:${subs.length?548:600}px"><div class="memo list"><div class="tab tx">SHADOW POKéMON HERE</div><div class="box">${sh.length?sh.map(x=>`<div class="sp tx" ${x.id?`data-n="${x.id}"`:''}><span class="sf ${x.s==='no'?'unk':''}">${x.id?`<img src="${FD}${x.id}_small.png" alt="" onerror="this.remove()">`:'?'}</span><div>${esc(x.name)}<small>${esc(x.who)}${x.lv?` · Lv ${x.lv}`:''}${!viewSub&&subOf(x.at)?` · ${esc(subOf(x.at))}`:''}</small></div><span class="mk ${x.s==='snag'?'sn':x.s==='seen'?'sn2':'no'}" style="margin-left:auto">${x.s==='snag'?'SNAGGED':x.s==='seen'?'SEEN':'NOT MET'}</span></div>`).join(''):'<div class="tx" style="font:600 26px/1.5 var(--f);color:#888">No Shadow Pokémon here.</div>'}</div></div>
  <div class="memo list"><div class="tab tx">ITEMS HERE</div><div class="box tx">${(()=>{const it=itSel;if(!ITEMS)return '<div style="font:600 26px/1.5 var(--f);color:#888">Reading the item boxes…</div>';if(!it.length)return '<div style="font:600 26px/1.5 var(--f);color:#888">No item boxes here.</div>';
  const left=it.filter(i=>!i[3]).length;return `<div class="isum">${left} of ${it.length} still to find</div>`+it.slice().sort((a,b)=>a[3]-b[3]).map(i=>`<div class="itm ${i[3]?'got':''}"><span class="ib">${i[3]?'✓':'◆'}</span><span>${esc(i[1])}${i[2]>1?` ×${i[2]}`:''}</span>${!viewSub&&subOf(i[0])?`<small>${esc(subOf(i[0]))}</small>`:''}</div>`).join('')})()}</div></div></div>
  <div class="ar"><button data-all="1">ALL PLACES</button>${places().map(a=>`<button data-place="${esc(a)}" class="${norm(a)===norm(place)?'on':VISITED.some(v=>norm(v)===norm(a))?'v':''}">${esc(a.toUpperCase())}</button>`).join('')}</div>`;
@@ -570,7 +573,7 @@ $('p1').onclick=e=>{if(e.target.closest('.zoomable')&&(dragDist>14||pinch))retur
 $('p1').addEventListener('dblclick',()=>{});
 const TIPS=['Walk with Shadow Pokémon in your party: every step opens their hearts a little.','Call to a Shadow Pokémon in battle when it slips into Hyper Mode to bring it back.','Shadow Pokémon gain experience while their hearts are closed, and get it all at once when purified.','Snag a Shadow Pokémon before its trainer\u2019s other Pokémon if your Poké Balls are running low.','The Strategy Memo fills in as you meet Pokémon: check the National view for the gaps.'];
 let tipN=0,PUR=null;window.XDPurify=o=>{if(!o)return;const nb=m=>{if(m&&m.shadow!==undefined&&m.heart_max>0){m.heart=m.heart/m.heart_max*5;m.heart_max=0}};for(const x of o.stages||[])nb(x.shadow);for(const m of o.boxes||[])nb(m);const k=JSON.stringify(o);if(PUR&&k===JSON.stringify(PUR))return;PUR=o;if(PAGES[cur]==='p2')purify()};
-function pface(m,cls=''){return `<span class="pf ${cls}"><span class="lt">${esc((m.name||'?')[0])}</span>${m.row?`<img src="faces/${m.row}_small.png" alt="" onerror="this.remove()">`:''}</span>`}
+function pface(m,cls=''){return `<span class="pf ${cls}"><span class="lt">${esc((m.name||'?')[0])}</span>${m.row?`<img src="${FD}${m.row}_small.png" alt="" onerror="this.remove()">`:''}</span>`}
 /* heart gauge: n = closed bars 0-5, fractions drawn as a part-filled bar (the game's gauge drains smoothly) */
 function bars(n){return [0,1,2,3,4].map(k=>{const f=Math.max(0,Math.min(1,n-k));return `<i>${f>0?`<b style="width:${Math.round(f*100)}%"></b>`:''}</i>`}).join('')}
 const heartTxt=n=>n<=0?'open':Math.round(n*20)+'% closed';
@@ -583,7 +586,7 @@ function purify(){
  const chamber=st.length?`<div class="chg">${st.map((x,i)=>`<div class="ch ${x.shadow?(x.shadow.heart<=0?'ready':'on'):''}"><div class="chn tx">${i+1}</div>${x.shadow?`${pface(x.shadow,'big')}<div class="chs tx">${esc(x.shadow.name)}${hearts(x.shadow.heart)}</div>`:'<div class="che tx">empty</div>'}<div class="chd">${(x.normal||[]).map(m=>pface(m)).join('')}${'<span class="pf none"></span>'.repeat(Math.max(0,4-(x.normal||[]).length))}</div></div>`).join('')}</div>`
   :'<div class="tx" style="font:600 24px/1.5 var(--f);color:#888">Reading the Purify Chamber…</div>';
  const bx=PUR&&PUR.boxes||[];
- const boxes=bx.length?bx.map(m=>`<div class="sp tx"><span class="sf">${m.row?`<img src="faces/${m.row}_small.png" alt="" onerror="this.remove()">`:''}</span><div>${esc(m.name)}<small>BOX ${m.box} · Lv${m.lv}</small></div>${hearts(m.heart)}</div>`).join(''):`<div class="tx" style="font:600 24px var(--f);color:#888">${PUR?'No Shadow Pokémon in your PC boxes.':'Reading the PC boxes…'}</div>`;
+ const boxes=bx.length?bx.map(m=>`<div class="sp tx"><span class="sf">${m.row?`<img src="${FD}${m.row}_small.png" alt="" onerror="this.remove()">`:''}</span><div>${esc(m.name)}<small>BOX ${m.box} · Lv${m.lv}</small></div>${hearts(m.heart)}</div>`).join(''):`<div class="tx" style="font:600 24px var(--f);color:#888">${PUR?'No Shadow Pokémon in your PC boxes.':'Reading the PC boxes…'}</div>`;
  $('p2').innerHTML=`${party}<div class="two" style="height:${sh.length?800:910}px;grid-template-columns:minmax(0,1.35fr) minmax(0,1fr)">${memo('PURIFY CHAMBER',chamber)}${memo('IN YOUR PC',boxes)}</div>`;
 }
 let ORRE=null;
@@ -633,14 +636,14 @@ function home(){
  const place=PLACE||data.area||'';const sh=place?shadowsAt(place):[];const sn=sh.filter(x=>x.s==='snag').length;
  const caught=[...CAUGHT],seenN=SEEN.size||data.memo.length;
  let rest=[];try{rest=national().filter(e=>!CAUGHT.has(e.id)).map(e=>e.id)}catch(e){}
- const mos=Array.from({length:18},(_,k)=>{const id=caught[k],sid=rest[k-caught.length];return id?`<span><img src="faces/${id}_small.png" alt="" onerror="this.remove()"></span>`:`<span class="s">${sid?`<img src="faces/${sid}_small.png" alt="" onerror="this.remove()">`:''}</span>`}).join('');
+ const mos=Array.from({length:18},(_,k)=>{const id=caught[k],sid=rest[k-caught.length];return id?`<span><img src="${FD}${id}_small.png" alt="" onerror="this.remove()"></span>`:`<span class="s">${sid?`<img src="${FD}${sid}_small.png" alt="" onerror="this.remove()">`:''}</span>`}).join('');
  const shp=P.filter(m=>m.shadow).slice(0,3);
  const S=storyNext(),nxt=!STORY?'':S.nx?(S.nx[1]?'Go to '+S.nx[1]:'Keep following the story'):'The story is done';
- const shutHere=place?itemsAt(place).filter(i=>!i[3]).length:0,trades=+(localStorage.getItem('xdtrades')||0);
+ const shutHere=place?itemsAt(place).filter(i=>!i[3]).length:0,trades=+(localStorage.getItem(K('xdtrades'))||0);
  const ph0=shp.slice().sort((a,b)=>a.heart-b.heart)[0];
  $('ph').innerHTML=`<div class="strip2">${sl}</div>
  <button class="tile here2" id="yah"><div class="hrow"><div class="pin3"></div><div style="flex:1;min-width:0"><div class="yah">YOU ARE HERE</div><div class="pl tx">${esc((place||'—').toUpperCase())}</div><div class="sub">${place?'Tap to open this area':'Waiting for the game…'}</div></div>${STORY?`<div class="nx3" data-next="1"><small>NEXT IN THE STORY</small><b>${esc(nxt)}</b><span>Chapter ${Math.min(S.done+1,S.n+1)} of ${S.n+1} · tap for TIPS</span></div>`:'<span class="go tx">AREA ▶</span>'}</div>
-  <div class="hstats ${OPTS.cap>0?'w3':''}"><div class="hs tx"><b>${sn}/${sh.length}</b>Shadows snagged here<span class="faces3">${sh.slice(0,4).map(x=>`<span class="f3 ${x.s==='snag'?'sn':x.s==='no'?'unk':''}"><img src="faces/${x.id}_small.png" alt="" onerror="this.remove()"></span>`).join('')}</span></div><div class="hs tx"><b>${VISITED.length}</b>Places visited</div>${OPTS.cap>0?`<div class="hs tx capt"><b>${OPTS.cap}</b>Level cap</div>`:''}</div></button>
+  <div class="hstats ${OPTS.cap>0?'w3':''}"><div class="hs tx"><b>${sn}/${sh.length}</b>Shadows snagged here<span class="faces3">${sh.slice(0,4).map(x=>`<span class="f3 ${x.s==='snag'?'sn':x.s==='no'?'unk':''}"><img src="${FD}${x.id}_small.png" alt="" onerror="this.remove()"></span>`).join('')}</span></div><div class="hs tx"><b>${VISITED.length}</b>Places visited</div>${OPTS.cap>0?`<div class="hs tx capt"><b>${OPTS.cap}</b>Level cap</div>`:''}</div></button>
  <div class="row3">
   <button class="tile" data-go="4"><div class="art"><div class="mosaic">${mos}</div><span class="badge">${CAUGHT.size} / ${Math.max(386,OPTS.dex|0)}</span></div><div><h3 class="tx"><i></i>Pokédex</h3><p>${CAUGHT.size} caught · ${seenN} seen${sh.length-sn>0?` · ${sh.length-sn} Shadow left here`:''}</p></div></button>
   <button class="tile" data-go="3"><div class="art"><div class="hg tx">${shp.length?shp.map(m=>`<div><span class="f">${pic(m)}</span><span>${esc(m.name)}<span class="g5">${bars(m.heart)}</span></span></div>`).join(''):'<div style="display:block;color:#888;font:700 20px var(--f);text-align:center">No Shadow Pokémon in your party</div>'}</div></div><div><h3 class="tx"><i></i>Purification</h3><p>${ph0?`${esc(ph0.name)} · heart ${Math.round(ph0.heart*20)}% closed`:'Heart gauges'}</p></div></button>
@@ -665,7 +668,7 @@ let memoG4=false,DEX=null,memoFilter=SUB.mf||'all',memoMode=SUB.mm||'nat',memoQ=
 const nameOf=id=>DEX&&DEX[id]?DEX[id].name:'';
 function national(){if(!DEX)return[];const by={};for(const k in DEX){const d=DEX[k];if(d.n>=1&&d.n<=Math.max(386,OPTS.dex|0)&&!(d.n in by))by[d.n]=+k}
  return Object.keys(by).map(Number).sort((a,b)=>a-b).map(n=>{const id=by[n],s=CAUGHT.has(id)?(DEX[id].sh?'snag':'caught'):SEEN.has(id)?'seen':'unk';
-  return {n,id,s,name:s==='unk'?'?????':DEX[id].name,pic:`faces/${id}_small.png`}})}
+  return {n,id,s,name:s==='unk'?'?????':DEX[id].name,pic:`${FD}${id}_small.png`}})}
 function currentList(){return memoMode==='nat'?national():data.memo}
 function findEntry(id){return currentList().find(x=>x.id===id)||data.memo.find(x=>x.id===id)||national().find(x=>x.id===id)}
 function dex(){
@@ -745,7 +748,7 @@ function entry(id){
 $('dexs').addEventListener('click',e=>{const v=e.target.closest('[data-evo]');if(v){entry(+v.dataset.evo);return}const t=e.target.closest('[data-tab]');if(t){entryTab=SUB.et=t.dataset.tab;subSave();entry(entryId);return}const ms=e.target.closest('[data-msub]');if(ms){MSUB=SUB.ms=ms.dataset.msub;subSave();entry(entryId)}});
 /* ---- 3D models: idle loop and turntable strips the game draws into faces/ (models.js says which are ready) ---- */
 let MODELS={};const IMGS={};
-function strip(row,kind){const k=row+'_'+kind;if(!IMGS[k]){const im=new Image();im.src=`faces/${k}.png?v=${(MODELS[row]&&MODELS[row][kind]||[]).join('_')}`;IMGS[k]=im}return IMGS[k]}
+function strip(row,kind){const k=row+'_'+kind;if(!IMGS[k]){const im=new Image();im.src=`${FD}${k}.png?v=${(MODELS[row]&&MODELS[row][kind]||[]).join('_')}`;IMGS[k]=im}return IMGS[k]}
 const MVR={};function mst(row){if(!MVR[row]){MVR[row]={mode:'still',paused:true,spin:0,t0:0,pt:0,vel:0,want:''};if(SET.autoplay){MVR[row].want='idle';wantModel('i'+row)}}return MVR[row]}
 function playLabel(row){const st=mst(row);return st.want==='idle'?'… LOADING':st.mode==='idle'&&!st.paused?'❚❚ PAUSE':'▶ PLAY'}
 function modelBox(row,m){
@@ -792,13 +795,13 @@ $('stage').addEventListener('pointermove',e=>{if(!drag)return;const s=parseFloat
 addEventListener('pointerup',()=>{drag=null});
 /* ---- Gen 3 trade (companion_gba.cpp does the work in the game) ---- */
 let G3I=null,G3C=false;let GBA=null;const G3={xs:'party',xb:0,gs:'party',gb:0,px:'',pg:'',n:0,msg:'',cls:''};
-window.XDGba=o=>{if(!o)return;GBA=o;if(o.res&&G3.n&&o.res.n===G3.n){G3.n=0;G3.msg=o.res.msg;G3.cls=o.res.ok?'ok':'bad';if(o.res.ok){G3.px='';G3.pg='';G3.done=true;try{localStorage.setItem('xdtrades',String(+(localStorage.getItem('xdtrades')||0)+1))}catch(e){}}}
+window.XDGba=o=>{if(!o)return;GBA=o;if(o.res&&G3.n&&o.res.n===G3.n){G3.n=0;G3.msg=o.res.msg;G3.cls=o.res.ok?'ok':'bad';if(o.res.ok){G3.px='';G3.pg='';G3.done=true;try{localStorage.setItem(K('xdtrades'),String(+(localStorage.getItem(K('xdtrades'))||0)+1))}catch(e){}}}
  if(PAGES[cur]==='p4'&&!$('dexs').classList.contains('on'))gen3()};
 function g3row(m,side){const id=side+':'+m.w,picked=(side==='x'?G3.px:G3.pg)===m.w,can=!!m.ok;
  const sub=`${m.egg?'Egg':'Lv '+m.lv}${m.nick?` · ${esc(m.nick)}`:''}${m.why?` · ${esc(m.why)}`:''}`;
- return `<button class="g3r ${picked?'pick':''} ${can?'':'no'}" data-g3i="${id}"><span class="fc"><span class="lt">${esc((m.n||'?')[0])}</span>${m.sp?`<img src="faces/${m.sp}_small.png" alt="" onerror="this.remove()">`:''}</span><div>${esc(m.egg?'EGG':m.n)}<small>${sub}</small></div>${picked?'<span class="mk" style="background:#ffd84a;color:#111">PICKED</span>':''}</button>`}
+ return `<button class="g3r ${picked?'pick':''} ${can?'':'no'}" data-g3i="${id}"><span class="fc"><span class="lt">${esc((m.n||'?')[0])}</span>${m.sp?`<img src="${FD}${m.sp}_small.png" alt="" onerror="this.remove()">`:''}</span><div>${esc(m.egg?'EGG':m.n)}<small>${sub}</small></div>${picked?'<span class="mk" style="background:#ffd84a;color:#111">PICKED</span>':''}</button>`}
 function g3cell(m,side,k){if(!m)return '<span class="g3c e"></span>';const picked=(side==='x'?G3.px:G3.pg)===m.w;
- return `<button class="g3c ${picked?'pk':''} ${m.ok?'':'no'}" data-g3p="${side}:${m.w}"><span class="lt">${esc((m.n||'?')[0])}</span>${m.sp?`<img src="faces/${m.sp}_small.png" alt="" onerror="this.remove()">`:''}<i>${m.egg?'EGG':m.lv}</i></button>`}
+ return `<button class="g3c ${picked?'pk':''} ${m.ok?'':'no'}" data-g3p="${side}:${m.w}"><span class="lt">${esc((m.n||'?')[0])}</span>${m.sp?`<img src="${FD}${m.sp}_small.png" alt="" onerror="this.remove()">`:''}<i>${m.egg?'EGG':m.lv}</i></button>`}
 function g3list(side){const isX=side==='x',mode=isX?G3.xs:G3.gs,box=isX?G3.xb:G3.gb;const all=isX?(mode==='party'?GBA.xp:GBA.xb):(mode==='party'?GBA.gp:GBA.gb);
  const boxes=isX?(GBA.boxes||8):14;const list=(all||[]).filter(m=>mode==='party'||m.w.startsWith('b'+box+'s'));
  const tabs=`<div class="g3tabs"><button class="${mode==='party'?'on':''}" data-g3t="${side}:party">PARTY</button><button class="${mode==='box'?'on':''}" data-g3t="${side}:box">BOXES</button>${mode==='box'?`<button data-g3t="${side}:prev">◀</button><span class="g3bn">BOX ${box+1} · ${list.length}/30</span><button data-g3t="${side}:next">▶</button>`:''}</div>`;
@@ -807,7 +810,7 @@ function g3list(side){const isX=side==='x',mode=isX?G3.xs:G3.gs,box=isX?G3.xb:G3
  const pw=isX?G3.px:G3.pg,pm=pw?g3mon(side,pw):null;
  const strip=pm?`<div class="g3sel"><span class="ic">${m0(pm)}</span><div>Lv ${pm.lv} ${esc(pm.nick||pm.n)}<small>${/^b/.test(pm.w)?'BOX '+(+pm.w.match(/^b(\d+)/)[1]+1)+' · '+(+pm.w.match(/s(\d+)$/)[1]+1):'PARTY'} · tap it again for INFO</small></div><span class="mk">PICKED</span></div>`:'<div class="g3sel none">Tap a Pokémon to pick it.</div>';
  return tabs+`<div class="g3grid">${Array.from({length:30},(_,k)=>g3cell(at[k],side,k)).join('')}</div>`+strip}
-const m0=m=>`<span class="lt">${esc((m.n||'?')[0])}</span>${m.sp?`<img src="faces/${m.sp}_small.png" alt="" onerror="this.remove()">`:''}`;
+const m0=m=>`<span class="lt">${esc((m.n||'?')[0])}</span>${m.sp?`<img src="${FD}${m.sp}_small.png" alt="" onerror="this.remove()">`:''}`;
 function g3mon(side,w){const L=side==='x'?[...(GBA.xp||[]),...(GBA.xb||[])]:[...(GBA.gp||[]),...(GBA.gb||[])];return L.find(m=>m.w===w)}
 /* a GBA Pokémon's ribbons (its ribbon bits) with the descriptions from the Emerald ROM, when there is one */
 function ribbons(m){const r=m.rib>>>0;if(!r)return '';const R=ENTX&&ENTX.rib,out=[];
@@ -821,7 +824,7 @@ function g3info(){const [side,w]=G3I.split(':'),m=g3mon(side,w);if(!m)return '';
  const can=!!m.ok,picked=(side==='x'?G3.px:G3.pg)===w;const SN2=['HP','ATK','DEF','SP.ATK','SP.DEF','SPEED'];
  const row=(k,v)=>`<div class="g3k"><span>${k}</span><b>${v}</b></div>`;
  return `<div class="g3i"><div class="t">POKéMON INFO<span>${side==='x'?'YOUR XD GAME':esc((GBA.game||'GBA').toUpperCase())}</span></div><div class="b">
-  <div class="g3top2"><span class="g3face">${m.sp?modelBox(m.sp,{name:m.n,pic:`faces/${m.sp}_small.png`}):''}</span>
+  <div class="g3top2"><span class="g3face">${m.sp?modelBox(m.sp,{name:m.n,pic:`${FD}${m.sp}_small.png`}):''}</span>
   <div style="flex:1"><div class="g3nm">Lv${m.lv} ${esc(m.nick||m.n)}${m.shiny?' <span style="color:#ffd84a">★</span>':''}</div>
   ${row('NAME',esc(m.n))}${row('TYPE',types.map(t=>`<span class="ty" style="background:${tyc(t)}">${esc(t)}</span>`).join(' ')||'—')}${row('OT',esc(m.ot||'—'))}${row('ID No.',m.id!==undefined?String(m.id).padStart(5,'0'):'—')}${row('ITEM',esc(m.item||'NONE'))}${row('ABILITY',esc(ab||'—'))}</div></div>
   <div class="g3two"><div>${(m.st||[]).map((v,k)=>`<div class="g3s"><span>${SN2[k]}</span><b>${v}</b><small>IV ${m.iv?m.iv[k]:'?'}</small></div>`).join('')}</div>
@@ -867,7 +870,7 @@ let stab=SUB.st||'companion';
 function settings(){const row=(k,t,sub,extra='')=>`<div class="setr"><div>${t}<small>${sub}</small>${extra}</div><button class="sw ${SET[k]?'on':''}" data-set="${k}" aria-pressed="${SET[k]}"></button></div>`;
  const prog=PRE&&PRE.total?`<div class="prog"><i style="width:${Math.min(100,PRE.done/PRE.total*100)}%"></i></div><small>${PRE.done} of ${PRE.total} made${SET.premake&&PRE.done<PRE.total?(PRE.quiet?' · making now':' · waits until you stand still in the field'):''}</small>`:'';
  const gh=t=>`<div class="sgh">${t}</div>`;
- const slotWhy=!SET.slot?'':!SLOT?'Waiting for the game…':SLOT.on?'On today: '+(SLOT.spots||[]).map((p,k)=>p&&p[0]?`${SPOTN[k]} ${natName(p[0])}, ${natName(p[1])}`:'').filter(Boolean).join(' · '):SLOT.why==='rom'?'Needs your Pokémon Emerald ROM (below).':SLOT.why==='story'?'Starts once you have dealt with the trouble at the lab.':'Waiting for the game…';
+ const slotWhy=!SET.slot?'':!SLOT?'Waiting for the game…':SLOT.on?'On today: '+(SLOT.spots||[]).map((p,k)=>p&&p[0]?`${SPOTN[k]} ${natName(p[0])}, ${natName(p[1])}`:'').filter(Boolean).join(' · '):SLOT.why==='xg'?'Off on Pokémon XG (it has its own Poké Spots).':SLOT.why==='rom'?'Needs your Pokémon Emerald ROM (below).':SLOT.why==='story'?'Starts once you have dealt with the trouble at the lab.':'Waiting for the game…';
  const T1=`${gh('HOME &amp; PAGES')}${row('tips','Tips on the home screen','The tip bar at the bottom of the home screen.')}
  <div class="setr"><div>Text size<small>Larger text for descriptions, tips and lists.</small></div><div class="seg3"><button class="${SET.big?'':'on'}" data-big="0">NORMAL</button><button class="${SET.big?'on':''}" data-big="1">LARGE</button></div></div>
  ${row('lite','Lighter companion','Saves battery: the bottom screen checks the game less often and makes Pokémon pictures more slowly. No 3D models made in the background.')}
@@ -908,7 +911,7 @@ const TCHM=(()=>{const M={};for(const k in TCH)M[k]=Object.assign({},TCH[k]);del
  M.FAIRY={FIRE:.5,FIGHTING:2,POISON:.5,DRAGON:2,DARK:2,STEEL:.5};Object.assign(M.DRAGON,{FAIRY:0});Object.assign(M.FIGHTING,{FAIRY:.5});Object.assign(M.BUG,{FAIRY:.5});
  Object.assign(M.DARK,{FAIRY:.5});Object.assign(M.POISON,{FAIRY:2});Object.assign(M.STEEL,{FAIRY:2});return M})();
 function mult(atk,row){const A=String(atk||'').toUpperCase();if(A.includes('SHADOW'))return DEX&&DEX[row]&&DEX[row].sh?.5:2;const d=DEX&&DEX[row];if(!d)return null;
- let m=1;for(const t of [...new Set((d.t||[]).map(x=>String(x).toUpperCase()))]){const r=((OPTS.fairy?TCHM:TCH)[A]||{})[t];if(r!==undefined)m*=r}return m}
+ let m=1;for(const t of [...new Set((d.t||[]).map(x=>String(x).toUpperCase()))]){const C=OPTS.chart&&Object.keys(OPTS.chart).length>5?OPTS.chart:OPTS.fairy?TCHM:TCH,r=(C[A]||{})[t];if(r!==undefined)m*=r}return m}
 const STN={0:'',1:'POISONED',2:'BADLY POISONED',3:'PARALYZED',4:'BURNED',5:'FROZEN',6:'ASLEEP'};
 window.XDBattle=o=>{if(!o)return;const was=BAT&&BAT.on,ww=BAT&&BAT.wait;
  if(o.on&&ww&&!o.wait)BSNAP=bkeys(BAT); /* the turn started: remember everyone's HP */
@@ -1071,7 +1074,7 @@ $('p8').addEventListener('click',e=>{if(e.target.closest('[data-spoil]')){SET.no
 /* ---- achievements: worked out from what the companion already reads; kept on this device ---- */
 const ACH=(()=>{const L=[];const a=(id,cat,ic,t,d,need,src,sh,tag,when)=>L.push({id,cat,ic,t,d,need,src,sh,tag,when});
  /* with More Shadow Pokémon on, the totals come from this game (opts.js); off, the plain 83 and no extra wording */
- const SHN=()=>OPTS.shadows||83,more=()=>OPTS.more&&SHN()!==83,mtOn=()=>OPTS.more&&OPTS.mt>0;
+ const SHN=()=>OPTS.shadows||83,more=()=>OPTS.more&&OPTS.base>0&&SHN()!==OPTS.base,mtOn=()=>OPTS.more&&OPTS.mt>0;
  const GP=i=>STORY&&STORY.p&&STORY.p[i]!==undefined&&STORY.p[i]>=0?STORY.p[i]:null; /* the game's own progress (story.js p) */
  const snag=()=>GP(1)!==null?GP(1):PUR&&PUR.snag?PUR.snag.filter(x=>x[2]).length:DEX?[...CAUGHT].filter(i=>DEX[i]&&DEX[i].sh).length:null;
  const shadowNow=()=>PUR?(data.party||[]).filter(m=>m.shadow).length+(PUR.boxes||[]).length+(PUR.stages||[]).filter(x=>x.shadow).length:null;
@@ -1079,10 +1082,10 @@ const ACH=(()=>{const L=[];const a=(id,cat,ic,t,d,need,src,sh,tag,when)=>L.push(
  const seen=()=>DEX?SEEN.size:null,caught=()=>DEX?CAUGHT.size:null,lv=()=>data.party&&data.party.length?Math.max(...data.party.map(m=>m.level||0)):null;
  [[1,'First Snag','Snag your first Shadow Pokémon.'],[5,'Snag Squad','Snag 5 Shadow Pokémon.'],[10,'Snag Machine','Snag 10 Shadow Pokémon.'],[25,'Shadow Hunter','Snag 25 Shadow Pokémon.'],[50,'Cipher’s Nightmare','Snag 50 Shadow Pokémon.']]
   .forEach(([n,t,d])=>a('snag'+n,'SNAG',n>1?n:'◆',t,d,n,snag,1));
- a('snag83','SNAG','◆','Snagged Them All',()=>more()?`Snag all ${SHN()} Shadow Pokémon in the story (${OPTS.base} + ${SHN()-OPTS.base} more).`:'Snag all 83 Shadow Pokémon.',SHN,snag,1,()=>more()?'MORE SHADOWS':'');
+ a('snag83','SNAG','◆','Snagged Them All',()=>more()?`Snag all ${SHN()} Shadow Pokémon in the story (${OPTS.base} + ${SHN()-OPTS.base} more).`:`Snag all ${SHN()} Shadow Pokémon.`,SHN,snag,1,()=>more()?'MORE SHADOWS':'');
  [[1,'Open Heart','Purify a Shadow Pokémon.'],[5,'Healer','Purify 5 Shadow Pokémon.'],[10,'Relic Keeper','Purify 10 Shadow Pokémon.'],[25,'Heart Mender','Purify 25 Shadow Pokémon.']]
   .forEach(([n,t,d])=>a('pur'+n,'PURIFY',n>1?n:'♥',t,d,n,pur));
- a('pur83','PURIFY','♥','Perfect Purity',()=>more()?`Purify all ${SHN()} Shadow Pokémon in the story.`:'Purify all 83 Shadow Pokémon.',SHN,pur,0,()=>more()?'MORE SHADOWS':'');
+ a('pur83','PURIFY','♥','Perfect Purity',()=>more()?`Purify all ${SHN()} Shadow Pokémon in the story.`:`Purify all ${SHN()} Shadow Pokémon.`,SHN,pur,0,()=>more()?'MORE SHADOWS':'');
  /* only when More Shadow Pokémon put Shadows on Mt. Battle */
  a('mtsnag','SNAG','▲','Mountain Snagger','Snag every Shadow Pokémon on Mt. Battle.',()=>OPTS.mt||999,()=>mtOn()?OPTS.mts:null,1,()=>'MT. BATTLE',mtOn);
  a('mtpur','PURIFY','▲','Peak Purifier','Purify every Shadow Pokémon from Mt. Battle.',()=>OPTS.mt||999,()=>mtOn()?OPTS.mtp:null,0,()=>'MT. BATTLE',mtOn);
@@ -1093,7 +1096,7 @@ const ACH=(()=>{const L=[];const a=(id,cat,ic,t,d,need,src,sh,tag,when)=>L.push(
  a('item10','ORRE','◆','Treasure Hunter','Open 10 item boxes.',10,()=>ITEMS?ITEMS.filter(i=>i[3]).length:null);a('item50','ORRE','◆','Pack Rat','Open 50 item boxes.',50,()=>ITEMS?ITEMS.filter(i=>i[3]).length:null);
  a('lv30','PARTY','30','Getting Strong','Raise a Pokémon to level 30.',30,lv);a('lv50','PARTY','50','Veteran','Raise a Pokémon to level 50.',50,lv);a('lv100','PARTY','100','Max Level','Raise a Pokémon to level 100.',100,lv);
  a('six','PARTY','6','Full Team','Have 6 Pokémon in your party.',6,()=>data.party?data.party.filter(m=>!m.egg).length:null);
- a('trade1','TRADE','⇄','Link Cable','Trade with a Gen 3 game.',1,()=>+(localStorage.getItem('xdtrades')||0));a('trade5','TRADE','⇄','Pen Pals','Trade 5 times with Gen 3 games.',5,()=>+(localStorage.getItem('xdtrades')||0));
+ a('trade1','TRADE','⇄','Link Cable','Trade with a Gen 3 game.',1,()=>+(localStorage.getItem(K('xdtrades'))||0));a('trade5','TRADE','⇄','Pen Pals','Trade 5 times with Gen 3 games.',5,()=>+(localStorage.getItem(K('xdtrades'))||0));
  /* the story: bosses beaten, in order (story.js steps) */
  const steps=()=>STORY&&STORY.steps?STORY.steps.filter(x=>x[0]).length:null,stepsAll=()=>STORY&&STORY.steps&&STORY.steps.length?STORY.steps.length:14;
  [[1,'A Rough Start','Deal with the trouble at the lab where it all begins.'],[3,'On the Trail','Beat 3 of the story’s bosses.'],[7,'Halfway There','Beat 7 of the story’s bosses.'],[11,'Deep Cover','Beat 11 of the story’s bosses.']]
@@ -1109,27 +1112,27 @@ const ACH=(()=>{const L=[];const a=(id,cat,ic,t,d,need,src,sh,tag,when)=>L.push(
  a('bingo','BATTLE','#','Full House','Clear every Battle Bingo card.',()=>GP(7)||99,()=>GP(6));
  a('egg','ORRE','◇','Lucky Find','Finish the Lucky Egg quest.',1,()=>GP(8));
  return L})();
-let AGOT=(()=>{try{return JSON.parse(localStorage.getItem('xdach')||'{}')}catch(e){return{}}})(),ACAT=SUB.ac||'ALL',AQ=[],AFIRST=!Object.keys(AGOT).length;
+let AGOT=(()=>{try{return JSON.parse(localStorage.getItem(K('xdach'))||'{}')}catch(e){return{}}})(),ACAT=SUB.ac||'ALL',AQ=[],AFIRST=!Object.keys(AGOT).length;
 const aneed=x=>typeof x.need==='function'?x.need():x.need;
 let AQT=0;function acheck(){if(!$('stage').classList.contains('live'))return;if(AFIRST&&!AQT)AQT=Date.now()+60000;if(AFIRST&&Date.now()>AQT)AFIRST=false;const fresh=[];
  for(const x of ACH){if(AGOT[x.id]||(x.when&&!x.when()))continue;let v=null;try{v=x.src()}catch(e){}if(v!==null&&v>=aneed(x)){AGOT[x.id]=Date.now();fresh.push(x)}}
- if(!fresh.length)return;try{localStorage.setItem('xdach',JSON.stringify(AGOT))}catch(e){}keepAch();
+ if(!fresh.length)return;try{localStorage.setItem(K('xdach'),JSON.stringify(AGOT))}catch(e){}keepAch();
  if(!AFIRST)AQ.push(...fresh); /* the first minute the page ever runs, what is already done unlocks quietly */atoast();if(PAGES[cur]==='p7')achv()}
 let ATBUSY=false;function atoast(){if(ATBUSY||!AQ.length)return;const x=AQ.shift();ATBUSY=true;const el=$('atoast');el.innerHTML=`<div class="ic">${x.ic}</div><div><b>ACHIEVEMENT UNLOCKED</b><span>${esc(x.t)}</span></div>`;el.classList.add('on');$('stage').classList.add('toasting');
  setTimeout(()=>{el.classList.remove('on');ATBUSY=false;if(!AQ.length)$('stage').classList.remove('toasting');setTimeout(atoast,400)},3500)}
 const avis=x=>!!AGOT[x.id]||!x.when||x.when(),atxt=v=>typeof v==='function'?v():v;
 function achv(){const AV=ACH.filter(avis),got=AV.filter(x=>AGOT[x.id]),cats=['ALL',...new Set(AV.map(x=>x.cat))],list=AV.filter(x=>ACAT==='ALL'||x.cat===ACAT).sort((p,q)=>(!!AGOT[q.id])-(!!AGOT[p.id]));
  const fmt=t=>new Date(t).toLocaleDateString(undefined,{month:'short',day:'numeric'}).toUpperCase();
- $('p7').innerHTML=`<div style="display:block"><div class="asum"><div class="big">${got.length}<small> / ${AV.length}</small></div><div class="bar"><div class="t"><i style="width:${got.length/AV.length*100}%"></i></div><div>${OPTS.more&&OPTS.shadows!==83?`This game: ${OPTS.shadows} Shadow Pokémon in the story${OPTS.mt>0?`, ${OPTS.mt} on Mt. Battle`:''}`:'Unlocked as you play · kept on this device'}</div></div><div class="pts">${got.length*5} PTS</div></div>
+ $('p7').innerHTML=`<div style="display:block"><div class="asum"><div class="big">${got.length}<small> / ${AV.length}</small></div><div class="bar"><div class="t"><i style="width:${got.length/AV.length*100}%"></i></div><div>${OPTS.more&&OPTS.shadows!==OPTS.base?`This game: ${OPTS.shadows} Shadow Pokémon in the story${OPTS.mt>0?`, ${OPTS.mt} on Mt. Battle`:''}`:'Unlocked as you play · kept on this device'}</div></div><div class="pts">${got.length*5} PTS</div></div>
  <div class="atabs">${cats.map(c=>`<button class="${c===ACAT?'on':''}" data-ac="${c}">${c}</button>`).join('')}</div>
  <div class="alist">${list.map(x=>{const on=!!AGOT[x.id];let v=null;try{v=x.src()}catch(e){}const n=aneed(x);
   return `<div class="ach ${on?'':'lock'} ${x.sh?'sh':''}"><div class="ic">${on?x.ic:'?'}</div><div class="tx"><h3>${esc(x.t)}${atxt(x.tag)?`<span class="atag">${esc(atxt(x.tag))}</span>`:''}</h3><p>${esc(atxt(x.d))}</p>${on?`<div class="d">UNLOCKED · ${fmt(AGOT[x.id])}</div>`:n>1&&v!==null&&n<999?`<div class="apg"><i style="width:${Math.min(100,v/n*100)}%"></i></div><div class="d" style="color:#9a9aa4">${Math.min(v,n)} / ${n}</div>`:''}</div></div>`}).join('')}</div></div>`}
 /* a copy of the achievements (with trades and places visited) in the companion folder: back if this browser's storage is cleared */
-function keepAch(){try{window.XDNative&&XDNative.keep&&XDNative.keep('ach',JSON.stringify({a:AGOT,t:+(localStorage.getItem('xdtrades')||0),v:VISITED}))}catch(e){}}
-let KEPT=false;window.XDKeep=(n,o)=>{if(n!=='ach'||!o||KEPT)return;KEPT=true;let add=0;
+function keepAch(){try{window.XDNative&&XDNative.keep&&XDNative.keep(KEEPN,JSON.stringify({a:AGOT,t:+(localStorage.getItem(K('xdtrades'))||0),v:VISITED}))}catch(e){}}
+let KEPT=false;window.XDKeep=(n,o)=>{if(n!==KEEPN||!o||KEPT)return;KEPT=true;let add=0;
  for(const k in (o.a||{}))if(!AGOT[k]&&typeof o.a[k]==='number'){AGOT[k]=o.a[k];add++}
- try{if(add)localStorage.setItem('xdach',JSON.stringify(AGOT));if(o.t>+(localStorage.getItem('xdtrades')||0))localStorage.setItem('xdtrades',String(o.t|0))}catch(e){}
- for(const v of (o.v||[]))if(typeof v==='string'&&!VISITED.some(x=>norm(x)===norm(v)))VISITED.push(v);try{localStorage.setItem('xdvisited',JSON.stringify(VISITED))}catch(e){}
+ try{if(add)localStorage.setItem(K('xdach'),JSON.stringify(AGOT));if(o.t>+(localStorage.getItem(K('xdtrades'))||0))localStorage.setItem(K('xdtrades'),String(o.t|0))}catch(e){}
+ for(const v of (o.v||[]))if(typeof v==='string'&&!VISITED.some(x=>norm(x)===norm(v)))VISITED.push(v);try{localStorage.setItem(K('xdvisited'),JSON.stringify(VISITED))}catch(e){}
  if(add)AFIRST=false;keepAch();if(PAGES[cur]==='p7')achv()};
 $('p7').addEventListener('click',e=>{const b=e.target.closest('[data-ac]');if(b){ACAT=SUB.ac=b.dataset.ac;subSave();achv()}});
 setInterval(acheck,5000);
@@ -1162,23 +1165,23 @@ const fit=()=>{const s=Math.min(innerWidth/1240,innerHeight/1080);$('stage').sty
 addEventListener('resize',fit);fit();
 party();map();purify();dex();home();
 /* live: party.js from the game, window.XDParty({...}), the same feed the stream overlay pages read */
-window.XDParty=d=>{if(!d||!d.party)return;$('stage').classList.add('live');data.in_battle=!!d.in_battle;
+window.XDParty=d=>{if(!d||!d.party)return;if(d.ed&&edition(d.ed))return;$('stage').classList.add('live');data.in_battle=!!d.in_battle;
  data.party=d.party.map(m=>{const ex=(typeof m.exp==='number'&&m.exp_next>m.exp_level_start)?Math.max(0,Math.min(1,(m.exp-m.exp_level_start)/(m.exp_next-m.exp_level_start))):-1;
   return {name:m.egg?'EGG':(m.nickname||m.name||'?'),g:m.gender==='male'?'m':m.gender==='female'?'f':'',level:m.level,hp:m.hp,max_hp:m.max_hp,
    status:m.hp<=0&&!m.egg?'fnt':(LONG[m.status]||''),shadow:!!m.shadow,heart:m.heart_max>0?m.heart/m.heart_max*5:0,exp:ex,item:m.item||'',
-   row:m.species_id||0,slot:(m.slot||1)-1,on_field:!!m.on_field,pic:m.still||m.small||m.face||(m.species_id?`faces/${m.species_id}_small.png`:''),types:m.types||null,moves:m.moves||null,nature:m.nature||'',met:m.met||'',shiny:!!m.shiny,ab:m.ability||'',hid:!!m.hidden_ability,iv:m.ivs||null,ev:m.evs||null,stats:m.stats||null,nu:m.nat_up??-1,nd:m.nat_down??-1}});
+   row:m.species_id||0,slot:(m.slot||1)-1,on_field:!!m.on_field,pic:m.still||m.small||m.face||(m.species_id?`${FD}${m.species_id}_small.png`:''),types:m.types||null,moves:m.moves||null,nature:m.nature||'',met:m.met||'',shiny:!!m.shiny,ab:m.ability||'',hid:!!m.hidden_ability,iv:m.ivs||null,ev:m.evs||null,stats:m.stats||null,nu:m.nat_up??-1,nd:m.nat_down??-1}});
  party();if(PAGES[cur]==='ph')home();if(PAGES[cur]==='p2')purify();if(PAGES[cur]==='p6'&&!BASK)battle()};
 /* dex.js (every species, once), memo.js (your Strategy Memo), status.js: written by the game for the companion */
 window.XDDex=d=>{if(!d||!d.species||d.species.length<50)return;DEX={};for(const sp of d.species)DEX[sp.i]=sp;dexLoaded=true;for(const e of data.memo)if(DEX[e.id])e.name=DEX[e.id].name;dex();map();if($('dexs').classList.contains('on'))closeDex()};
 let memoKey='';window.XDMemo=m=>{if(!m||!m.order)return;const mk=JSON.stringify([m.order,m.caught,m.seen]);if(mk===memoKey&&data.memo.length)return;memoKey=mk;const caught=new Set(m.caught||[]);SEEN=new Set(m.seen||m.order);CAUGHT=caught;
- data.memo=m.order.map((id,k)=>({n:k+1,id,name:nameOf(id)||('No.'+id),s:caught.has(id)?(DEX&&DEX[id]&&DEX[id].sh?'snag':'caught'):'seen',pic:`faces/${id}_small.png`}));dex();if(PAGES[cur]==='p1')map();if(PAGES[cur]==='ph')home()};
-window.XDWhere=w=>{if(!w||!w.place||w.place===PLACE)return;PLACE=w.place;if(!VISITED.some(v=>norm(v)===norm(PLACE))){VISITED.push(PLACE);try{localStorage.setItem('xdvisited',JSON.stringify(VISITED))}catch(e){}}map();if(PAGES[cur]==='ph')home()};
+ data.memo=m.order.map((id,k)=>({n:k+1,id,name:nameOf(id)||('No.'+id),s:caught.has(id)?(DEX&&DEX[id]&&DEX[id].sh?'snag':'caught'):'seen',pic:`${FD}${id}_small.png`}));dex();if(PAGES[cur]==='p1')map();if(PAGES[cur]==='ph')home()};
+window.XDWhere=w=>{if(!w||!w.place||w.place===PLACE)return;PLACE=w.place;if(!VISITED.some(v=>norm(v)===norm(PLACE))){VISITED.push(PLACE);try{localStorage.setItem(K('xdvisited'),JSON.stringify(VISITED))}catch(e){}}map();if(PAGES[cur]==='ph')home()};
 let STATUS=null;window.XDStatus=x=>{STATUS=x};
 let dexLoaded=false;
 const load=(f,id)=>{const o=$(id);if(o)o.remove();const sc=document.createElement('script');sc.id=id;sc.src=f+'?t='+Date.now();document.head.append(sc)};
 if(location.protocol!=='https:'){
  load('party.js','feed');let pt=0;setInterval(()=>{if(!SET.lite||++pt%2===0)load('party.js','feed')},1000);
- load('entries.js','entf');load('keep_ach.js','keepf');setTimeout(()=>{if(!KEPT){KEPT=true;keepAch()}},8000);
+ load('entries.js','entf');load('keep_'+KEEPN+'.js','keepf');setTimeout(()=>{if(!KEPT){KEPT=true;keepAch()}},8000);
  const slow=()=>{load('rom.js','romf');if(!dexLoaded)load('dex.js','dexf');load('memo.js','memof');load('status.js','statf');load('models.js','modf');load('where.js','wheref');load('orre.js','orref');load('orre_map.js','omapf');load('items.js','itemsf');load('gba.js','gbaf');load('purify.js','purf');load('story.js','storyf');load('premake.js','pref');load('slot.js','slotf');load('opts.js','optf')};
 /* battery: battle.js every 0.7 s around battles, otherwise every 1.4 s; the slow files pause while the screen is hidden */
 let bt=0;setInterval(()=>{bt++;if(data.in_battle||(BAT&&BAT.on)||bt%2===0)load('battle.js','batf')},700);slow();let st3=0;setInterval(()=>{if(!document.hidden&&(!SET.lite||++st3%2===0))slow()},3000);
@@ -1204,7 +1207,7 @@ const fitAll=()=>{fitQ=0;fitMO.disconnect();for(const el of $('stage').querySele
 const fitSoon=()=>{if(!fitQ)fitQ=requestAnimationFrame(fitAll)};fitOn();
 if(document.fonts)document.fonts.ready.then(fitSoon);
 let start=0;try{start=+localStorage.getItem('xdpage')||0}catch(e){}show(start);applyLook();
-try{const seen=localStorage.getItem('xdseen'),old=localStorage.getItem('xdset')||localStorage.getItem('xdach');if(seen!==VER){if(old&&NOTES)setTimeout(()=>sheet('new'),1500);else localStorage.setItem('xdseen',VER)}}catch(e){}
+try{const seen=localStorage.getItem('xdseen'),old=localStorage.getItem('xdset')||localStorage.getItem(K('xdach'));if(seen!==VER){if(old&&NOTES)setTimeout(()=>sheet('new'),1500);else localStorage.setItem('xdseen',VER)}}catch(e){}
 }
 </script>
 </body>

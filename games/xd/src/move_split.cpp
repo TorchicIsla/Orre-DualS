@@ -10,6 +10,7 @@ extern "C" {
 void* wazaDataBiosGetPtr(uint16_t index);
 uint32_t wazaCheckDarkWaza(uint16_t waza);
 int32_t zokuseiBiosGetWazaKind(uint16_t type);
+int PortXD_IsXG(void);
 }
 
 namespace {
@@ -80,6 +81,10 @@ int32_t PortXD_MoveCategory(uint16_t waza) {
   const auto* row = static_cast<const uint8_t*>(wazaDataBiosGetPtr(waza));
   const xd::pokedex::MoveInfo mi = xd::pokedex::MoveInfoOf(waza);
   if (row == nullptr || mi.power == 0) return 0;
+  if (PortXD_IsXG()) {  // XG keeps each move's category in its row (the byte XD uses for its Shadow move kind)
+    const uint8_t k = row[0x13];
+    if (k == 1 || k == 2) return k;
+  }
   const uint16_t saved = sAskedMove;
   sAskedMove = waza;
   const uint16_t type = mi.type;

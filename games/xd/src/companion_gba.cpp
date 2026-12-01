@@ -60,6 +60,7 @@ bool PortMenu_Pending(void);
 }
 bool PortXD_PcTradeBusy(void);
 extern "C" int PortXD_CompanionSpeciesName(int row, char* out, int size);
+extern "C" int PortXD_IsXG(void);
 static std::string SpName(int row) {
   char b[64];
   return PortXD_CompanionSpeciesName(row, b, sizeof b) ? std::string(b) : std::string("#") + std::to_string(row);
@@ -175,6 +176,21 @@ std::string Why(State s) {
   }
 }
 
+/* Pokemon XG: its Pokemon can know later moves or be species and forms the GBA games don't have. Empty: it can go. */
+std::string XgWhy(const XdMon& m) {
+  if (!PortXD_IsXG() || m.Species() == 0) return std::string();
+  const xd::save::Pokemon p = xd::save::ParsePokemon(m.raw.data(), m.order);
+  if (p.species > 411 || (p.species >= 252 && p.species <= 276)) return "the GBA games don't have this Pokemon";
+  for (const auto& mv : p.moves)
+    if (mv.id > 354) return "it knows a move the GBA games don't have";
+  return std::string();
+}
+
+State OutState(const XdMon& m) {
+  const State st = xd::gba::TradeState(m, xd::gba::Side::Xd, ShadowStatusOf(m), *sRules);
+  return st == State::Tradeable && !XgWhy(m).empty() ? State::Impossible : st;
+}
+
 /* a GBA Pokemon as XD data; a box record has no level, stats or HP yet */
 XdMon FromG(const g3::PlainMon& g, bool box) {
   XdMon m = xd::gba::FromGba(g, *sRules, ByteOrder::PC);
@@ -197,7 +213,7 @@ std::string MonJson(const std::string& where, const XdMon& m, State st) {
   std::string j = "{\"w\":" + Esc(where) + ",\"sp\":" + std::to_string(p.species) + ",\"n\":" + Esc(species) +
                   ",\"lv\":" + std::to_string(p.level) + ",\"egg\":" + (st == State::Egg ? "1" : "0") + ",\"ok\":" + ok;
   if (!nick.empty() && nick != species) j += ",\"nick\":" + Esc(nick);
-  if (st != State::Tradeable) j += ",\"why\":" + Esc(Why(st));
+  if (st != State::Tradeable) j += ",\"why\":" + Esc(st == State::Impossible && !XgWhy(m).empty() ? XgWhy(m) : Why(st));
   if (st == State::Tradeable && TradeEvolves(m) != 0) j += ",\"why\":" + Esc("would evolve in the trade (not yet)") + ",\"ok\":0";
   /* the summary: moves, nature, item, trainer, stats */
   auto text = [](uint32_t key) { return key != 0 ? xd::pokedex::Utf8(GSmsgGetGSchar(key)) : std::string(); };
@@ -300,7 +316,7 @@ std::string Status(const fs::path& dir, const std::string& wait) {
       const uint8_t* p = PartyPtr(i);
       if (IsEmptyRec(p)) continue;
       const XdMon m = Live(p);
-      t += std::string(t.back() == '[' ? "" : ",") + MonJson("p" + std::to_string(i), m, xd::gba::TradeState(m, xd::gba::Side::Xd, ShadowStatusOf(m), *sRules));
+      t += std::string(t.back() == '[' ? "" : ",") + MonJson("p" + std::to_string(i), m, OutState(m));
     }
     t += "],\"xb\":[";
     const int boxes = xd::pcboxes::Count();
@@ -310,7 +326,7 @@ std::string Status(const fs::path& dir, const std::string& wait) {
         if (IsEmptyRec(p)) continue;
         const XdMon m = Live(p);
         t += std::string(t.back() == '[' ? "" : ",") +
-             MonJson("b" + std::to_string(b) + "s" + std::to_string(s), m, xd::gba::TradeState(m, xd::gba::Side::Xd, ShadowStatusOf(m), *sRules));
+             MonJson("b" + std::to_string(b) + "s" + std::to_string(s), m, OutState(m));
       }
     t += "],\"boxes\":" + std::to_string(boxes);
   }
@@ -343,8 +359,8 @@ bool Trade(const fs::path& dir, int xb, int xs, int gs, std::string& msg) {
   if (gBox ? gb >= g3::kBoxCount : (gs < 0 || gs >= count)) return msg = "Pick a Pokemon on the GBA side.", false;
   if (gBox && sGba.BoxMon(gb, gp).IsEmpty()) return msg = "That GBA box place is empty now.", false;
   XdMon out = Live(mine);
-  const State outSt = xd::gba::TradeState(out, xd::gba::Side::Xd, ShadowStatusOf(out), *sRules);
-  if (outSt != State::Tradeable) return msg = "Your Pokemon can't go: " + Why(outSt) + ".", false;
+  const State outSt = OutState(out);
+  if (outSt != State::Tradeable) return msg = "Your Pokemon can't go: " + (XgWhy(out).empty() ? Why(outSt) : XgWhy(out)) + ".", false;
   const g3::PlainMon gMon = gBox ? sGba.BoxMon(gb, gp) : sGba.PartyMon(gs);
   if (!gMon.checksumOk) return msg = "The GBA Pokemon's data is damaged.", false;
   XdMon in = FromG(gMon, gBox);

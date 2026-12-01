@@ -2,6 +2,22 @@
 
 The version is in `DS_VERSION`. Each push to `dual-screen` builds that version; its section below becomes the release notes on GitHub. Raise the version for a new release; a rebuild of the same version replaces that release's APK.
 
+## v0.4.1
+
+The companion on Pokémon XG.
+
+### New
+- **Pokémon XG:** the companion knows when you play XG.
+  - PHYS, SPEC and STATUS tags come from XG's own moves.
+  - Fairy has its colour and its place in the Pokédex filter.
+  - Battle uses the game's own type chart (also on XD, and with modern types on).
+  - XD and XG keep their own achievements, places visited, trades and made faces and models.
+- **Achievements** count the real number of Shadow Pokémon in your game (XG has more than 83).
+
+### Changed
+- **Gen 3 trade on XG:** a Pokémon that knows a move the GBA games don't have, or that they don't have at all, can't be sent. The trade page says why.
+- **Emerald in the slot** is off on XG (XG has its own Poké Spots).
+
 ## v0.4.0
 
 ### New

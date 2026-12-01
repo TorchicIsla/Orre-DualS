@@ -1810,7 +1810,7 @@ void CompanionStatus(int tick, bool dexDone, int nextFace) {
     faces = sSmallHave.size();
   }
   const bool data = pokemon_data != nullptr && pokemon_data_number != nullptr;
-  std::string t = "window.XDStatus&&XDStatus({\"build\":\"companion-19\",\"game_data\":" + std::string(data ? "1" : "0") +
+  std::string t = "window.XDStatus&&XDStatus({\"build\":\"companion-20\",\"game_data\":" + std::string(data ? "1" : "0") +
                   ",\"in_game\":" + (floordata != nullptr && GSfloorGetCurrent() != 0 ? "1" : "0") + ",\"disc_face\":" + JNum(sDiscFaceState) +
                   ",\"faces\":" + JNum(static_cast<int>(faces)) + ",\"next_face\":" + JNum(nextFace) + ",\"rows\":" + JNum(data ? *pokemon_data_number : 0) +
                   ",\"poke_face\":" + (poke_face != nullptr ? "1" : "0") + ",\"pieces\":" + (fs::exists(sFolder / "ui" / "hp2.png", ec) ? "1" : "0") +

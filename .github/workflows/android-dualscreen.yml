@@ -196,9 +196,9 @@ jobs:
           printf '\n---\nBuild %s, commit %s. Personal build: export your saves before installing.\n' "${{ github.run_number }}" "${GITHUB_SHA::10}" >> notes.md
           if gh release view "$TAG" >/dev/null 2>&1; then
             gh release upload "$TAG" "$APK" --clobber
-            gh release edit "$TAG" --title "XD Dual Screen v$VER" --notes-file notes.md
+            gh release edit "$TAG" --title "ORRE DS v$VER" --notes-file notes.md
           else
-            gh release create "$TAG" "$APK" --target "$GITHUB_SHA" --title "XD Dual Screen v$VER" --notes-file notes.md --latest
+            gh release create "$TAG" "$APK" --target "$GITHUB_SHA" --title "ORRE DS v$VER" --notes-file notes.md --latest
           fi
 
       - name: Push the logs to the ci-logs branch (always)

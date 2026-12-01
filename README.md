@@ -1,8 +1,8 @@
 <p align="center">
-  <img src="docs/dual-screen/icon.png" width="128" alt="Orre DualS icon">
+  <img src="docs/dual-screen/icon.png" width="128" alt="ORRE DS icon">
 </p>
 
-<h1 align="center">Orre DualS</h1>
+<h1 align="center">ORRE DS</h1>
 
 <p align="center">
   <b>Pokémon XD: Gale of Darkness on two screens.</b><br>
@@ -10,7 +10,7 @@
 </p>
 
 <p align="center">
-  <img src="https://img.shields.io/badge/version-0.3.2-c8161c?style=flat-square" alt="version 0.3.2">
+  <img src="https://img.shields.io/badge/version-0.4.3-c8161c?style=flat-square" alt="version 0.4.3">
   <img src="https://img.shields.io/badge/Android-9%2B-2b2b30?style=flat-square" alt="Android 9+">
   <img src="https://img.shields.io/badge/device-AYN%20Thor-7a2cd6?style=flat-square" alt="AYN Thor">
   <img src="https://img.shields.io/badge/license-MIT-555?style=flat-square" alt="MIT license">
@@ -21,7 +21,7 @@
   <img src="docs/dual-screen/battle.png" width="49%" alt="Battle">
 </p>
 
-Orre DualS runs Pokémon XD natively on Android: it's the game's own code, not an emulator. The second screen
+ORRE DS runs Pokémon XD natively on Android: it's the game's own code, not an emulator. The second screen
 becomes a companion in XD's own style. It reads everything from your game as you play: your party, where you
 are, your Pokémon's hearts and the battle in front of you. You can also battle and trade from it.
 
@@ -103,7 +103,7 @@ is needed to look into it. Attach it to an issue.
 
 ## Credits
 
-Orre DualS is built on the work of others:
+ORRE DS is built on the work of others:
 
 - **[Pokémon XD: Gale of Darkness PC Port](https://github.com/imyourhuckleberryponcho/Pokemon-XD-PC-Port)**: the
   native port this is a fork of, by the PC Port contributors (MIT License). Its own read-me is kept in
@@ -119,6 +119,6 @@ The dual-screen companion, the Android work and the app icons are this project's
 
 The code is under the [MIT License](LICENSE), as the PC Port's is.
 
-Pokémon and all related names are trademarks of Nintendo, Creatures Inc. and GAME FREAK inc. Orre DualS is a fan
+Pokémon and all related names are trademarks of Nintendo, Creatures Inc. and GAME FREAK inc. ORRE DS is a fan
 project. It is not affiliated with or endorsed by them, and it contains no game files, ROMs or game art. You need
 your own legally obtained copy of the game.

@@ -474,7 +474,7 @@ div.bc.off{opacity:.38}
 <script src="sample.js" onerror="0"></script>
 <script>
 {
-const VER='0.4.2',BLD='';
+const VER='0.4.3',BLD='';
 /* Pokémon XD or Pokémon XG (the game says which): each keeps its own achievements, places, trades and made faces */
 const ED=(()=>{try{return localStorage.getItem('xded')==='xg'?'xg':'xd'}catch(e){return 'xd'}})(),K=k=>ED==='xg'?k+'_xg':k,FD=ED==='xg'?'faces_xg/':'faces/',KEEPN=ED==='xg'?'achxg':'ach';
 function edition(ed){if(ed!=='xg'&&ed!=='xd'||ed===ED)return false;try{localStorage.setItem('xded',ed);if(localStorage.getItem('xded')!==ed)return false}catch(e){return false}location.reload();return true}
@@ -885,7 +885,7 @@ function settings(){const row=(k,t,sub,extra='')=>`<div class="setr"><div>${t}<s
  <div class="icons">${ICONS.map(i=>`<button class="ico ${SET.icon===i[0]?'on':''}" data-icon="${i[0]}"><img src="${i[2]}" alt=""><span>${i[1].toUpperCase()}</span></button>`).join('')}</div>
  ${gh('ABOUT')}<div class="setr"><div>What’s new in v${VER}<small>This version’s changes.</small></div><button class="g3btn" data-sheet="new">OPEN</button></div>
  <div class="setr"><div>Credits &amp; notice<small>Who made what this is built on, and what is and isn’t included.</small></div><button class="g3btn" data-sheet="credits">OPEN</button></div>
- <div class="verl"><span>XD Dual Screen v${VER}${BLD?' · build '+BLD:''} · companion page 19</span><span>Status screen: tap the ball 3 times</span></div>`;
+ <div class="verl"><span>ORRE DS v${VER}${BLD?' · build '+BLD:''} · companion page 20</span><span>Status screen: tap the ball 3 times</span></div>`;
  $('p5').innerHTML=`<div class="ptw"><div class="mtabs">${[['companion','COMPANION'],['data','DATA'],['about','ABOUT']].map(t=>`<button class="${stab===t[0]?'on':''}" data-stab="${t[0]}">${t[1]}</button>`).join('')}</div>${memo('',stab==='data'?T2:stab==='about'?T3:T1,'mtabbed')}</div>`}
 $('p5').addEventListener('click',e=>{const st=e.target.closest('[data-stab]');if(st){stab=SUB.st=st.dataset.stab;subSave();settings();return}if(e.target.closest('[data-rom]')){try{XDNative.gba('rom')}catch(_){}return}
  const ic=e.target.closest('[data-icon]');if(ic){SET.icon=ic.dataset.icon;sendSettings();try{window.XDNative&&XDNative.icon&&XDNative.icon(SET.icon)}catch(_){}settings();return}
@@ -1000,13 +1000,13 @@ function md(t){const out=[];let ul=false;for(const raw of String(t||'').split('\
   if(/^- /.test(l)){if(!ul){out.push('<ul>');ul=true}out.push('<li>'+esc(l.slice(2)).replace(/\*\*(.+?)\*\*/g,'<b>$1</b>')+'</li>');continue}
   if(ul){out.push('</ul>');ul=false}if(/^###? /.test(l))out.push('<h4>'+esc(l.replace(/^#+ /,'')).toUpperCase()+'</h4>');else if(l)out.push('<p>'+esc(l).replace(/\*\*(.+?)\*\*/g,'<b>$1</b>')+'</p>')}
  if(ul)out.push('</ul>');return out.join('')}
-const CREDITS=`<h4>POKéMON XD DUAL SCREEN</h4><p>A fan project: the Android build of the Pokémon XD PC Port, with a companion on the second screen.</p>
+const CREDITS=`<h4>ORRE DS</h4><p>A fan project: the Android build of the Pokémon XD PC Port, with a companion on the second screen.</p>
 <h4>BUILT ON</h4><ul><li><b>Pokémon XD: Gale of Darkness PC Port</b> by the PC Port contributors (MIT License)</li><li><b>The Pokémon XD decompilation</b> project, which the port is built from</li></ul>
 <h4>WHAT IS AND ISN'T INCLUDED</h4><ul><li>No game files, ROMs or pictures are in the app. Names, pictures, models and text are read from <b>your own disc</b> while you play.</li><li>Pokédex entries and the Emerald extras come from <b>your own</b> Pokémon Emerald ROM, read once and not kept.</li><li>Trades use <b>your own</b> GBA save; it is backed up before every trade.</li></ul>
 <h4>NOTICE</h4><p>Pokémon and all related names are trademarks of Nintendo, Creatures Inc. and GAME FREAK inc. This project is not affiliated with or endorsed by them. You need your own legally obtained copy of the game.</p>`;
 function sheet(what){const st=$('stage');let el=st.querySelector('.sheet');if(el)el.remove();if(!what)return;
  const body=what==='new'?(NOTES?md(NOTES):'<p>The notes for this version come with the app.</p>'):CREDITS;
- st.insertAdjacentHTML('beforeend',`<div class="sheet"><h2>${what==='new'?'WHAT’S NEW':'CREDITS &amp; NOTICE'}</h2><div class="sub">XD DUAL SCREEN v${esc(VER)}${BLD?' · BUILD '+esc(BLD):''}</div><div class="body tx">${body}</div><div class="yn"><button class="y" data-shok="1">OK</button></div></div>`);
+ st.insertAdjacentHTML('beforeend',`<div class="sheet"><h2>${what==='new'?'WHAT’S NEW':'CREDITS &amp; NOTICE'}</h2><div class="sub">ORRE DS v${esc(VER)}${BLD?' · BUILD '+esc(BLD):''}</div><div class="body tx">${body}</div><div class="yn"><button class="y" data-shok="1">OK</button></div></div>`);
  if(what==='new')try{localStorage.setItem('xdseen',VER)}catch(e){}}
 $('stage').addEventListener('click',e=>{if(e.target.closest('[data-shok]'))sheet(null)});
 /* ---- controller: Select + the D-pad moves a highlight on the bottom screen, Select + A taps it ---- */
@@ -1186,7 +1186,7 @@ if(location.protocol!=='https:'){
 /* battery: battle.js every 0.7 s around battles, otherwise every 1.4 s; the slow files pause while the screen is hidden */
 let bt=0;setInterval(()=>{bt++;if(data.in_battle||(BAT&&BAT.on)||bt%2===0)load('battle.js','batf')},700);slow();let st3=0;setInterval(()=>{if(!document.hidden&&(!SET.lite||++st3%2===0))slow()},3000);
 }
-function statusText(){return 'Companion status (tap the ball 3 times to close)\npage: companion-19 · v'+VER+(BLD?' build '+BLD:'')+'\n\n'+(STATUS?JSON.stringify(STATUS,null,1):'status.js not written yet')+'\n\ndex: '+(dexLoaded?Object.keys(DEX).length+' species, '+Object.values(DEX).filter(d=>d.n>=1&&d.n<=386&&!(d.mv||[]).length).length+' without level-up moves':'not loaded')+'\nentries: '+(ENT?Object.keys(ENT).length+' (Emerald ROM)':ROMST&&!ROMST.ok?'ROM refused: '+ROMST.msg:'none')+'\nmemo: '+data.memo.length+' entries\npieces: '+PIECES+'\npage errors: '+(PERR.length?'\n '+PERR.join('\n '):'none')}
+function statusText(){return 'Companion status (tap the ball 3 times to close)\npage: companion-20 · v'+VER+(BLD?' build '+BLD:'')+'\n\n'+(STATUS?JSON.stringify(STATUS,null,1):'status.js not written yet')+'\n\ndex: '+(dexLoaded?Object.keys(DEX).length+' species, '+Object.values(DEX).filter(d=>d.n>=1&&d.n<=386&&!(d.mv||[]).length).length+' without level-up moves':'not loaded')+'\nentries: '+(ENT?Object.keys(ENT).length+' (Emerald ROM)':ROMST&&!ROMST.ok?'ROM refused: '+ROMST.msg:'none')+'\nmemo: '+data.memo.length+' entries\npieces: '+PIECES+'\npage errors: '+(PERR.length?'\n '+PERR.join('\n '):'none')}
 let taps=0;$('ball').onclick=()=>{if(++taps<3)return setTimeout(()=>taps=0,900);taps=0;const p=$('stat');
  if(p.classList.toggle('on')){p.innerHTML='<button class="rep" data-rep="1">SAVE A REPORT</button>';p.append(document.createTextNode(statusText()))}};
 $('stat').addEventListener('click',e=>{if(!e.target.closest('[data-rep]'))return;let extra='';try{extra='\n\nsettings: '+JSON.stringify(SET)+'\nachievements: '+Object.keys(AGOT).length+'\nbattle: '+JSON.stringify(BAT||null).slice(0,3000)+'\ngba: '+(GBA?JSON.stringify({game:GBA.game,err:GBA.err||'',res:GBA.res||null}):'none')}catch(x){}

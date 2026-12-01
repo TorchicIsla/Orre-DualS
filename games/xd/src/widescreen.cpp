@@ -11,6 +11,7 @@ struct GSgfxLayer : public GSgfxLayerData {};
 
 #include <algorithm>
 #include <atomic>
+#include <cmath>
 #include <cstddef>
 #include <cstdint>
 #include <cstdio>
@@ -557,10 +558,23 @@ static void DrawBoxBars() {
   const ImVec2 size = ImGui::GetIO().DisplaySize;
   ImDrawList* dl = ImGui::GetForegroundDrawList();
   if (dl == nullptr) return;
-  const ImU32 bar = IM_COL32(10, 10, 14, 255);
-  if (x > 0.5f) dl->AddRectFilled(ImVec2(0.f, 0.f), ImVec2(x, size.y), bar);
+  /* dark red with even stripes like the summary's banner: one pattern counted from the picture's top, in its own pixels
+     (2 light, 2 dark), so the stripes run on from the banner into the bars; a thin edge line beside the picture, only
+     below the banner (56 high), so nothing cuts across it */
+  const ImU32 base = IM_COL32(70, 10, 14, 255);
+  const ImU32 line = IM_COL32(96, 14, 20, 255);
+  const ImU32 edge = IM_COL32(150, 30, 36, 255);
+  const float period = 4.f * s, on = 2.f * s, banner = y + 56.f * s;
   const float right = x + 640.f * s;
-  if (right < size.x - 0.5f) dl->AddRectFilled(ImVec2(right, 0.f), ImVec2(size.x, size.y), bar);
+  auto bar = [&](float x0, float x1, float edge_x) {
+    dl->AddRectFilled(ImVec2(x0, 0.f), ImVec2(x1, size.y), base);
+    float y0 = y - std::ceil(y / period) * period;  // the pattern's phase follows the picture's top
+    for (; y0 < size.y; y0 += period) dl->AddRectFilled(ImVec2(x0, y0), ImVec2(x1, y0 + on), line);
+    const float w = std::max(1.f, 1.5f * s * 0.5f);
+    dl->AddRectFilled(ImVec2(edge_x - w * 0.5f, banner), ImVec2(edge_x + w * 0.5f, size.y), edge);
+  };
+  if (x > 0.5f) bar(0.f, x, x - 1.f);
+  if (right < size.x - 0.5f) bar(right, size.x, right + 1.f);
 }
 static struct BoxBarsRegister {
   BoxBarsRegister() { PortVideo_SetFrameDrawer(&DrawBoxBars); }

@@ -1,6 +1,12 @@
-# Pokémon XD Dual Screen: release notes
+# ORRE DS: release notes
 
 The version is in `DS_VERSION`. Each push to `dual-screen` builds that version; its section below becomes the release notes on GitHub. Raise the version for a new release; a rebuild of the same version replaces that release's APK.
+
+## v0.4.3
+
+### Changed
+- **New name: ORRE DS** (DualScreen). The app, the companion and the releases use it.
+- **Widescreen summary:** the bars beside the Pokémon summary are now dark red with stripes, like the summary's banner, instead of plain black.
 
 ## v0.4.2
 

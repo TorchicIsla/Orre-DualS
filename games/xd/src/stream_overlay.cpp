@@ -14,6 +14,7 @@
 #include "xd_user_folder.h"
 #include "xd_pc_boxes.h"
 #include "xd_save_ext.h"
+#include <zlib.h>
 #include <xd_save.h>
 
 #include <gs_formats.h>
@@ -54,6 +55,8 @@ extern char** environ;
 #include <ctime>
 #include <deque>
 #include <filesystem>
+#include <algorithm>
+#include <cmath>
 #include <fstream>
 #include <map>
 #include <mutex>
@@ -75,6 +78,13 @@ bool PortMenu_Pending(void);
 bool PortXD_DevMenuOn(void);
 bool GSfloorIsFloorPushed(void);
 uint32_t PortXD_UnownCaughtMask(void);
+struct PortXD_WalkHit {
+  float height;
+  uint16_t attrHi, attrLo;
+  uint8_t layer, subLayer;
+};
+int32_t GScolsys2WalkGetHeight(float* pos, PortXD_WalkHit* hits); /* GSvec* pos; up to 8 hits */
+void peopleGetPos(uint32_t groupID, uint32_t peopleID, void* out);
 int PortXD_UnownOn(void);
 int PortXD_UnownLetterOf(uint32_t rnd);
 uint32_t pokemonBiosGetRnd(void*);
@@ -1999,9 +2009,211 @@ void SurveyTick(int tick) {
   }
 }
 
+
+/* ---- the test kit's MAP UNOWN ROOMS (2026-12): warps to each room an Unown stands in and records where you can walk, from
+   the game's own collision data (GScolsys2WalkGetHeight: the ground under a point), on a grid around the room's entrances.
+   Each room becomes one line of unown_maps.txt in the companion folder, which SAVE A REPORT adds; rooms already there are
+   left out (a run that had to stop goes on). Line: MAP 0x77 x0 z0 cell nx nz yref | entrances | base64(zlib(grid)), the grid
+   one byte per cell, row by row (z from z0 up): 0 no ground, else 128 + (ground height nearest yref - yref) / 2. */
+struct MapRun {
+  bool on = false;
+  std::vector<uint32_t> rooms;
+  size_t next = 0;
+  uint32_t waiting = 0, home = 0;
+  int since = 0, wait = 0, skips = 0;
+  uint32_t skipRoom = 0;
+  bool raster = false;
+  float x0 = 0, z0 = 0, cell = 2, yref = 0;
+  int nx = 0, nz = 0, row = 0;
+  std::vector<uint8_t> grid;
+  std::string entr;
+  std::string text;
+  int mapped = 0;
+  bool written = true;
+};
+MapRun sMaps;
+std::string Base64(const uint8_t* d, size_t n) {
+  static const char* k = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/";
+  std::string o;
+  o.reserve((n + 2) / 3 * 4);
+  for (size_t i = 0; i < n; i += 3) {
+    const uint32_t v = (static_cast<uint32_t>(d[i]) << 16) | (i + 1 < n ? static_cast<uint32_t>(d[i + 1]) << 8 : 0) | (i + 2 < n ? d[i + 2] : 0);
+    o += k[(v >> 18) & 63];
+    o += k[(v >> 12) & 63];
+    o += i + 1 < n ? k[(v >> 6) & 63] : '=';
+    o += i + 2 < n ? k[v & 63] : '=';
+  }
+  return o;
+}
+std::string Hex(uint32_t v) {
+  char b[12];
+  std::snprintf(b, sizeof b, "%X", static_cast<unsigned>(v));
+  return b;
+}
+void MapNote(const std::string& line) {
+  sMaps.text += line + "\n";
+  sMaps.written = false;
+  std::fprintf(stderr, "[maps] %s\n", line.c_str());
+}
+std::set<uint32_t> MapsDone() {
+  std::set<uint32_t> done;
+  std::ifstream f(sFolder / "unown_maps.txt");
+  std::string line;
+  unsigned id = 0;
+  while (f && std::getline(f, line))
+    if (std::sscanf(line.c_str(), "MAP 0x%X", &id) == 1) done.insert(id);
+  return done;
+}
+void MapStart() {
+  MapRun& mr = sMaps;
+  mr = MapRun{};
+  mr.home = static_cast<uint32_t>(GSfloorGetCurrent());
+  const std::set<uint32_t> done = MapsDone();
+  std::vector<uint32_t> last;  // Mt. Battle and the S.S. Libra: warps stopped working there in the survey, so they go last
+  int room = 0, ent = 0;
+  char c = 0;
+  for (int i = 0; PortXD_UnownSpot(i, &room, &ent, &c); i++) {
+    const uint32_t id = static_cast<uint32_t>(room);
+    if (done.count(id) || std::find(mr.rooms.begin(), mr.rooms.end(), id) != mr.rooms.end() || std::find(last.begin(), last.end(), id) != last.end()) continue;
+    (id == 0x0D || id == 0x24 ? last : mr.rooms).push_back(id);
+  }
+  mr.rooms.insert(mr.rooms.end(), last.begin(), last.end());
+  mr.mapped = static_cast<int>(done.size());
+  mr.on = !mr.rooms.empty();
+  mr.text = "MAP UNOWN ROOMS: " + std::to_string(done.size()) + " mapped earlier, " + std::to_string(mr.rooms.size()) + " to go\n";
+  mr.written = false;
+}
+/* the grid around the room's entrances (150 units past them), at most 400 cells a side */
+void MapBegin(uint32_t cur) {
+  MapRun& mr = sMaps;
+  float lo[2] = {1e9f, 1e9f}, hi[2] = {-1e9f, -1e9f};
+  mr.entr.clear();
+  for (uint32_t i = 0; i < 64; i++) {
+    float pos[3] = {}, ang = 0.f;
+    if (!floorDataBiosGetPosListData(i, pos, &ang)) break;
+    lo[0] = std::min(lo[0], pos[0]), hi[0] = std::max(hi[0], pos[0]);
+    lo[1] = std::min(lo[1], pos[2]), hi[1] = std::max(hi[1], pos[2]);
+    char b[80];
+    std::snprintf(b, sizeof b, "%s[%u %.1f %.1f %.1f %.2f]", i ? " " : "", static_cast<unsigned>(i), pos[0], pos[1], pos[2], ang);
+    mr.entr += b;
+  }
+  struct V { float x, y, z; } hero{};
+  peopleGetPos(0, 0x64, &hero);
+  if (lo[0] > hi[0]) lo[0] = hi[0] = hero.x, lo[1] = hi[1] = hero.z;
+  mr.x0 = lo[0] - 150.f, mr.z0 = lo[1] - 150.f;
+  const float span = std::max(hi[0] - lo[0], hi[1] - lo[1]) + 300.f;
+  mr.cell = std::max(2.f, std::ceil(span / 400.f * 2.f) / 2.f);
+  mr.nx = static_cast<int>(std::ceil((hi[0] - lo[0] + 300.f) / mr.cell));
+  mr.nz = static_cast<int>(std::ceil((hi[1] - lo[1] + 300.f) / mr.cell));
+  mr.yref = hero.y;
+  mr.grid.assign(static_cast<size_t>(mr.nx) * mr.nz, 0);
+  mr.row = 0, mr.raster = true;
+  (void)cur;
+}
+/* a few rows a frame; true when the room is done */
+bool MapRows() {
+  MapRun& mr = sMaps;
+  int budget = 3000;
+  PortXD_WalkHit hits[8];
+  while (mr.row < mr.nz && budget > 0) {
+    const float z = mr.z0 + (mr.row + 0.5f) * mr.cell;
+    for (int x = 0; x < mr.nx; x++) {
+      float p[3] = {mr.x0 + (x + 0.5f) * mr.cell, mr.yref, z};
+      const int n = GScolsys2WalkGetHeight(p, hits);
+      if (n <= 0) continue;
+      float best = hits[0].height;
+      for (int k = 1; k < n && k < 8; k++)
+        if (std::fabs(hits[k].height - mr.yref) < std::fabs(best - mr.yref)) best = hits[k].height;
+      const int q = static_cast<int>(std::lround((best - mr.yref) / 2.f)) + 128;
+      mr.grid[static_cast<size_t>(mr.row) * mr.nx + x] = static_cast<uint8_t>(std::clamp(q, 1, 255));
+    }
+    budget -= mr.nx;
+    mr.row++;
+  }
+  return mr.row >= mr.nz;
+}
+void MapFinish(uint32_t cur) {
+  MapRun& mr = sMaps;
+  uLongf len = compressBound(static_cast<uLong>(mr.grid.size()));
+  std::vector<uint8_t> z(len);
+  if (compress2(z.data(), &len, mr.grid.data(), static_cast<uLong>(mr.grid.size()), 9) != Z_OK) len = 0;
+  size_t ground = 0;
+  for (uint8_t b : mr.grid) ground += b != 0;
+  char head[160];
+  std::snprintf(head, sizeof head, "MAP 0x%X %.1f %.1f %.1f %d %d %.1f | ", static_cast<unsigned>(cur), mr.x0, mr.z0, mr.cell, mr.nx, mr.nz, mr.yref);
+  {
+    std::ofstream f(sFolder / "unown_maps.txt", std::ios::app);
+    f << head << mr.entr << " | " << Base64(z.data(), len) << "\n";
+  }
+  const u32 key = floorGetPlaceName(cur);
+  MapNote("0x" + Hex(cur) + " " + (key != 0 ? Utf8Of(GSmsgGetGSchar(key)) : std::string("-")) + ": " + std::to_string(mr.nx) + "×" + std::to_string(mr.nz) +
+          " cells of " + std::to_string(static_cast<int>(mr.cell)) + ", ground in " + std::to_string(ground * 100 / std::max<size_t>(1, mr.grid.size())) + "%");
+  mr.mapped++;
+  mr.raster = false;
+  mr.grid.clear();
+  mr.grid.shrink_to_fit();
+}
+void MapTick(int tick) {
+  MapRun& mr = sMaps;
+  if ((!mr.written || (mr.on && tick % 60 == 29)) && tick % 30 == 29) {
+    std::string t = "window.XDMaps&&XDMaps(" + JsonString(mr.text) + "," + (mr.on ? "1" : "0") + "," + JNum(mr.mapped) + "," +
+                    JNum(static_cast<int>(mr.next)) + "," + JNum(static_cast<int>(mr.rooms.size())) + "," + JNum(mr.raster && mr.nz > 0 ? mr.row * 100 / mr.nz : -1) + ");\n";
+    if (WriteWhole(sFolder / "maps.js", t)) mr.written = true;
+  }
+  if (!mr.on) return;
+  if (fightIsFight() != 0) {
+    MapNote("stopped: a battle started");
+    mr.on = false, mr.raster = false;
+    return;
+  }
+  const uint32_t cur = static_cast<uint32_t>(GSfloorGetCurrent());
+  if (mr.raster) {
+    if (cur != mr.waiting) {
+      MapNote("0x" + Hex(mr.waiting) + ": left the room while mapping it; run it again for this room");
+      mr.raster = false, mr.waiting = 0;
+      return;
+    }
+    if (MapRows()) MapFinish(cur), mr.waiting = 0, mr.skips = 0;
+    return;
+  }
+  if (mr.waiting == 0) {
+    if (mr.next >= mr.rooms.size()) {
+      MapNote("done: " + std::to_string(mr.mapped) + " rooms mapped. SAVE A REPORT and send it.");
+      mr.on = false;
+      if (mr.home != 0) PortXD_DevKitAction(("warp " + std::to_string(mr.home) + " 0").c_str());
+      return;
+    }
+    mr.waiting = mr.rooms[mr.next++];
+    mr.since = 0, mr.wait = 0;
+    if (!PortXD_DevKitAction(("warp " + std::to_string(mr.waiting) + " 0").c_str())) {
+      MapNote("stopped: the developer menu is off");
+      mr.on = false;
+    }
+    return;
+  }
+  mr.wait++;
+  mr.since = cur == mr.waiting ? mr.since + 1 : 0;
+  if (mr.since >= 90) {  // in the room for 1.5 s: map it
+    MapBegin(cur);
+  } else if (mr.wait > 360 && GSfloorIsFloorPushed()) {
+    MapNote("stopped: a story scene started (in 0x" + Hex(cur) + "). Finish the scene, or use a post-game save.");
+    mr.on = false;
+  } else if (mr.wait > 360) {
+    MapNote("0x" + Hex(mr.waiting) + " skipped (no warp in 6 s; now in 0x" + Hex(cur) + ")");
+    mr.skips = mr.skipRoom == cur ? mr.skips + 1 : 1;
+    mr.skipRoom = cur;
+    if (mr.skips >= 2) {
+      MapNote("stopped: warps stopped working here. Restart the game and press MAP UNOWN ROOMS again: it goes on with the rooms left.");
+      mr.on = false;
+    }
+    mr.waiting = 0;
+  }
+}
+
 std::string sKitResult;
 void KitTick(int tick, bool quiet) {
   SurveyTick(tick);
+  MapTick(tick);
   std::error_code ec;
   const fs::path req = sFolder / "companion_kit.txt";
   const bool dev = PortXD_DevMenuOn();
@@ -2017,7 +2229,7 @@ void KitTick(int tick, bool quiet) {
     const bool safe = quiet && windowGetActiveID() == 0 && !PortMenu_Active() && !PortMenu_Pending() && !PortXD_PcTradeBusy() &&
                       floordata != nullptr && GSfloorGetCurrent() != 0;
     const std::string v = got >= 2 ? verb : "";
-    const bool field = v == "uwarp" || v == "survey" || v == "story" || v == "mt100" || v == "caughtxd" || v == "give" || v == "guest" || v == "fieldmon" || v == "unown";
+    const bool field = v == "uwarp" || v == "survey" || v == "maps" || v == "story" || v == "mt100" || v == "caughtxd" || v == "give" || v == "guest" || v == "fieldmon" || v == "unown";
     std::string msg;
     bool ok = false, done = true;
     const auto send = [&](const std::string& action) {
@@ -2075,6 +2287,11 @@ void KitTick(int tick, bool quiet) {
     } else if (v == "ureset") {
       PortXD_UnownSetCaughtMask(0);
       ok = true, msg = "Every Unown is back (save the game to keep that).";
+    } else if (v == "maps") {
+      if (std::strcmp(a, "stop") == 0) sMaps.on = false, sMaps.raster = false, ok = true, msg = "Mapping stopped.";
+      else if (std::strcmp(a, "forget") == 0) fs::remove(sFolder / "unown_maps.txt", ec), ok = true, msg = "Earlier maps forgotten.";
+      else if (sSurvey.on) msg = "The room survey is running; stop it first.";
+      else MapStart(), ok = sMaps.on, msg = ok ? "Mapping " + std::to_string(sMaps.rooms.size()) + " rooms, about " + std::to_string(sMaps.rooms.size() * 5 / 60 + 1) + " min. Don't touch the controls; it comes back here at the end." : "Every Unown room is mapped already (FORGET EARLIER MAPS to start over).";
     } else if (v == "survey") {
       if (std::strcmp(a, "stop") == 0) sSurvey.on = false, ok = true, msg = "Survey stopped.";
       else if (std::strcmp(a, "forget") == 0) fs::remove(sFolder / "survey_notes.txt", ec), ok = true, msg = "Earlier survey runs forgotten.";

@@ -279,7 +279,19 @@ public final class XdActivity extends BorealisActivity implements DisplayManager
             b.append("Pokemon XD Dual Screen report, ").append(new java.util.Date()).append("\n");
             b.append("device: ").append(android.os.Build.MANUFACTURER).append(' ').append(android.os.Build.MODEL)
              .append(", Android ").append(android.os.Build.VERSION.RELEASE).append("\n\n");
-            b.append("==== companion page ====\n").append(pageText).append("\n\n==== app log (newest last) ====\n");
+            b.append("==== companion page ====\n").append(pageText).append("\n\n");
+            /* the test kit's MAP UNOWN ROOMS: one line per room (walkable ground, packed) */
+            File maps = new File(folder, "unown_maps.txt");
+            if (maps.isFile() && maps.length() > 0 && maps.length() < 8 * 1024 * 1024) {
+                try {
+                    byte[] mb = new byte[(int) maps.length()];
+                    try (java.io.DataInputStream in = new java.io.DataInputStream(new java.io.FileInputStream(maps))) { in.readFully(mb); }
+                    b.append("==== unown_maps.txt ====\n").append(new String(mb, "UTF-8")).append("\n");
+                } catch (Exception e) {
+                    b.append("(unown_maps.txt could not be read: ").append(e.getMessage()).append(")\n\n");
+                }
+            }
+            b.append("==== app log (newest last) ====\n");
             try {
                 Process p = Runtime.getRuntime().exec(new String[]{"logcat", "-d", "-t", "800"});
                 try (java.io.BufferedReader r = new java.io.BufferedReader(new java.io.InputStreamReader(p.getInputStream()))) {

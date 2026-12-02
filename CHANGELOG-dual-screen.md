@@ -3,6 +3,9 @@
 The version is in `DS_VERSION`. Each push to `dual-screen` builds that version; its section below becomes the release notes on GitHub. Raise the version for a new release; a rebuild of the same version replaces that release's APK.
 
 ## v0.5.7.1
+### New
+- **Test kit: MAP UNOWN ROOMS** warps to each room an Unown stands in and records where you can walk, for moving the Unown to quieter spots against walls. SAVE A REPORT afterwards includes the maps. The earlier Unown buttons stay.
+
 ### Fixed
 - **The game didn't start on 0.5.7:** Unown around Orre looked for its room before the game had loaded any, right at startup. It now waits until you're in the game.
 - **Unown around Orre:** leaving a room while its Unown was still appearing could stop Unown from appearing anywhere until a restart.

@@ -5,8 +5,8 @@
 <h1 align="center">ORRE - DS</h1>
 
 <p align="center">
-  <b>Pokémon XD: Gale of Darkness on two screens.</b><br>
-  The game on the top screen, a live companion on the bottom one. Made for the AYN Thor.
+  <b>Pokémon XD: Gale of Darkness, on two screens!</b><br>
+  The game on the top screen, a live companion on the bottom. Made for the AYN Thor.
 </p>
 
 <p align="center">
@@ -32,23 +32,37 @@ are, your Pokémon's hearts and the battle in front of you. You can also battle 
 
 ## What the bottom screen does
 
-**Home.** Your party, where you are and what's next in the story. Live tiles for the Pokédex, Purification, the
-Orre map and trades. Tips in the tip bar, and a nudge when an achievement is close.
+**-Home:** 
+Your party, where you are and what's next in the story.
 
-**Battle.** Choose moves and switches by tapping. Each move shows its description, power, accuracy and how well it
-works on each foe. In double battles you pick the target with the same tap. The game's own menu steps aside while
-you do.
+Live updates read off your current save file for the new Pokédex, Purification Viewer, and more!
 
-**Pokédex.** Every species, with stats, evolutions, level-up moves, TMs and where to find it. Search with the
-built-in letter pad, or filter by type.
+**-Battle:**
+Choose moves and party members by tapping its applicable tile on the bottom screen!
 
-**Tips.** What's going on in the story and what's left to do where you are: Shadow Pokémon, closed item boxes,
-hearts close to opening.
+Each move shows its description, power, accuracy and its effectiveness on your current opponent, of course with double battle integration. The game's normal view is hidden so more battle real-estate is included.
 
-**Gen 3 trade.** Trade with your own Ruby, Sapphire, Emerald, FireRed or LeafGreen save, party or PC boxes, with a
-clear confirm step. Your GBA save is backed up before every trade.
+**-Pokédex:** Every species, now with stats & species information!
 
-**Achievements.** 43 of them, from your first snag to the Orre Colosseum, unlocked as you play.
+Evolution, Move sets, and even locations. Make sure to use the Search function, with the
+a built-in letter pad, or filter by type/generation. I wonder; what happens when you link a GBA game?
+
+**-Tips:**
+What's going on in the story and what's left to do?
+
+Updated Live from your save file based on where you're located: Shadow Pokémon, closed item boxes,
+hearts close to opening. No more off screen guides for you!
+
+**-Gen 3 trade:** 
+Trade with your own Ruby, Sapphire, Emerald, FireRed or LeafGreen save!
+
+Brought in-game from the outer launcher, you can now select from your party or (new to this port) PC boxes, with a
+clear confirm step before you do. 
+
+Your GBA save is backed up before every trade alongside a "Copy to GBA" button.
+Save in XD then copy your GBA save back home for as accurate of an experience as you can get!
+
+**Achievements.** 43 of them, from your first snag to the Orre Colosseum, unlocked as you play!
 
 <p align="center">
   <img src="docs/dual-screen/pokedex.png" width="32%" alt="Pokédex search">
@@ -56,22 +70,55 @@ clear confirm step. Your GBA save is backed up before every trade.
   <img src="docs/dual-screen/trade.png" width="32%" alt="Gen 3 trade">
 </p>
 
-### With your Pokémon Emerald ROM (optional)
-Pick your own Emerald ROM once in the settings. It's read once and not kept. It adds:
+### With your GBA ROM (optional)
+Pick your own GBA ROM (Emerald supported, Rest in future update) once in the settings. It's read once and not kept.
 
+It adds:
 - Pokédex entries
 - Egg moves and Emerald's move tutors
 - Where each Pokémon lives in Hoenn
 - Ribbon descriptions
-- **Emerald in the slot:** each Poké Spot gets two Hoenn guests a day, like a GBA game in a DS slot.
+- And new features such as,
 
-### Comfort
-- **Controller:** Select + B goes back, and Select + L / R turns pages. Select + the D-pad moves a highlight and
-  Select + A taps it.
-- **Settings:** large text, a lighter companion mode that saves battery, and backup and restore for your companion
+**Poké Spot Expansion:**
+Utilizing you GBA ROM as mentioned above, each Poké Spot gets two new visitors a day, like a GBA game in a DS slot!
+
+Travel to various Poké Spots to discover new friends along your way, including but not limited to;
+-**Starters for each game***
+-**Johto Pokemon who missed the original GBA games**
+-**Fossils up to Gen 3***
+
+**And More!**
+From rewards for completing achievements to some modern "Classroom Rumors", What new friends (or foes) could await?!
+
+### Attuned for Comfort..
+- **Controller support for your companion:** 
+  Holding Select + A Button allows you to navigate the companion down below, without having to rely on the touch screen!
+  
+  *Select + the D-pad moves a highlight
+  *Select + A confirms your selection.
+  *Select + B goes back
+  *Select + L / R turns pages
+
+### Settings 
+
+  Options range from; 
+  Larger text, a lighter companion mode that saves battery, an app icon selection, and a backup and restore option for your companion
   data.
-- **App icon:** four icons to choose from.
-- **Reports:** a status screen with **Save a report**, for when something goes wrong.
+  
+  ### Bigger settings include;
+  
+- **Animation Default Settings:**
+  Choose the beginning state for animations on summary to save battery
+  
+- **Batch Download:**
+ Download all idle animations at once instead of the companions default one at a time.
+
+ One at a time is done every 30 frames or so while the player is out of menus, standing still/low activity, and not in battle.
+ This will take the game about 20-30 minutes; although personal tests have been as fast as 10 minutes when left idle outside the professors lab.
+  
+- **Reports:**
+- A status screen with **Save a report**, for when something goes wrong.
 
 <p align="center"><img src="docs/dual-screen/settings.png" width="60%" alt="Settings"></p>
 
@@ -82,10 +129,13 @@ Pick your own Emerald ROM once in the settings. It's read once and not kept. It 
 1. **You need:**
     - A dual-screen Android handheld (made on, and for, the AYN Thor).
     - Your own Pokémon XD: Gale of Darkness disc image (USA, `GXXE01`).
+      
 2. **Download** the latest APK from [Releases](../../releases) and install it.
-3. **Start it** and choose your disc image. The game plays on the top screen and the companion opens on the
+   
+4. **Start it** and choose your disc image. The game plays on the top screen and the companion opens on the
    bottom one by itself.
-4. **Optional:**
+   
+6. **Optional:**
     - In the companion's ⚙, choose your Emerald ROM.
     - On the trade page, choose your GBA save.
 

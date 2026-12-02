@@ -1579,7 +1579,7 @@ void RewardsTick(int tick, bool quiet) {
     const bool got = hasCaught(r.nat);
     const bool forced = sKitRumor == k && !w.xg && w.rowOf.count(r.nat) != 0;  // the test kit: even if one is caught already
     const bool live = forced || (!w.xg && w.setting && w.boss && w.game == r.game && story && !got && w.rowOf.count(r.nat) != 0);
-    if (live) w.rumor = k, w.force = forced;
+    if (live && (forced || !w.force)) w.rumor = k, w.force = forced;  // a forced rumor wins over one live in the save (0.5.7.5: Rayquaza's kept Groudon and Kyogre away)
     rumors += std::string(k ? "," : "") + "{\"id\":\"" + r.id + "\",\"nat\":" + JNum(r.nat) + ",\"row\":" + JNum(w.rowOf.count(r.nat) ? w.rowOf[r.nat] : 0) +
               ",\"game\":\"" + kSlotGames[r.game].name + "\",\"spot\":" + JNum(r.spot) + ",\"level\":" + JNum(r.level) + ",\"story\":" + (story ? "1" : "0") +
               ",\"birds\":" + JNum(r.birds ? birds : -1) + ",\"live\":" + (live ? "1" : "0") + ",\"caught\":" + (got ? "1" : "0") + "}";

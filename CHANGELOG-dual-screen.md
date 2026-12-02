@@ -2,6 +2,10 @@
 
 The version is in `DS_VERSION`. Each push to `dual-screen` builds that version; its section below becomes the release notes on GitHub. Raise the version for a new release; a rebuild of the same version replaces that release's APK.
 
+## v0.5.7.6
+### Fixed
+- **Test kit: forcing a rumor** (Groudon at the Rock, Kyogre at the Oasis) did nothing when another rumor was already live in the save (Rayquaza's): only one legendary is handed to the Poké Spots at a time, and the save's own one won. A forced rumor now wins, so its legendary stands at its spot instead of the Unown.
+
 ## v0.5.7.5
 ### Changed
 - **Brought up to the PC port's 0.8.13** (from 0.8.8). What it brings to the Thor:

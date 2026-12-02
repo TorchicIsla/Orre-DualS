@@ -13,6 +13,7 @@
 #include "ui_kit2.h"
 #include "xd_user_folder.h"
 #include "xd_pc_boxes.h"
+#include "xd_save_ext.h"
 #include <xd_save.h>
 
 #include <gs_formats.h>
@@ -65,6 +66,12 @@ extern "C" {
 int32_t PortXD_MoveCategory(uint16_t waza);
 int PortXD_IsXG(void);
 int PortXD_MtShadows(int* snagged, int* purified);
+int PortXD_StoryShadowSpecies(u16* out, int max);
+int32_t PortXD_GiftPokemon(int32_t species, int32_t level, int32_t move1, int32_t move2, int32_t move3, int32_t move4, int32_t flags);
+int32_t windowGetActiveID(void);
+bool PortMenu_Active(void);
+bool PortMenu_Pending(void);
+bool PortXD_PcTradeBusy(void);
 uint16_t zokuseiBiosGetWazaJoutai(uint32_t id, uint32_t target);
 void PortXD_ScreenshotTo(void* hwnd, const char* folder, uint32_t field, uint32_t gameFrame);
 extern unsigned char xdExpLevelLimit;
@@ -1202,9 +1209,14 @@ std::vector<float> sMapXYZ;
 std::vector<int> sMapIds;
 bool sLite = false; // companion setting "lighter companion": no premade models, faces made more slowly
 
-/* "Emerald in the slot" (companion setting, needs the player's Emerald ROM and the first boss beaten): each Poke Spot's
-   last two rows (added at boot, common_rel.cpp) become two Hoenn guests at 5% each, changing daily; the natives are
-   scaled to 90. Off: the natives' own chances come back and the guests can't appear. slot.js tells the page. */
+/* ---- dual-screen companion 0.5.0: a GBA game in the slot, rumors and Mystery Gifts ----
+   GBA game in the slot (companion setting, the GBA ROM the player picked for Pokedex entries, the first boss beaten): each
+   Poke Spot's last two rows (added at boot, common_rel.cpp) become two guests from that game, new each day: Pokemon XD itself
+   doesn't give. The natives are scaled to 90 and each guest gets 5; a rare guest is one of the day's two about one day in four.
+   Rumors: with the right game in the slot and a point in the story reached, a legendary is the next visitor at one spot
+   (natives 0, the first guest row 100) until it is caught. Mystery Gifts: three achievements each give one Pokemon, once
+   per save, through the game's own gift (PortXD_GiftPokemon), only while the player stands in the field.
+   slot.js and rewards.js tell the page; companion_gift.txt is the page asking for a gift. Off on Pokemon XG. */
 struct SpotRowView {
   u8 minLevel, maxLevel;
   u16 id;
@@ -1224,46 +1236,254 @@ int LocalDay() {
   const int doe = yoe * 365 + yoe / 4 - yoe / 100 + doy;
   return era * 146097 + doe - 719468;
 }
-void SlotTick(int tick) {
-  if (tick % 600 != 450 || PortXD_SpotGuestRows() != 2) return;
-  static const int kPools[3][6] = {{347, 345, 359, 336, 331, 227}, {349, 358, 270, 370, 341, 369}, {371, 374, 353, 293, 324, 366}};
-  static std::vector<u32> original[3];
-  static bool lastOn = false;
-  bool setting = false, rom = false;
+/* the guests of each game, by Pokedex number; a number + 1000 is a rare guest */
+constexpr int R_ = 1000;
+struct SlotGame {
+  const char* name;
+  int spots[3][8]; // Rock, Oasis, Cave; 0 ends a list
+};
+const SlotGame kSlotGames[5] = {
+    {"Ruby",
+     {{327, 263, R_ + 255, 218, 240, 190, 276, 0}, {265, 311, 270, 191, 193, 72, 320, 0}, {309, 325, 198, 202, 74, 290, 0, 0}}},
+    {"Sapphire",
+     {{287, 347, 227, 206, 214, 225, 203, 0}, {278, R_ + 258, 298, 222, 211, 369, 0, 0}, {360, 314, R_ + 351, 293, 92, 109, 95, 0}}},
+    {"Emerald",
+     {{359, 331, 324, 77, 185, 161, 0, 0}, {349, R_ + 252, 370, 341, 226, 170, 366, 0}, {371, 374, 353, 200, 215, 163, 104, 0}}},
+    {"FireRed",
+     {{R_ + 4, 23, R_ + 140, R_ + 142, R_ + 138, 236, 209, 0}, {43, 25, R_ + 1, 79, 172, 116, 0, 0}, {35, 63, 39, 238, 174, 0, 0, 0}}},
+    {"LeafGreen",
+     {{345, 84, 336, 352, 234, 241, 0, 0}, {R_ + 357, 69, 223, 339, 120, R_ + 7, 0, 0}, {358, 235, 173, 201, 66, 312, 0, 0}}},
+};
+/* story steps (speedrun.cpp kSplits): 9 the Snagem boss, 10 the Key Lair admin, 13 Greevil (the end) */
+struct RumorDef {
+  const char* id;
+  int game, nat, spot, level, step;
+  bool birds; // the three legendary birds purified first
+};
+const RumorDef kRumors[4] = {
+    {"groudon", 0, 383, 0, 40, 9, false},
+    {"kyogre", 1, 382, 1, 45, 10, false},
+    {"rayquaza", 2, 384, 2, 70, 13, false},
+    {"hooh", 3, 250, 0, 70, 13, true},
+};
+struct GiftDef {
+  const char* id;
+  int nat, level;
+};
+const GiftDef kGifts[3] = {{"jirachi", 385, 10}, {"mew", 151, 10}, {"celebi", 251, 10}};
+
+/* which gifts this save has received (a section of the save's companion file, kept with the save) */
+uint8_t sGiftsGot = 0;
+struct GiftsSaveExt {
+  GiftsSaveExt() {
+    xd::saveext::Handler h;
+    h.name = "companion_gifts";
+    h.version = 1;
+    h.required = false;
+    h.save = [] { return sGiftsGot != 0 ? std::vector<uint8_t>{sGiftsGot} : std::vector<uint8_t>{}; };
+    h.load = [](const uint8_t* d, size_t n, uint16_t v) {
+      if (v != 1 || n != 1) return false;
+      sGiftsGot = static_cast<uint8_t>(d[0] & 7);
+      return true;
+    };
+    h.reset = [] { sGiftsGot = 0; };
+    xd::saveext::Register(h);
+  }
+} sGiftsSaveExt;
+
+/* what the slot, the rumors and the gifts read from the game (RewardsTick fills it; SlotTick uses it) */
+struct RewardWorld {
+  bool ok = false, xg = false, setting = false, boss = false;
+  int game = -1; // kSlotGames index, -1: no GBA ROM picked
+  std::map<int, u16> rowOf; // Pokedex number -> species row
+  int rumor = -1;            // kRumors index of the live rumor (one game at a time: at most one)
+};
+RewardWorld sWorld;
+
+std::string SlotGameOfEntries() {
+  std::ifstream f(sFolder / "entries.js");
+  char head[96] = {};
+  if (f) f.read(head, sizeof head - 1);
+  const char* g = std::strstr(head, "\"game\":\"");
+  if (g == nullptr) return "";
+  g += 8;
+  const char* e = std::strchr(g, '"');
+  return e != nullptr ? std::string(g, e) : "";
+}
+
+/* species rows XD itself gives (for Mew): the story's Shadow Pokemon, the Poke Spots' own Pokemon, the gifts and trades */
+void XdGives(const RewardWorld& w, std::set<u16>& rows, std::vector<u16>& starters) {
+  const auto add = [&](int nat) {
+    const auto it = w.rowOf.find(nat);
+    if (it != w.rowOf.end()) rows.insert(it->second);
+  };
+  std::vector<u16> shadows(256);
+  const int n = PortXD_StoryShadowSpecies(shadows.data(), static_cast<int>(shadows.size()));
+  for (int i = 0; i < n; i++)
+    if (shadows[i] != 0 && shadows[i] < *pokemon_data_number) rows.insert(shadows[i]);
+  for (int sp = 0; sp < 3; sp++) {
+    uint32_t count = 0;
+    auto* list = static_cast<SpotRowView*>(PortXD_SpotList(sp, &count));
+    if (list == nullptr || count > 64) continue;
+    const uint32_t own = count > static_cast<uint32_t>(PortXD_SpotGuestRows()) ? count - PortXD_SpotGuestRows() : count;
+    for (uint32_t k = 0; k < own; k++)
+      if (list[k].id != 0 && list[k].id < *pokemon_data_number) rows.insert(list[k].id);
+  }
+  for (int nat : {133, 239, 307, 213, 246, 446, 438}) add(nat); // Eevee, the trades (Elekid, Meditite, Shuckle, Larvitar), Munchlax, Bonsly
+  for (int nat : {152, 155, 158}) { // the Mt. Battle prize: one of the three counts
+    const auto it = w.rowOf.find(nat);
+    if (it != w.rowOf.end()) starters.push_back(it->second);
+  }
+}
+
+std::string sGiftResult;
+void RewardsTick(int tick, bool quiet) {
+  std::error_code ec;
+  const fs::path req = sFolder / "companion_gift.txt";
+  const bool due = tick % 300 == 140; // 440 and 1040: just before SlotTick (450 of each 600)
+  if (!due && tick % 30 != 11) return;
+  const bool asked = fs::exists(req, ec);
+  if (!due && !asked) return;
+  if (floordata == nullptr || GSfloorGetCurrent() == 0 || pokemon_data == nullptr || pokemon_data_number == nullptr) return;
+  RewardWorld w;
+  w.ok = true;
+  w.xg = PortXD_IsXG() != 0;
   {
     std::ifstream f(sFolder / "companion_settings.txt");
     std::string line;
     while (f && std::getline(f, line))
-      if (line.rfind("slot=1", 0) == 0) setting = true;
+      if (line.rfind("slot=1", 0) == 0) w.setting = true;
   }
-  {
-    std::ifstream f(sFolder / "entries.js");
-    char head[96] = {};
-    if (f) f.read(head, sizeof head - 1);
-    rom = std::strstr(head, "\"game\":\"Emerald\"") != nullptr;
-  }
-  const bool boss = PortXD_StoryStep(0, nullptr, nullptr) != 0;
-  const bool xg = PortXD_IsXG() != 0;  // XG has its own Poke Spots: the slot stays off there (not tried on XG)
-  const bool on = setting && rom && boss && !xg;
-  /* national number -> species row, and what XD already gives (Shadow Pokemon, the spots' own rows) */
-  std::map<int, u16> rowOf;
-  std::set<int> inXd;
+  const std::string gameName = SlotGameOfEntries();
+  for (int g = 0; g < 5; g++)
+    if (gameName == kSlotGames[g].name) w.game = g;
+  w.boss = PortXD_StoryStep(0, nullptr, nullptr) == 1;
   for (u16 r = 1; r < *pokemon_data_number && r < 0x2000; r++) {
     const int nat = pokemon_data[r].numPokemon;
-    if (nat > 0 && !rowOf.count(nat)) rowOf[nat] = r;
+    if (nat > 0 && !w.rowOf.count(nat)) w.rowOf[nat] = r;
   }
+  xd::pokedex::RefreshPlayer();
+  const std::set<uint16_t>& caught = xd::pokedex::Player().caught;
+  const auto hasCaught = [&](int nat) {
+    const auto it = w.rowOf.find(nat);
+    return it != w.rowOf.end() && caught.count(it->second) != 0;
+  };
+  int v[14];
+  for (int& x : v) x = -1;
+  PortXD_GameProgress(v, 14);
+  int mtSnag = 0, mtPur = 0;
+  const int mtAll = PortXD_MtShadows(&mtSnag, &mtPur);
+  /* the three legendary birds (Articuno, Zapdos, Moltres): purified Shadow rows of their species */
+  int birds = 0;
+  for (int nat : {144, 145, 146}) {
+    const auto it = w.rowOf.find(nat);
+    bool done = false;
+    for (uint32_t i = 1; it != w.rowOf.end() && i < darkPokemonList_number && i < 512 && !done; i++)
+      done = darkPokemonList[i] == it->second && darkPokemonBiosGetReliveFlag(static_cast<u16>(i));
+    birds += done ? 1 : 0;
+  }
+  /* rumors */
+  std::string rumors;
+  for (int k = 0; k < 4; k++) {
+    const RumorDef& r = kRumors[k];
+    const bool story = PortXD_StoryStep(r.step, nullptr, nullptr) == 1 && (!r.birds || birds >= 3);
+    const bool got = hasCaught(r.nat);
+    const bool live = !w.xg && w.setting && w.boss && w.game == r.game && story && !got && w.rowOf.count(r.nat) != 0;
+    if (live) w.rumor = k;
+    rumors += std::string(k ? "," : "") + "{\"id\":\"" + r.id + "\",\"nat\":" + JNum(r.nat) + ",\"row\":" + JNum(w.rowOf.count(r.nat) ? w.rowOf[r.nat] : 0) +
+              ",\"game\":\"" + kSlotGames[r.game].name + "\",\"spot\":" + JNum(r.spot) + ",\"level\":" + JNum(r.level) + ",\"story\":" + (story ? "1" : "0") +
+              ",\"birds\":" + JNum(r.birds ? birds : -1) + ",\"live\":" + (live ? "1" : "0") + ",\"caught\":" + (got ? "1" : "0") + "}";
+  }
+  /* gifts: Jirachi (Mt. Battle's 100 in one run), Mew (every Pokemon XD itself gives, caught), Celebi (every Shadow Pokemon purified) */
+  std::set<u16> gives;
+  std::vector<u16> starters;
+  XdGives(w, gives, starters);
+  int mewHave = 0;
+  for (u16 row : gives) mewHave += caught.count(row) ? 1 : 0;
+  bool starter = false;
+  for (u16 row : starters) starter = starter || caught.count(row) != 0;
+  const int mewNeed = static_cast<int>(gives.size()) + (starters.empty() ? 0 : 1);
+  mewHave += starter ? 1 : 0;
+  const int shadowAll = (v[2] > 0 ? v[2] : 0) + (mtAll > 0 ? mtAll : 0), shadowPur = (v[3] > 0 ? v[3] : 0) + (mtAll > 0 ? mtPur : 0);
+  const int have[3] = {v[12] == 1 ? 1 : 0, mewHave, shadowPur}, need[3] = {1, mewNeed, shadowAll};
+  bool ready[3];
+  for (int k = 0; k < 3; k++) ready[k] = !w.xg && need[k] > 0 && have[k] >= need[k];
+  /* a gift the page asked for: given only in the field (no battle, menu or message box) */
+  std::string wait;
+  if (asked) {
+    std::string line;
+    {
+      std::ifstream f(req);
+      std::getline(f, line);
+    }
+    char id[16] = {};
+    long nonce = 0;
+    const bool parsed = std::sscanf(line.c_str(), "%15[a-z],%ld", id, &nonce) == 2;
+    const int32_t win = windowGetActiveID();
+    const bool safe = quiet && win == 0 && !PortMenu_Active() && !PortMenu_Pending() && !PortXD_PcTradeBusy();
+    int k = -1;
+    for (int i = 0; i < 3 && parsed; i++)
+      if (std::strcmp(id, kGifts[i].id) == 0) k = i;
+    std::string msg;
+    bool ok = false, done = true;
+    if (k < 0) msg = "That gift request could not be read.";
+    else if (w.xg) msg = "Mystery Gifts are off on Pokémon XG.";
+    else if (sGiftsGot & (1u << k)) msg = "This save already received it.";
+    else if (!ready[k]) msg = "Not unlocked yet.";
+    else if (!safe) done = false, wait = "Waiting for you to stand still in the field…";
+    else {
+      const auto it = w.rowOf.find(kGifts[k].nat);
+      const int32_t r = it == w.rowOf.end() ? -3 : PortXD_GiftPokemon(it->second, kGifts[k].level, 0, 0, 0, 0, 0);
+      ok = r >= 0 || r == -1;
+      if (ok) sGiftsGot = static_cast<uint8_t>(sGiftsGot | (1u << k));
+      msg = r >= 0 ? "It joined your party. Save your game to keep it."
+            : r == -1 ? "Your party is full, so it went to your PC. Save your game to keep it."
+            : r == -2 ? "There's no room in your party or your PC. Make some room, then try again."
+                      : "The game could not make this Pokémon.";
+      std::fprintf(stderr, "[companion] Mystery Gift %s: %s (%d)\n", kGifts[k].id, ok ? "given" : "not given", r);
+    }
+    if (done) {
+      fs::remove(req, ec);
+      sGiftResult = "{\"n\":" + std::to_string(nonce) + ",\"ok\":" + (ok ? "1" : "0") + ",\"msg\":" + JsonString(msg) + "}";
+    }
+  }
+  std::string gifts;
+  for (int k = 0; k < 3; k++)
+    gifts += std::string(k ? "," : "") + "{\"id\":\"" + kGifts[k].id + "\",\"nat\":" + JNum(kGifts[k].nat) +
+             ",\"row\":" + JNum(w.rowOf.count(kGifts[k].nat) ? w.rowOf[kGifts[k].nat] : 0) + ",\"level\":" + JNum(kGifts[k].level) +
+             ",\"have\":" + JNum(have[k]) + ",\"need\":" + JNum(need[k]) + ",\"ready\":" + (ready[k] ? "1" : "0") +
+             ",\"got\":" + ((sGiftsGot >> k) & 1 ? "1" : "0") + "}";
+  sWorld = w;
+  const std::string t = "window.XDRewards&&XDRewards({\"on\":" + std::string(w.xg ? "0" : "1") + ",\"slot\":" + JsonString(w.game >= 0 ? kSlotGames[w.game].name : "") +
+                        ",\"setting\":" + (w.setting ? "1" : "0") + ",\"gifts\":[" + gifts + "],\"rumors\":[" + rumors + "],\"wait\":" + JsonString(wait) +
+                        ",\"res\":" + (sGiftResult.empty() ? "null" : sGiftResult) + "});\n";
+  static std::string last;
+  if (t != last && WriteWhole(sFolder / "rewards.js", t)) last = t;
+}
+
+void SlotTick(int tick) {
+  if (tick % 600 != 450 || PortXD_SpotGuestRows() != 2 || !sWorld.ok) return;
+  static std::vector<u32> original[3];
+  static u8 guestLv[3][2][2];
+  static bool haveLv[3] = {false, false, false};
+  static int lastGame = -2;
+  const RewardWorld& w = sWorld;
+  const bool rom = w.game >= 0;
+  const bool on = w.setting && rom && w.boss && !w.xg;
+  /* what XD already gives (Shadow Pokemon, the spots' own rows): those are never guests */
+  std::set<int> inXd;
   for (uint32_t i = 1; i < darkPokemonList_number && i < 512; i++)
     if (darkPokemonList[i] != 0 && darkPokemonList[i] < *pokemon_data_number) inXd.insert(pokemon_data[darkPokemonList[i]].numPokemon);
-  const int day = LocalDay();
-  std::string spots;
   for (int sp = 0; sp < 3; sp++) {
     uint32_t count = 0;
     auto* rows = static_cast<SpotRowView*>(PortXD_SpotList(sp, &count));
     if (rows == nullptr || count < 3 || count > 64) continue;
-    const uint32_t natives = count - 2;
-    for (uint32_t k = 0; k < natives; k++)
+    for (uint32_t k = 0; k + 2 < count; k++)
       if (rows[k].id < *pokemon_data_number) inXd.insert(pokemon_data[rows[k].id].numPokemon);
   }
+  const int day = LocalDay();
+  std::string spots;
+  int rumorSpot = -1, rumorNat = 0;
   for (int sp = 0; sp < 3; sp++) {
     uint32_t count = 0;
     auto* rows = static_cast<SpotRowView*>(PortXD_SpotList(sp, &count));
@@ -1276,41 +1496,75 @@ void SlotTick(int tick) {
       original[sp].clear();
       for (uint32_t k = 0; k < natives; k++) original[sp].push_back(rows[k].prob);
     }
-    std::vector<int> pool;
-    for (int nat : kPools[sp])
-      if (!inXd.count(nat) && rowOf.count(nat)) pool.push_back(nat);
-    int pick[2] = {0, 0};
-    if (pool.size() >= 2) {
-      const size_t pairs = pool.size() / 2, r = static_cast<size_t>(((day % static_cast<int>(pairs)) + static_cast<int>(pairs)) % static_cast<int>(pairs));
-      pick[0] = pool[2 * r], pick[1] = pool[2 * r + 1];
+    if (!haveLv[sp]) {
+      for (int g = 0; g < 2; g++) guestLv[sp][g][0] = rows[natives + g].minLevel, guestLv[sp][g][1] = rows[natives + g].maxLevel;
+      haveLv[sp] = true;
     }
+    /* today's two guests: a rare one about one day in four */
+    int pick[2] = {0, 0};
+    if (on) {
+      std::vector<int> common, rare;
+      for (int x : kSlotGames[w.game].spots[sp]) {
+        if (x == 0) break;
+        const int nat = x % R_;
+        if (inXd.count(nat) || !w.rowOf.count(nat)) continue;
+        (x >= R_ ? rare : common).push_back(nat);
+      }
+      uint32_t h = static_cast<uint32_t>(day) * 2654435761u ^ static_cast<uint32_t>(sp + 1) * 40503u ^ static_cast<uint32_t>(w.game + 7) * 2246822519u;
+      h ^= h >> 15, h *= 2246822519u, h ^= h >> 13;
+      if (!common.empty()) {
+        pick[0] = common[h % common.size()];
+        if (!rare.empty() && (h >> 8) % 4 == 0) pick[1] = rare[(h >> 12) % rare.size()];
+        else if (common.size() >= 2) pick[1] = common[(h % common.size() + 1 + (h >> 16) % (common.size() - 1)) % common.size()];
+      } else if (!rare.empty()) {
+        pick[0] = rare[h % rare.size()];
+      }
+    }
+    const bool rumorHere = on && w.rumor >= 0 && kRumors[w.rumor].spot == sp;
     const bool live = on && pick[0] != 0;
     u32 total = 0;
     for (u32 p : original[sp]) total += p;
+    const int guests = live ? (pick[1] != 0 ? 2 : 1) : 0;
+    const u32 share = 100 - 5 * static_cast<u32>(guests);
     u32 given = 0;
     for (uint32_t k = 0; k < natives; k++) {
       u32 p = original[sp][k];
-      if (live && total > 0) p = static_cast<u32>((static_cast<uint64_t>(p) * 90 + total / 2) / total);
+      if (rumorHere) p = 0;
+      else if (guests > 0 && total > 0) p = static_cast<u32>((static_cast<uint64_t>(p) * share + total / 2) / total);
       rows[k].prob = p, given += p;
     }
-    if (live && total > 0 && given != 90) { // rounding: the largest native takes the difference
+    if (!rumorHere && guests > 0 && total > 0 && given != share) { // rounding: the largest native takes the difference
       uint32_t big = 0;
       for (uint32_t k = 1; k < natives; k++)
         if (rows[k].prob > rows[big].prob) big = k;
-      rows[big].prob = static_cast<u32>(static_cast<int>(rows[big].prob) + 90 - static_cast<int>(given));
+      rows[big].prob = static_cast<u32>(static_cast<int>(rows[big].prob) + static_cast<int>(share) - static_cast<int>(given));
     }
     for (int g = 0; g < 2; g++) {
       SpotRowView& row = rows[natives + g];
-      if (live) row.id = rowOf[pick[g]];
-      row.prob = live ? 5 : 0;
+      row.minLevel = guestLv[sp][g][0], row.maxLevel = guestLv[sp][g][1];
+      if (rumorHere) {
+        if (g == 0) {
+          const RumorDef& r = kRumors[w.rumor];
+          row.id = w.rowOf.at(r.nat);
+          row.minLevel = row.maxLevel = static_cast<u8>(r.level);
+          row.prob = 100;
+          rumorSpot = sp, rumorNat = r.nat;
+        } else {
+          row.prob = 0;
+        }
+        continue;
+      }
+      if (live && pick[g] != 0) row.id = w.rowOf.at(pick[g]);
+      row.prob = live && pick[g] != 0 ? 5 : 0;
     }
-    spots += std::string(spots.empty() ? "" : ",") + "[" + JNum(pick[0]) + "," + JNum(pick[1]) + "]";
+    spots += std::string(spots.empty() ? "" : ",") + "[" + JNum(rumorHere ? 0 : pick[0]) + "," + JNum(rumorHere ? 0 : pick[1]) + "]";
   }
-  if (on != lastOn) std::fprintf(stderr, "[companion] Emerald in the slot: %s\n", on ? "on" : "off");
-  lastOn = on;
-  const std::string why = !setting ? "setting" : xg ? "xg" : !rom ? "rom" : !boss ? "story" : "";
-  const std::string t = "window.XDSlot&&XDSlot({\"on\":" + std::string(on ? "1" : "0") + ",\"why\":\"" + why + "\",\"day\":" + JNum(day) +
-                        ",\"spots\":[" + spots + "]});\n";
+  if (w.game != lastGame) std::fprintf(stderr, "[companion] GBA game in the slot: %s (%s)\n", rom ? kSlotGames[w.game].name : "none", on ? "on" : "off");
+  lastGame = w.game;
+  const std::string why = !w.setting ? "setting" : w.xg ? "xg" : !rom ? "rom" : !w.boss ? "story" : "";
+  const std::string t = "window.XDSlot&&XDSlot({\"on\":" + std::string(on ? "1" : "0") + ",\"why\":\"" + why + "\",\"game\":" +
+                        JsonString(rom ? kSlotGames[w.game].name : "") + ",\"day\":" + JNum(day) + ",\"spots\":[" + spots + "],\"rumor\":[" + JNum(rumorSpot) + "," +
+                        JNum(rumorNat) + "]});\n";
   static std::string last;
   if (t != last && WriteWhole(sFolder / "slot.js", t)) last = t;
 }
@@ -1362,6 +1616,7 @@ void CompanionLive(int tick) {
     }
   }
   PortXD_CompanionBattle(sFolder.string().c_str(), tick); // battle page (companion_battle.cpp)
+  RewardsTick(tick, quiet); // rumors and Mystery Gifts (rewards.js, companion_gift.txt)
   SlotTick(tick);
   /* Companion setting "make every Pokemon's 3D model": a still pose for each species, one at a time while quiet */
   static bool premake = false;
@@ -1810,7 +2065,7 @@ void CompanionStatus(int tick, bool dexDone, int nextFace) {
     faces = sSmallHave.size();
   }
   const bool data = pokemon_data != nullptr && pokemon_data_number != nullptr;
-  std::string t = "window.XDStatus&&XDStatus({\"build\":\"companion-20\",\"game_data\":" + std::string(data ? "1" : "0") +
+  std::string t = "window.XDStatus&&XDStatus({\"build\":\"companion-21\",\"game_data\":" + std::string(data ? "1" : "0") +
                   ",\"in_game\":" + (floordata != nullptr && GSfloorGetCurrent() != 0 ? "1" : "0") + ",\"disc_face\":" + JNum(sDiscFaceState) +
                   ",\"faces\":" + JNum(static_cast<int>(faces)) + ",\"next_face\":" + JNum(nextFace) + ",\"rows\":" + JNum(data ? *pokemon_data_number : 0) +
                   ",\"poke_face\":" + (poke_face != nullptr ? "1" : "0") + ",\"pieces\":" + (fs::exists(sFolder / "ui" / "hp2.png", ec) ? "1" : "0") +

@@ -2,6 +2,28 @@
 
 The version is in `DS_VERSION`. Each push to `dual-screen` builds that version; its section below becomes the release notes on GitHub. Raise the version for a new release; a rebuild of the same version replaces that release's APK.
 
+## v0.5.0
+
+### New
+- **GBA game in the slot:** Ruby, Sapphire, Emerald, FireRed or LeafGreen can be "in the slot" now: the ROM you picked in ⚙ DATA sends visitors to the Poké Spots.
+  - 96 Pokémon in all, none of them ones Pokémon XD gives you, Johto Pokémon like Murkrow, Heracross, Smeargle, Miltank and Unown among them.
+  - Two guests a day at each spot. Rare ones (the starters, the fossils and a few more) come about one day in four.
+  - Only the game in the slot counts, like a real cartridge.
+- **Mystery Gifts:** three big achievements each give a Pokémon (Lv 10, one per save), into your party or your PC.
+  - **Jirachi:** win all 100 Mt. Battle battles in one run.
+  - **Mew:** catch every Pokémon that Pokémon XD gives.
+  - **Celebi:** purify every Shadow Pokémon.
+- **Rumors:** with the right game in the slot, Duking sends a P★DA mail about something strange at a Poké Spot, and a legendary waits there until you catch it.
+  - **Groudon** (Ruby, after the Snagem Hideout), **Kyogre** (Sapphire, after the Cipher Key Lair), **Rayquaza** (Emerald, after the story), **Ho-Oh** (FireRed, after the story with the three legendary birds purified).
+- **REWARDS tab** in Achievements: every Mystery Gift with its progress; rumors stay ??? with a hint until caught.
+- **✉ Mail** on Home, a GIFT and a RUMOR line in the tip bar, and 🎁 on the achievements that give a gift.
+
+### Changed
+- **Emerald in the slot** is now **GBA game in the slot**, with a new list of guests for Emerald.
+
+### Notes
+- Mystery Gifts, rumors and slot guests are off on Pokémon XG (it has its own Poké Spots).
+
 ## v0.4.3
 
 ### Changed

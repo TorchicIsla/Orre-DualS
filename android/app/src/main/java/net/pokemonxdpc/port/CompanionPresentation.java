@@ -114,6 +114,19 @@ final class CompanionPresentation extends Presentation {
             tmp.renameTo(new java.io.File(folder, "companion_battle.txt"));
         }
 
+        /** Mystery Gift: "jirachi|mew|celebi,nonce" (companion_gift.txt); the game gives it once the player stands in the field. */
+        @JavascriptInterface
+        public void gift(String line) {
+            if (line == null || !line.matches("(jirachi|mew|celebi),[0-9]{1,15}")) return;
+            java.io.File tmp = new java.io.File(folder, "companion_gift.txt.part");
+            try (java.io.FileOutputStream out = new java.io.FileOutputStream(tmp)) {
+                out.write(line.getBytes(java.nio.charset.StandardCharsets.US_ASCII));
+            } catch (Exception e) {
+                return;
+            }
+            tmp.renameTo(new java.io.File(folder, "companion_gift.txt"));
+        }
+
         @JavascriptInterface
         public void trade(String line) {
             if (line == null || !line.matches("-?[0-9]{1,2},[0-9]{1,2},[0-9]{1,3},[0-9]{1,15}")) return;

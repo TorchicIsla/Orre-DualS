@@ -47,6 +47,8 @@ const char* PortXD_DevMenuReport(void);
 int PortXD_CheatsUsedHere(void);
 int32_t menuNameEntryOpen(int32_t mode, intptr_t param);
 uint32_t deckGetDarkPokemonSize(void);
+extern uint16_t darkPokemonList[];
+extern uint32_t darkPokemonList_number;
 extern uint32_t* deckdata_virtual_number;
 extern uint32_t* bingo_data_number;
 int windowGetActiveID(void);
@@ -1230,6 +1232,23 @@ extern "C" int PortXD_MtShadows(int* snagged, int* purified) {
   if (snagged != nullptr) *snagged = sn;
   if (purified != nullptr) *purified = pu;
   return all;
+}
+
+/* dual-screen companion (Mystery Gifts): the species rows of the story's own Shadow Pokemon (rows below 128), for "every Pokemon
+   XD itself gives" */
+extern "C" int PortXD_StoryShadowSpecies(uint16_t* out, int max) {
+  int n = 0;
+  PORT_SEH_TRY {
+    const uint32_t size = deckGetDarkPokemonSize();
+    for (uint32_t i = 1; i < size && i < 128 && i < darkPokemonList_number && n < max; i++) {
+      const DeckDarkPokemon* deck = deckGetDeckDarkPokemon(i);
+      if (deck == nullptr || !deck->isScenarioPokemon() || darkPokemonList[i] == 0) continue;
+      out[n++] = darkPokemonList[i];
+    }
+  } PORT_SEH_EXCEPT {
+    return -1;
+  }
+  return n;
 }
 
 /* dual-screen companion (achievements): the game's own progress, from the same records the 100% checklist reads.

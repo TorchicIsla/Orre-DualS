@@ -436,6 +436,48 @@ div.bc.off{opacity:.38}
 .verl{margin-top:14px;display:flex;justify-content:space-between;font:700 17px var(--f);color:#888}
 .bd.bp{background:#6a2bd0}.bd.bm{background:#7a5a10}
 .tip2 .more{color:#a9a9b2;font:800 16px var(--f);margin-top:6px}
+
+/* 0.5.0: P★DA mail (rumors), Mystery Gifts (Starburst, a colour per Pokémon), the REWARDS tab */
+.mailb{position:relative;margin-left:auto!important;margin-right:12px;font-size:30px}
+.mailb i{position:absolute;right:-6px;top:-6px;min-width:26px;height:26px;border-radius:13px;background:#ffd84a;color:#111;font:900 16px/26px var(--f);font-style:normal;box-shadow:0 0 0 3px #000}
+.mailb:not(.off)~#troph{margin-left:0!important}
+.tipbar b.rumor{background:#7a3cff}.tipbar b.giftt{background:#ffd84a;color:#111;text-shadow:none}
+.mailhead{display:flex;gap:14px;align-items:center;margin:2px 0 14px}
+.mailhead .ic{width:64px;height:64px;border-radius:12px;background:#1b1530;box-shadow:inset 0 0 0 3px #7a3cff;display:grid;place-items:center;font-size:34px}
+.mailhead .who{font:900 24px var(--f)}.mailhead .when{font:700 17px var(--f);color:#a9a9b2}
+.facts{display:grid;grid-template-columns:auto 1fr;margin-top:16px;border-radius:12px;overflow:hidden;box-shadow:inset 0 0 0 2px #333}
+.facts div{padding:12px 16px;font:800 20px var(--f);border-bottom:2px solid #222}
+.facts .k{background:var(--red);color:#fff;letter-spacing:1px;font-size:17px;display:flex;align-items:center;text-shadow:none}.facts .v{background:#141318}
+.mhr{border:0;border-top:2px solid #2a2a30;margin:22px 0}
+.sheet.mg{--acc:#ffd84a;--glow:#ffd84a;--deep:#3a2a6a;--card:#120e22;background:radial-gradient(circle at 50% 0,var(--deep),#0b0a14 70%);box-shadow:inset 0 0 0 3px var(--acc),0 20px 50px #000}
+.sheet.mg.pink{--acc:#ff9ad5;--glow:#ff7ac8;--deep:#5a2350;--card:#1c0e1a}.sheet.mg.green{--acc:#8ef07a;--glow:#5fe07a;--deep:#1f4a2c;--card:#0c1810}
+.sheet.mg .sub{color:var(--acc)}
+.gift{display:flex;gap:90px;align-items:center;padding:22px;border-radius:16px;box-shadow:inset 0 0 0 3px var(--acc);background:radial-gradient(circle at 122px 122px,#fff8 0,color-mix(in srgb,var(--glow) 40%,transparent) 60px,transparent 200px),radial-gradient(circle at 122px 122px,transparent 110px,var(--card) 340px),repeating-conic-gradient(from 0deg at 122px 122px,color-mix(in srgb,var(--glow) 16%,transparent) 0 6deg,transparent 6deg 15deg),radial-gradient(circle at 122px 122px,var(--deep),var(--card) 80%)}
+.gift .face{width:200px;height:200px;border-radius:50%;flex:none;display:grid;place-items:center;overflow:hidden;background:radial-gradient(circle,var(--deep),#120e1c);box-shadow:inset 0 0 0 4px var(--acc),0 0 80px color-mix(in srgb,var(--glow) 66%,transparent)}
+.gift .face img{width:150px;height:150px;object-fit:contain}
+.gift .nm{font:italic 900 46px var(--f);text-shadow:2px 2px 0 #000,0 0 12px #000}.gift .no{font:800 20px var(--f);color:var(--acc);letter-spacing:1px;text-shadow:2px 2px 0 #000}
+.gift .types{display:flex;gap:8px;margin:10px 0}.gift .types span{padding:4px 14px;border-radius:8px;font:900 18px var(--f)}
+.gift .lv{font:800 22px var(--f);color:#ddd;text-shadow:2px 2px 0 #000,0 0 12px #000}
+.unlock{margin-top:18px;display:flex;gap:12px;align-items:center;font:800 21px var(--f)}
+.unlock b{text-shadow:none;background:var(--acc);color:#111;padding:4px 12px;border-radius:8px;font-size:17px}
+.gres{margin-top:14px!important;padding:12px 16px;border-radius:10px;background:#1a1a20;box-shadow:inset 0 0 0 2px #444;font-weight:800}.gres.ok{box-shadow:inset 0 0 0 2px var(--acc)}
+.atabs button.rw{background:linear-gradient(180deg,#ffe36b,#c99a1e);color:#111;text-shadow:none}.atabs button.rw.on{box-shadow:inset 0 0 0 3px #000}
+.alist.rwbox{display:block}
+.rwh{font:800 18px var(--f);color:#ffd84a;letter-spacing:1px;margin:6px 0 12px}
+.rwg{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-bottom:20px}
+.rwc{display:flex;gap:18px;align-items:center;padding:16px;border-radius:14px;background:#141318;box-shadow:inset 0 0 0 2px #2e2d35;min-height:128px}
+.rwc .f{width:96px;height:96px;border-radius:50%;flex:none;display:grid;place-items:center;overflow:hidden;font:900 40px var(--f);color:#555;background:radial-gradient(circle,#24222c,#0e0d12);box-shadow:inset 0 0 0 3px #3a3942}
+.rwc .f img{width:80px;height:80px;object-fit:contain}
+.rwc h3{margin:0;font:italic 900 28px var(--f)}.rwc p{margin:4px 0 0;font:600 18px var(--f);color:#bbb}
+.rwc .bar{height:12px;border-radius:6px;background:#000;margin-top:10px;box-shadow:inset 0 0 0 2px #333;overflow:hidden}.rwc .bar i{display:block;height:100%;background:linear-gradient(90deg,#ffd84a,#ffb020)}
+.rwc .pc{font:800 16px var(--f);color:#ffd84a;margin-top:6px}
+.rwc.ready{background:radial-gradient(circle at 15% 50%,#3a2f6e,#14102a 70%);box-shadow:inset 0 0 0 3px #ffd84a}
+.rwc.ready .f{color:#ffd84a;box-shadow:inset 0 0 0 3px #ffd84a,0 0 30px #ffd84a88}
+.rwc .get{margin-left:auto;align-self:center;padding:14px 22px;border:0;border-radius:10px;font:900 22px var(--f);color:#fff;background:linear-gradient(180deg,#f0423e,#c8161c 60%,#8e0b10);text-shadow:2px 2px 0 #000;flex:none}
+.rwc.done{opacity:.6}.rwc.done .f{color:#7cdb7c}
+.rwc .tag{display:inline-block;padding:2px 10px;border-radius:6px;font:900 14px var(--f);font-style:normal;margin-left:8px;vertical-align:middle;text-shadow:none}
+.tag.g{background:#ffd84a;color:#111}.tag.r{background:#7a3cff;color:#fff}.tag.k{background:#2e7d32;color:#fff}
+.ach .gt{margin-left:auto;align-self:center;padding:4px 10px;border-radius:8px;background:#ffd84a;color:#111;font:900 15px var(--f);text-shadow:none;flex:none}
 </style>
 </head>
 <body>
@@ -453,6 +495,7 @@ div.bc.off{opacity:.38}
   </div>
   <button class="lr" id="pr" aria-label="Next page">R</button>
   <button class="homebtn" id="hb" aria-label="Home">⌂ HOME</button>
+  <button class="gear mailb off" id="mailb" aria-label="P★DA mail">✉<i id="mailn" style="display:none"></i></button>
   <button class="gear" id="troph" aria-label="Achievements" style="margin-left:auto;margin-right:12px">🏆</button>
   <button class="gear" id="gear" aria-label="Companion settings" style="margin-left:0">⚙</button>
  </div>
@@ -474,7 +517,7 @@ div.bc.off{opacity:.38}
 <script src="sample.js" onerror="0"></script>
 <script>
 {
-const VER='0.4.3',BLD='';
+const VER='0.5.0',BLD='';
 /* Pokémon XD or Pokémon XG (the game says which): each keeps its own achievements, places, trades and made faces */
 const ED=(()=>{try{return localStorage.getItem('xded')==='xg'?'xg':'xd'}catch(e){return 'xd'}})(),K=k=>ED==='xg'?k+'_xg':k,FD=ED==='xg'?'faces_xg/':'faces/',KEEPN=ED==='xg'?'achxg':'ach';
 function edition(ed){if(ed!=='xg'&&ed!=='xd'||ed===ED)return false;try{localStorage.setItem('xded',ed);if(localStorage.getItem('xded')!==ed)return false}catch(e){return false}location.reload();return true}
@@ -653,14 +696,14 @@ function home(){
  ${SET.tips?`<div class="tipbar tx">${tipHtml()}</div>`:''}`;
  $('ph').classList.toggle('notip',!SET.tips);
 }
-$('ph').onclick=e=>{if(e.target.closest('[data-next]')){show(9);return}if(e.target.closest('.tipbar')){if(e.target.closest('.tipbar').querySelector('.almost'))show(8);else show(9);return}const s=e.target.closest('[data-slot]');if(s){sel=+s.dataset.slot;show(1);return}
+$('ph').onclick=e=>{if(e.target.closest('[data-next]')){show(9);return}if(e.target.closest('.tipbar')){const tb=e.target.closest('.tipbar');if(tb.querySelector('.giftt')){ACAT=SUB.ac='REWARDS';subSave();show(8)}else if(tb.querySelector('.rumor'))mailSheet();else if(tb.querySelector('.almost'))show(8);else show(9);return}const s=e.target.closest('[data-slot]');if(s){sel=+s.dataset.slot;show(1);return}
  if(e.target.closest('#yah')){viewPlace=null;mapAll=false;show(2);return}
  const g=e.target.closest('[data-go]');if(g){if(g.dataset.all)mapAll=true;show(+g.dataset.go)}};
 /* the tip bar: tips, and every third turn the achievements you are close to */
 function almost(){const out=[];for(const x of (typeof ACH!=='undefined'?ACH:[])){if(AGOT[x.id]||(x.when&&!x.when()))continue;let v=null;try{v=x.src()}catch(e){}const n=aneed(x);
   if(v===null||n<=1||n>=999||v>=n)continue;const left=n-v;if(left<=Math.max(2,Math.ceil(n*.15)))out.push([left,x.t])}
  return out.sort((a,b)=>a[0]-b[0]).slice(0,2)}
-function tipHtml(){const a=tipN%3===2?almost():[];if(a.length)return '<b class="almost">ALMOST</b>'+a.map(x=>`${x[0]} more for <span style="color:#ffd84a">${esc(x[1])}</span>`).join(' · ');return '<b>TIP</b>'+esc(TIPS[tipN%TIPS.length])}
+function tipHtml(){const gr=giftReady();if(gr.length)return '<b class="giftt">🎁 GIFT</b>A Mystery Gift is waiting: open 🏆 REWARDS';const rl=mails().filter(r=>r.live);if(rl.length&&tipN%2===0)return '<b class="rumor">RUMOR</b>'+esc(RUMOR[rl[0].id].tip)+' <span style="color:#c9b3ff">✉ P★DA MAIL</span>';const a=tipN%3===2?almost():[];if(a.length)return '<b class="almost">ALMOST</b>'+a.map(x=>`${x[0]} more for <span style="color:#ffd84a">${esc(x[1])}</span>`).join(' · ');return '<b>TIP</b>'+esc(TIPS[tipN%TIPS.length])}
 setInterval(()=>{tipN++;if(PAGES[cur]==='ph'){const t=document.querySelector('#ph .tipbar');if(t)t.innerHTML=tipHtml()}},12000);
 function tips(){$('p2').innerHTML=data.tips.length?data.tips.map(t=>memo(esc(t[0]),`<span class="tx">${esc(t[1])}</span>`,'tip')).join(''):memo('TIPS','<div class="tx" style="font:600 28px/1.5 var(--f);color:#888">Tips for each area come in a later build.</div>','tip')}
 /* ---- Strategy Memo: met order, or National 1-386 with silhouettes ---- */
@@ -719,7 +762,7 @@ function movesTab(id,d){const n=natNo(id),eg=ENTX&&ENTX.egg?ENTX.egg[n]||[]:null
  else{const xd=(d.tu||[]).map(m=>mrow('XD',m[1],m[2],m[3])).join(''),em=tu===null?none(rom):tu.map(m=>{const x=gmv(m);return x?mrow('EMERALD',x[0],x[1],x[2]):''}).join('');body=(xd+em)||none('No move tutors.')}
  return seg+body}
 function whereTab(id,d){const n=natNo(id),w=ENTX&&ENTX.wild?ENTX.wild[n]||[]:null;
- const orre=`${(d.ws||[]).map(w=>`<div><b>SHADOW</b> ${esc(w[0])} · ${esc(w[1])}${w[2]?` · Lv${w[2]}`:''}</div>`).join('')}${(d.wp||[]).map(w=>`<div><b>POKé SPOT</b> ${esc(w[0])}${w[1]?` · ${esc(w[1])}`:''}</div>`).join('')}${slotSpot(n)>=0?`<div><b>POKé SPOT</b> ${SPOTN[slotSpot(n)]} · Emerald in the slot (today, 5%)</div>`:''}`;
+ const orre=`${(d.ws||[]).map(w=>`<div><b>SHADOW</b> ${esc(w[0])} · ${esc(w[1])}${w[2]?` · Lv${w[2]}`:''}</div>`).join('')}${(d.wp||[]).map(w=>`<div><b>POKé SPOT</b> ${esc(w[0])}${w[1]?` · ${esc(w[1])}`:''}</div>`).join('')}${slotSpot(n)>=0?`<div><b>POKé SPOT</b> ${SPOTN[slotSpot(n)]} · ${esc(SLOT.game||'GBA game')} in the slot (today, 5%)</div>`:''}`;
  const em=w===null?'':w.length?w.map(x=>`<div class="wl"><span>${esc(tcase(x[0]))}</span><small>${esc(x[1])} · Lv ${x[2]}${x[3]!==x[2]?'–'+x[3]:''} · ${x[4]}%</small></div>`).join(''):'<div style="color:#888">Not found in the wild in Emerald.</div>';
  return `<div class="where tx"><div class="sec">IN ORRE</div>${orre||'<span style="color:#888">Nothing listed.</span>'}${w===null?'':`<div class="sec">IN EMERALD <span class="gba">FROM YOUR ROM</span></div>${em}`}</div>`}
 let entryTab='moves',entryId=0;const WANT=new Set();
@@ -870,7 +913,7 @@ let stab=SUB.st||'companion';
 function settings(){const row=(k,t,sub,extra='')=>`<div class="setr"><div>${t}<small>${sub}</small>${extra}</div><button class="sw ${SET[k]?'on':''}" data-set="${k}" aria-pressed="${SET[k]}"></button></div>`;
  const prog=PRE&&PRE.total?`<div class="prog"><i style="width:${Math.min(100,PRE.done/PRE.total*100)}%"></i></div><small>${PRE.done} of ${PRE.total} made${SET.premake&&PRE.done<PRE.total?(PRE.quiet?' · making now':' · waits until you stand still in the field'):''}</small>`:'';
  const gh=t=>`<div class="sgh">${t}</div>`;
- const slotWhy=!SET.slot?'':!SLOT?'Waiting for the game…':SLOT.on?'On today: '+(SLOT.spots||[]).map((p,k)=>p&&p[0]?`${SPOTN[k]} ${natName(p[0])}, ${natName(p[1])}`:'').filter(Boolean).join(' · '):SLOT.why==='xg'?'Off on Pokémon XG (it has its own Poké Spots).':SLOT.why==='rom'?'Needs your Pokémon Emerald ROM (below).':SLOT.why==='story'?'Starts once you have dealt with the trouble at the lab.':'Waiting for the game…';
+ const slotWhy=!SET.slot?'':!SLOT?'Waiting for the game…':SLOT.on?'On today: '+(SLOT.spots||[]).map((p,k)=>p&&p[0]?`${SPOTN[k]} ${natName(p[0])}, ${natName(p[1])}`:'').filter(Boolean).join(' · '):SLOT.why==='xg'?'Off on Pokémon XG (it has its own Poké Spots).':SLOT.why==='rom'?'Needs your GBA ROM (above).':SLOT.why==='story'?'Starts once you have dealt with the trouble at the lab.':'Waiting for the game…';
  const T1=`${gh('HOME &amp; PAGES')}${row('tips','Tips on the home screen','The tip bar at the bottom of the home screen.')}
  <div class="setr"><div>Text size<small>Larger text for descriptions, tips and lists.</small></div><div class="seg3"><button class="${SET.big?'':'on'}" data-big="0">NORMAL</button><button class="${SET.big?'on':''}" data-big="1">LARGE</button></div></div>
  ${row('lite','Lighter companion','Saves battery: the bottom screen checks the game less often and makes Pokémon pictures more slowly. No 3D models made in the background.')}
@@ -879,13 +922,13 @@ function settings(){const row=(k,t,sub,extra='')=>`<div class="setr"><div>${t}<s
  ${gh('3D MODELS')}${row('premake','Make every Pokémon’s 3D model','A still pose for all 386, made while you stand still in the field (20–30 minutes). The Pokédex then shows each model at once.',prog)}
  ${row('autoplay','Play idle animations right away','Models move without tapping ▶ PLAY. Each takes a moment the first time.')}`;
  const T2=`${gh('GBA ROM')}<div class="setr"><div>Pokédex entries<small>${ENT?`From your Pokémon ${esc((ENTX&&ENTX.game)||'Emerald')} ROM: ${Object.keys(ENT).length} entries.`:ROMST&&!ROMST.ok?esc(ROMST.msg||'That ROM could not be read.'):'Pick your own Pokémon Emerald, Ruby, Sapphire, FireRed or LeafGreen ROM (.gba). It is read once for the entries and not kept.'}</small></div><button class="g3btn" data-rom="1">${ENT?'CHANGE ROM':'CHOOSE ROM'}</button></div>
- ${row('slot','Emerald in the slot','Each Poké Spot gets two Hoenn Pokémon not found in XD, 5% each, new every day.',slotWhy?`<small style="color:#ffd84a">${esc(slotWhy)}</small>`:'')}
+ ${row('slot','GBA game in the slot','Like a GBA game in the slot: each Poké Spot gets two Pokémon from the game whose ROM you picked above (Ruby, Sapphire, Emerald, FireRed or LeafGreen), ones Pokémon XD doesn’t give. New every day; rare ones now and then. It also lets rumors reach you.',slotWhy?`<small style="color:#ffd84a">${esc(slotWhy)}</small>`:'')}
  ${gh('YOUR DATA')}<div class="setr"><div>Backup<small>${esc(BKMSG||'Settings, achievements, places visited and trades, in one file you can keep or move to another device.')}</small></div><div class="two2"><button class="g3btn" data-bk="save">BACKUP</button><button class="g3btn" data-bk="load">RESTORE</button></div></div>`;
  const T3=`${gh('APP ICON')}<div class="setr"><div>Home-screen icon<small>The launcher may take a few seconds to show it. On some phones the home-screen shortcut has to be added again.</small></div></div>
  <div class="icons">${ICONS.map(i=>`<button class="ico ${SET.icon===i[0]?'on':''}" data-icon="${i[0]}"><img src="${i[2]}" alt=""><span>${i[1].toUpperCase()}</span></button>`).join('')}</div>
  ${gh('ABOUT')}<div class="setr"><div>What’s new in v${VER}<small>This version’s changes.</small></div><button class="g3btn" data-sheet="new">OPEN</button></div>
  <div class="setr"><div>Credits &amp; notice<small>Who made what this is built on, and what is and isn’t included.</small></div><button class="g3btn" data-sheet="credits">OPEN</button></div>
- <div class="verl"><span>ORRE DS v${VER}${BLD?' · build '+BLD:''} · companion page 20</span><span>Status screen: tap the ball 3 times</span></div>`;
+ <div class="verl"><span>ORRE DS v${VER}${BLD?' · build '+BLD:''} · companion page 21</span><span>Status screen: tap the ball 3 times</span></div>`;
  $('p5').innerHTML=`<div class="ptw"><div class="mtabs">${[['companion','COMPANION'],['data','DATA'],['about','ABOUT']].map(t=>`<button class="${stab===t[0]?'on':''}" data-stab="${t[0]}">${t[1]}</button>`).join('')}</div>${memo('',stab==='data'?T2:stab==='about'?T3:T1,'mtabbed')}</div>`}
 $('p5').addEventListener('click',e=>{const st=e.target.closest('[data-stab]');if(st){stab=SUB.st=st.dataset.stab;subSave();settings();return}if(e.target.closest('[data-rom]')){try{XDNative.gba('rom')}catch(_){}return}
  const ic=e.target.closest('[data-icon]');if(ic){SET.icon=ic.dataset.icon;sendSettings();try{window.XDNative&&XDNative.icon&&XDNative.icon(SET.icon)}catch(_){}settings();return}
@@ -1012,7 +1055,7 @@ $('stage').addEventListener('click',e=>{if(e.target.closest('[data-shok]'))sheet
 /* ---- controller: Select + the D-pad moves a highlight on the bottom screen, Select + A taps it ---- */
 let KF=null;const KSEL='button:not([disabled]),[data-n],[role=button],[data-slot],[data-go],[data-place],.tipbar,#yah';
 function kscope(){const st=$('stage');return st.querySelector('.sheet')||($('stat').classList.contains('on')?$('stat'):null)||$('p6').querySelector('.bask')||$('p4').querySelector('.cfm')||($('dexs').classList.contains('on')?$('dexs'):null)||st.querySelector('.panel.on')}
-function kitems(){const sc=kscope();if(!sc)return[];const H=[$('hb'),$('gear'),$('troph')].filter(x=>x&&!x.classList.contains('off')&&getComputedStyle(x).display!=='none');
+function kitems(){const sc=kscope();if(!sc)return[];const H=[$('hb'),$('mailb'),$('gear'),$('troph')].filter(x=>x&&!x.classList.contains('off')&&getComputedStyle(x).display!=='none');
  const L=[...sc.querySelectorAll(KSEL)].filter(x=>{const r=x.getBoundingClientRect();return r.width>4&&r.height>4&&getComputedStyle(x).visibility!=='hidden'});
  return sc.classList.contains('panel')?L.concat(H.filter(h=>!sc.contains(h))):L}
 function kmove(d){const L=kitems();if(!L.length)return;if(!KF||!L.includes(KF)){kset(L.slice().sort((a,b)=>{const p=a.getBoundingClientRect(),q=b.getBoundingClientRect();return (p.top-q.top)||(p.left-q.left)})[0]);return}
@@ -1028,7 +1071,50 @@ addEventListener('pointerdown',()=>kset(null),true);
 let STORY=null;window.XDStory=o=>{if(!o||!o.steps)return;const was=JSON.stringify(STORY&&STORY.steps);STORY=o;if(PAGES[cur]==='p8')tipsPage();if(PAGES[cur]==='ph'&&was!==JSON.stringify(o.steps))home()};
 /* what's next in the story, for TIPS and the home screen */
 function storyNext(){const st=STORY&&STORY.steps||[],done=st.filter(x=>x[0]).length;return {st,done,n:st.length||14,nx:st.find(x=>!x[0])}}
-/* Emerald in the slot (slot.js): today's two Hoenn guests at each Poke Spot */
+/* GBA game in the slot (slot.js): today's two guests at each Poke Spot, from the game whose ROM was picked */
+/* 0.5.0: rumors (a legendary at a Poké Spot, told by Duking's P★DA mail) and Mystery Gifts (rewards.js; companion_gift.txt asks the game) */
+let REW=null,GIFTN=0,GIFTID='';
+const RUMOR={
+ groudon:{name:'GROUDON',spot:'Rock',hint:'Ruby in the slot, after the Snagem Hideout',tip:'The ground is rumbling at the Rock Poké Spot…',
+  mail:'Hey, it’s Duking. The ground by the Rock Poké Spot keeps rumbling, and the air out there is hotter than the desert itself. A kid swears something huge and red as lava was sleeping next to the snack tray. Put some Poké Snacks out and see for yourself. Bring good Poké Balls.'},
+ kyogre:{name:'KYOGRE',spot:'Oasis',hint:'Sapphire in the slot, after the Cipher Key Lair',tip:'A storm keeps circling the Oasis Poké Spot…',
+  mail:'Duking here. A storm keeps rolling over the Oasis Poké Spot, and only there. The water has risen past the rocks, and folks say a great blue shape was moving under the surface. Put some Poké Snacks out there and keep your eyes open.'},
+ rayquaza:{name:'RAYQUAZA',spot:'Cave',hint:'Emerald in the slot, after the story',tip:'Something came down from the sky into the Cave Poké Spot…',
+  mail:'It’s Duking. Last night something came down from the sky into the Cave Poké Spot. Green, and long as a train, people say, and the whole cave has been humming since. Whatever it is, it isn’t from Orre. Snacks on the tray, good Poké Balls, and be careful.'},
+ hooh:{name:'HO-OH',spot:'Rock',hint:'FireRed in the slot, then purify the three legendary birds',tip:'A rainbow hangs over the Rock Poké Spot every dawn…',
+  mail:'Duking here. Ever since those three legendary birds were set free, a rainbow has hung over the Rock Poké Spot every dawn. Somebody swore a bird of seven colours was picking at the snack tray. If anyone has earned a look at it, it’s you.'}};
+const GIFT={
+ jirachi:{name:'JIRACHI',col:'',types:[['STEEL','#8c8ca8'],['PSYCHIC','#e0407a']],kind:'Wish Pokémon',why:'Win all 100 Mt. Battle battles in one run'},
+ mew:{name:'MEW',col:'pink',types:[['PSYCHIC','#e0407a']],kind:'New Species Pokémon',why:'Catch every Pokémon that Pokémon XD gives'},
+ celebi:{name:'CELEBI',col:'green',types:[['PSYCHIC','#e0407a'],['GRASS','#4caf50']],kind:'Time Travel Pokémon',why:'Purify every Shadow Pokémon'}};
+const GIFTACH={mtb:'jirachi',xddex:'mew',pur83:'celebi'};
+const MREAD=(()=>{try{return JSON.parse(localStorage.getItem(K('xdmail'))||'{}')}catch(e){return{}}})();
+const mails=()=>REW&&REW.on?(REW.rumors||[]).filter(r=>r.live||(r.caught&&MREAD[r.id])):[];
+const unread=()=>mails().filter(r=>r.live&&!MREAD[r.id]).length;
+const giftReady=()=>REW&&REW.on?(REW.gifts||[]).filter(g=>g.ready&&!g.got):[];
+const giftOf=id=>REW&&REW.gifts?REW.gifts.find(g=>g.id===id):null;
+function mailUpdate(){const b=$('mailb');if(!b)return;b.classList.toggle('off',cur!==0||!mails().length);const n=unread();$('mailn').textContent=n||'';$('mailn').style.display=n?'':'none'}
+window.XDRewards=o=>{if(!o)return;const k=JSON.stringify(o);if(k===JSON.stringify(REW))return;REW=o;mailUpdate();if(PAGES[cur]==='p7')achv();if(PAGES[cur]==='ph')home();if(GIFTID&&document.querySelector('.sheet.mg'))giftSheet(GIFTID)};
+function mailSheet(){const L=mails();if(!L.length)return;const st=$('stage');let el=st.querySelector('.sheet');if(el)el.remove();const n=unread();
+ const body=L.map(r=>{const R=RUMOR[r.id];return `<div class="mailhead"><div class="ic">✉</div><div><div class="who">DUKING</div><div class="when">Pyrite Town${r.caught?' · it was caught':''}</div></div></div><p>${esc(R.mail)}</p>${r.caught?'':`<div class="facts"><div class="k">WHERE</div><div class="v">${R.spot} Poké Spot</div><div class="k">NEEDS</div><div class="v">Poké Snacks on the spot</div><div class="k">LEVEL</div><div class="v">Around ${r.level}</div></div>`}`}).join('<hr class="mhr">');
+ st.insertAdjacentHTML('beforeend',`<div class="sheet"><h2>P★DA MAIL</h2><div class="sub">RUMOR${L.length>1?'S':''}${n?' · '+n+' NEW':''}</div><div class="body tx">${body}</div><div class="yn"><button data-shok="1">CLOSE</button>${L.some(r=>r.live)?'<button class="y" data-mspot="1">SHOW SPOT</button>':''}</div></div>`);
+ for(const r of L)MREAD[r.id]=1;try{localStorage.setItem(K('xdmail'),JSON.stringify(MREAD))}catch(e){}mailUpdate()}
+function giftSheet(id){GIFTID=id;const g=giftOf(id),G=GIFT[id];const st=$('stage');let el=st.querySelector('.sheet');if(el)el.remove();if(!g||!G)return;
+ const res=REW.res&&GIFTN&&REW.res.n===GIFTN?REW.res:null,busy=GIFTN&&!res;
+ const note=res?`<p class="gres ${res.ok?'ok':''}">${esc(res.msg)}</p>`:busy?`<p class="gres">${esc(REW.wait||'Sending it to your game…')}</p>`:g.got?'<p class="gres ok">This save already received it.</p>':'';
+ st.insertAdjacentHTML('beforeend',`<div class="sheet mg ${G.col}"><h2>MYSTERY GIFT</h2><div class="sub">ACHIEVEMENT REWARD</div><div class="body tx"><div class="gift"><div class="face"><img src="${FD}${g.row}_small.png" alt="" onerror="this.remove()"></div><div><div class="no">No. ${g.nat}</div><div class="nm">${G.name}</div><div class="types">${G.types.map(t=>`<span style="background:${t[1]}">${t[0]}</span>`).join('')}</div><div class="lv">Lv ${g.level} · ${G.kind}</div></div></div><div class="unlock"><b>UNLOCKED BY</b>${esc(G.why)}</div><p style="margin-top:16px">It goes to your party, or to your PC if your party is full. One per save file. Save your game afterwards to keep it.</p>${note}</div><div class="yn"><button data-shok="1">${res||g.got?'CLOSE':'LATER'}</button>${g.ready&&!g.got&&!busy?`<button class="y" data-gift="${id}">RECEIVE</button>`:''}</div></div>`)}
+$('stage').addEventListener('click',e=>{const gb=e.target.closest('[data-gift]');if(gb){GIFTN=Date.now();try{window.XDNative&&XDNative.gift&&XDNative.gift(gb.dataset.gift+','+GIFTN)}catch(_){}giftSheet(gb.dataset.gift);return}
+ if(e.target.closest('[data-mspot]')){sheet(null);mapAll=true;viewPlace=null;show(2);return}
+ const go=e.target.closest('[data-gopen]');if(go){GIFTN=0;giftSheet(go.dataset.gopen);return}
+ if(e.target.closest('[data-shok]')){GIFTID='';GIFTN=0}});
+function rewardsHtml(){if(!REW)return '<div class="alist rwbox"><p style="color:#888;font:700 20px var(--f)">Waiting for the game…</p></div>';
+ if(!REW.on)return '<div class="alist rwbox"><p style="color:#888;font:700 20px var(--f)">Mystery Gifts and rumors are off on Pokémon XG.</p></div>';
+ const gc=(REW.gifts||[]).map(g=>{const G=GIFT[g.id],seen=g.ready||g.got,pct=g.need?Math.min(100,g.have/g.need*100):0;
+  return `<div class="rwc ${g.ready&&!g.got?'ready':''} ${g.got?'done':''}"><div class="f">${seen?`<img src="${FD}${g.row}_small.png" alt="" onerror="this.remove()">`:'?'}</div><div style="flex:1"><h3>${seen?G.name:'???'}${g.got?'<span class="tag k">RECEIVED</span>':g.ready?'<span class="tag g">READY</span>':''}</h3><p>${esc(G.why)}</p>${!seen&&g.need>1?`<div class="bar"><i style="width:${pct}%"></i></div><div class="pc">${g.have} / ${g.need}</div>`:''}</div>${g.ready&&!g.got?`<button class="get" data-gopen="${g.id}">RECEIVE</button>`:''}</div>`}).join('');
+ const rc=(REW.rumors||[]).map(r=>{const R=RUMOR[r.id];
+  const sub=r.caught?'':r.live?`A rumor at the ${R.spot} Poké Spot · read ✉ on Home`:REW.slot!==r.game?`Needs ${r.game} in the slot (⚙ DATA)`:!REW.setting?'Turn on “GBA game in the slot” (⚙ DATA)':r.birds>=0&&r.birds<3?`Legendary birds purified: ${r.birds} / 3`:'Keep going in the story';
+  return `<div class="rwc ${r.caught?'done':''}"><div class="f">${r.caught?'✓':'?'}</div><div style="flex:1"><h3>${r.caught?R.name:'???'}${r.caught?'<span class="tag k">CAUGHT</span>':r.live?'<span class="tag r">RUMOR</span>':''}</h3><p>${esc(R.hint)}</p>${sub?`<div class="pc">${esc(sub)}</div>`:''}</div></div>`}).join('');
+ return `<div class="alist rwbox"><div class="rwh">🎁 MYSTERY GIFTS · for achievements</div><div class="rwg">${gc}</div><div class="rwh">✉ RUMORS · legendaries at the Poké Spots</div><div class="rwg">${rc}</div></div>`}
 let SLOT=null;const SPOTN=['Rock','Oasis','Cave'];window.XDSlot=o=>{if(!o)return;const k=JSON.stringify(o);if(k===JSON.stringify(SLOT))return;SLOT=o;if(PAGES[cur]==='p5')settings();if(PAGES[cur]==='p8')tipsPage();if($('dexs').classList.contains('on'))entry(entryId)};
 const slotSpot=n=>{if(!SLOT||!SLOT.on)return -1;return (SLOT.spots||[]).findIndex(p=>p&&p.includes(n))};
 const natName=n=>{if(DEX)for(const k in DEX)if(DEX[k].n===n)return DEX[k].name;return 'No.'+n};
@@ -1059,7 +1145,7 @@ function tipsPage(){const el=$('p8');if(!el)return;const {st,done,n,nx}=storyNex
  const here=[left.length?row('bs','SHADOW',`${left.length===1?'A Shadow Pokémon is':left.length+' Shadow Pokémon are'} still here to snag. Bring Poké Balls and wear it down first.`,`${sh.length-left.length} of ${sh.length} snagged here${OPTS.more?' · counts include More Shadow Pokémon':''}`):sh.length?row('bs','SHADOW','Every Shadow Pokémon here is snagged.'):'',
   shut.length?row('bi','ITEMS',`${shut.length} item box${shut.length>1?'es are':' is'} still closed here.`,'Tap MAP to see where'):its.length?row('bi','ITEMS','Every item box here is open.'):'',
   pur?row('bp','PURIFY',pur[0],pur[1]):'',
-  SLOT&&SLOT.on?row('bm','POKé SPOT','Emerald in the slot: '+(SLOT.spots||[]).map((p,k)=>p&&p[0]?`${SPOTN[k]}: <b>${esc(natName(p[0]))}</b>, <b>${esc(natName(p[1]))}</b>`:'').filter(Boolean).join(' · '),'Today only. Tomorrow brings two others.'):''].filter(Boolean);
+  SLOT&&SLOT.on?row('bm','POKé SPOT',esc(SLOT.game||'GBA game')+' in the slot: '+(SLOT.spots||[]).map((p,k)=>p&&p[0]?`${SPOTN[k]}: <b>${esc(natName(p[0]))}</b>, <b>${esc(natName(p[1]))}</b>`:'').filter(Boolean).join(' · '),'Today only. Tomorrow brings two others.'):''].filter(Boolean);
  if(!here.length)here.push(row('br','PEOPLE','Some people only say something new after story events. Come back later.'));
  const shown=TIPS[tipN%TIPS.length],pool=TIPS.filter(t=>t!==shown),off=pool.length?(tipN*3)%pool.length:0;
  const good=Array.from({length:Math.min(3,pool.length)},(_,k)=>pool[(off+k)%pool.length]).map(t=>row('','TIP',esc(t))).join('')+`<div class="more">${TIPS.length} tips in all · a new set each visit</div>`;
@@ -1111,6 +1197,7 @@ const ACH=(()=>{const L=[];const a=(id,cat,ic,t,d,need,src,sh,tag,when)=>L.push(
  a('cds','BATTLE','◎','Sim Master','Clear every Battle CD.',()=>GP(5)||50,()=>GP(4));
  a('bingo','BATTLE','#','Full House','Clear every Battle Bingo card.',()=>GP(7)||99,()=>GP(6));
  a('egg','ORRE','◇','Lucky Find','Finish the Lucky Egg quest.',1,()=>GP(8));
+ a('xddex','POKéDEX','★','Orre Pokédex','Catch every Pokémon that Pokémon XD gives.',()=>{const g=giftOf('mew');return g&&g.need>0?g.need:999},()=>{const g=giftOf('mew');return g?g.have:null},0,'',()=>!!(REW&&REW.on));
  return L})();
 let AGOT=(()=>{try{return JSON.parse(localStorage.getItem(K('xdach'))||'{}')}catch(e){return{}}})(),ACAT=SUB.ac||'ALL',AQ=[],AFIRST=!Object.keys(AGOT).length;
 const aneed=x=>typeof x.need==='function'?x.need():x.need;
@@ -1121,12 +1208,12 @@ let AQT=0;function acheck(){if(!$('stage').classList.contains('live'))return;if(
 let ATBUSY=false;function atoast(){if(ATBUSY||!AQ.length)return;const x=AQ.shift();ATBUSY=true;const el=$('atoast');el.innerHTML=`<div class="ic">${x.ic}</div><div><b>ACHIEVEMENT UNLOCKED</b><span>${esc(x.t)}</span></div>`;el.classList.add('on');$('stage').classList.add('toasting');
  setTimeout(()=>{el.classList.remove('on');ATBUSY=false;if(!AQ.length)$('stage').classList.remove('toasting');setTimeout(atoast,400)},3500)}
 const avis=x=>!!AGOT[x.id]||!x.when||x.when(),atxt=v=>typeof v==='function'?v():v;
-function achv(){const AV=ACH.filter(avis),got=AV.filter(x=>AGOT[x.id]),cats=['ALL',...new Set(AV.map(x=>x.cat))],list=AV.filter(x=>ACAT==='ALL'||x.cat===ACAT).sort((p,q)=>(!!AGOT[q.id])-(!!AGOT[p.id]));
+function achv(){if(ACAT==='REWARDS'&&!(REW&&REW.on))ACAT='ALL';const AV=ACH.filter(avis),got=AV.filter(x=>AGOT[x.id]),cats=[...(REW&&REW.on?['REWARDS']:[]),'ALL',...new Set(AV.map(x=>x.cat))],list=AV.filter(x=>ACAT==='ALL'||ACAT==='REWARDS'||x.cat===ACAT).sort((p,q)=>(!!AGOT[q.id])-(!!AGOT[p.id]));
  const fmt=t=>new Date(t).toLocaleDateString(undefined,{month:'short',day:'numeric'}).toUpperCase();
  $('p7').innerHTML=`<div style="display:block"><div class="asum"><div class="big">${got.length}<small> / ${AV.length}</small></div><div class="bar"><div class="t"><i style="width:${got.length/AV.length*100}%"></i></div><div>${OPTS.more&&OPTS.shadows!==OPTS.base?`This game: ${OPTS.shadows} Shadow Pokémon in the story${OPTS.mt>0?`, ${OPTS.mt} on Mt. Battle`:''}`:'Unlocked as you play · kept on this device'}</div></div><div class="pts">${got.length*5} PTS</div></div>
- <div class="atabs">${cats.map(c=>`<button class="${c===ACAT?'on':''}" data-ac="${c}">${c}</button>`).join('')}</div>
- <div class="alist">${list.map(x=>{const on=!!AGOT[x.id];let v=null;try{v=x.src()}catch(e){}const n=aneed(x);
-  return `<div class="ach ${on?'':'lock'} ${x.sh?'sh':''}"><div class="ic">${on?x.ic:'?'}</div><div class="tx"><h3>${esc(x.t)}${atxt(x.tag)?`<span class="atag">${esc(atxt(x.tag))}</span>`:''}</h3><p>${esc(atxt(x.d))}</p>${on?`<div class="d">UNLOCKED · ${fmt(AGOT[x.id])}</div>`:n>1&&v!==null&&n<999?`<div class="apg"><i style="width:${Math.min(100,v/n*100)}%"></i></div><div class="d" style="color:#9a9aa4">${Math.min(v,n)} / ${n}</div>`:''}</div></div>`}).join('')}</div></div>`}
+ <div class="atabs">${cats.map(c=>`<button class="${c===ACAT?'on':''} ${c==='REWARDS'?'rw':''}" data-ac="${c}">${c==='REWARDS'?'🎁 REWARDS':c}</button>`).join('')}</div>
+ ${ACAT==='REWARDS'?rewardsHtml():`<div class="alist">${list.map(x=>{const on=!!AGOT[x.id];let v=null;try{v=x.src()}catch(e){}const n=aneed(x);
+  return `<div class="ach ${on?'':'lock'} ${x.sh?'sh':''}"><div class="ic">${on?x.ic:'?'}</div><div class="tx"><h3>${esc(x.t)}${atxt(x.tag)?`<span class="atag">${esc(atxt(x.tag))}</span>`:''}</h3><p>${esc(atxt(x.d))}</p>${on?`<div class="d">UNLOCKED · ${fmt(AGOT[x.id])}</div>`:n>1&&v!==null&&n<999?`<div class="apg"><i style="width:${Math.min(100,v/n*100)}%"></i></div><div class="d" style="color:#9a9aa4">${Math.min(v,n)} / ${n}</div>`:''}</div>${GIFTACH[x.id]&&REW&&REW.on?'<span class="gt">🎁 GIFT</span>':''}</div>`}).join('')}</div>`}</div>`}
 /* a copy of the achievements (with trades and places visited) in the companion folder: back if this browser's storage is cleared */
 function keepAch(){try{window.XDNative&&XDNative.keep&&XDNative.keep(KEEPN,JSON.stringify({a:AGOT,t:+(localStorage.getItem(K('xdtrades'))||0),v:VISITED}))}catch(e){}}
 let KEPT=false;window.XDKeep=(n,o)=>{if(n!==KEEPN||!o||KEPT)return;KEPT=true;let add=0;
@@ -1144,12 +1231,12 @@ $('p3').addEventListener('click',e=>{if(e.target.closest('#dq')){memoKP=!memoKP;
 $('p3').addEventListener('change',e=>{if(e.target.id==='dty'){memoType=e.target.value;dex()}});
 $('p3').onclick=e=>{const f=e.target.closest('.chip2');if(f){if(f.dataset.em)memoEm=!memoEm;else if(f.dataset.g4)memoG4=!memoG4;else if(f.dataset.m)memoMode=SUB.mm=f.dataset.m;else memoFilter=SUB.mf=f.dataset.f;subSave();dex();return}const t=e.target.closest('.ent');if(t)entry(+t.dataset.n)};
 const PAGES=['ph','p0','p1','p2','p3','p4','p5','p6','p7','p8'],TITLES=['POKéMON XD','PARTY','MAP','PURIFICATION','STRATEGY MEMO','GEN 3 TRADE','COMPANION SETTINGS','BATTLE','ACHIEVEMENTS','TIPS'];let cur=0;
-function show(i){closeDex();kset(null);cur=(i+PAGES.length)%PAGES.length;bview(PAGES[cur]==='p6');$('title').textContent=TITLES[cur];if(PAGES[cur]==='ph')home();if(PAGES[cur]==='p4')gen3();if(PAGES[cur]==='p5')settings();if(PAGES[cur]==='p6')battle();if(PAGES[cur]==='p7')achv();if(PAGES[cur]==='p8')tipsPage();$('troph').classList.toggle('off',cur!==0);$('gear').classList.toggle('off',cur!==0);if(PAGES[cur]==='p2')purify();if(PAGES[cur]==='p1')map();if(PAGES[cur]==='p3')dex();$('hb').classList.toggle('on',cur!==0);
+function show(i){closeDex();kset(null);cur=(i+PAGES.length)%PAGES.length;bview(PAGES[cur]==='p6');$('title').textContent=TITLES[cur];if(PAGES[cur]==='ph')home();if(PAGES[cur]==='p4')gen3();if(PAGES[cur]==='p5')settings();if(PAGES[cur]==='p6')battle();if(PAGES[cur]==='p7')achv();if(PAGES[cur]==='p8')tipsPage();$('troph').classList.toggle('off',cur!==0);mailUpdate();$('gear').classList.toggle('off',cur!==0);if(PAGES[cur]==='p2')purify();if(PAGES[cur]==='p1')map();if(PAGES[cur]==='p3')dex();$('hb').classList.toggle('on',cur!==0);
  document.querySelectorAll('.pg').forEach(b=>b.setAttribute('aria-selected',+b.dataset.p===cur));
  document.querySelectorAll('.panel').forEach(p=>p.classList.toggle('on',p.id===PAGES[cur]));
  try{localStorage.setItem('xdpage',cur)}catch(e){}}
 document.querySelectorAll('.pg').forEach(b=>b.onclick=()=>show(+b.dataset.p));
-$('pl').onclick=()=>show(cur-1);$('pr').onclick=()=>show(cur+1);$('hb').onclick=()=>show(0);$('gear').onclick=()=>show(6);$('troph').onclick=()=>show(8);
+$('pl').onclick=()=>show(cur-1);$('pr').onclick=()=>show(cur+1);$('hb').onclick=()=>show(0);$('gear').onclick=()=>show(6);$('troph').onclick=()=>show(8);$('mailb').onclick=()=>mailSheet();
 $('p0').onclick=e=>{const t=e.target.closest('[data-ptab]');if(t){ptab=SUB.pt=t.dataset.ptab;subSave();party();return}const s=e.target.closest('.slot');if(s){sel=+s.dataset.i;party()}};
 /* controller shortcuts from the app (Select held + B / L / R; XdActivity.java) */
 window.XDKey=k=>{if(k==='up'||k==='dn'||k==='lt'||k==='rt'){kmove(k);return}
@@ -1182,11 +1269,11 @@ const load=(f,id)=>{const o=$(id);if(o)o.remove();const sc=document.createElemen
 if(location.protocol!=='https:'){
  load('party.js','feed');let pt=0;setInterval(()=>{if(!SET.lite||++pt%2===0)load('party.js','feed')},1000);
  load('entries.js','entf');load('keep_'+KEEPN+'.js','keepf');setTimeout(()=>{if(!KEPT){KEPT=true;keepAch()}},8000);
- const slow=()=>{load('rom.js','romf');if(!dexLoaded)load('dex.js','dexf');load('memo.js','memof');load('status.js','statf');load('models.js','modf');load('where.js','wheref');load('orre.js','orref');load('orre_map.js','omapf');load('items.js','itemsf');load('gba.js','gbaf');load('purify.js','purf');load('story.js','storyf');load('premake.js','pref');load('slot.js','slotf');load('opts.js','optf')};
+ const slow=()=>{load('rom.js','romf');if(!dexLoaded)load('dex.js','dexf');load('memo.js','memof');load('status.js','statf');load('models.js','modf');load('where.js','wheref');load('orre.js','orref');load('orre_map.js','omapf');load('items.js','itemsf');load('gba.js','gbaf');load('purify.js','purf');load('story.js','storyf');load('premake.js','pref');load('slot.js','slotf');load('rewards.js','rewf');load('opts.js','optf')};
 /* battery: battle.js every 0.7 s around battles, otherwise every 1.4 s; the slow files pause while the screen is hidden */
 let bt=0;setInterval(()=>{bt++;if(data.in_battle||(BAT&&BAT.on)||bt%2===0)load('battle.js','batf')},700);slow();let st3=0;setInterval(()=>{if(!document.hidden&&(!SET.lite||++st3%2===0))slow()},3000);
 }
-function statusText(){return 'Companion status (tap the ball 3 times to close)\npage: companion-20 · v'+VER+(BLD?' build '+BLD:'')+'\n\n'+(STATUS?JSON.stringify(STATUS,null,1):'status.js not written yet')+'\n\ndex: '+(dexLoaded?Object.keys(DEX).length+' species, '+Object.values(DEX).filter(d=>d.n>=1&&d.n<=386&&!(d.mv||[]).length).length+' without level-up moves':'not loaded')+'\nentries: '+(ENT?Object.keys(ENT).length+' (Emerald ROM)':ROMST&&!ROMST.ok?'ROM refused: '+ROMST.msg:'none')+'\nmemo: '+data.memo.length+' entries\npieces: '+PIECES+'\npage errors: '+(PERR.length?'\n '+PERR.join('\n '):'none')}
+function statusText(){return 'Companion status (tap the ball 3 times to close)\npage: companion-21 · v'+VER+(BLD?' build '+BLD:'')+'\n\n'+(STATUS?JSON.stringify(STATUS,null,1):'status.js not written yet')+'\n\ndex: '+(dexLoaded?Object.keys(DEX).length+' species, '+Object.values(DEX).filter(d=>d.n>=1&&d.n<=386&&!(d.mv||[]).length).length+' without level-up moves':'not loaded')+'\nentries: '+(ENT?Object.keys(ENT).length+' (Emerald ROM)':ROMST&&!ROMST.ok?'ROM refused: '+ROMST.msg:'none')+'\nmemo: '+data.memo.length+' entries\npieces: '+PIECES+'\npage errors: '+(PERR.length?'\n '+PERR.join('\n '):'none')}
 let taps=0;$('ball').onclick=()=>{if(++taps<3)return setTimeout(()=>taps=0,900);taps=0;const p=$('stat');
  if(p.classList.toggle('on')){p.innerHTML='<button class="rep" data-rep="1">SAVE A REPORT</button>';p.append(document.createTextNode(statusText()))}};
 $('stat').addEventListener('click',e=>{if(!e.target.closest('[data-rep]'))return;let extra='';try{extra='\n\nsettings: '+JSON.stringify(SET)+'\nachievements: '+Object.keys(AGOT).length+'\nbattle: '+JSON.stringify(BAT||null).slice(0,3000)+'\ngba: '+(GBA?JSON.stringify({game:GBA.game,err:GBA.err||'',res:GBA.res||null}):'none')}catch(x){}

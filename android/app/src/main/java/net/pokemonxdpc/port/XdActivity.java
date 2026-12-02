@@ -281,14 +281,15 @@ public final class XdActivity extends BorealisActivity implements DisplayManager
              .append(", Android ").append(android.os.Build.VERSION.RELEASE).append("\n\n");
             b.append("==== companion page ====\n").append(pageText).append("\n\n");
             /* the test kit's MAP UNOWN ROOMS: one line per room (walkable ground, packed) */
-            File places = new File(folder, "unown_places.txt");
-            if (places.isFile() && places.length() > 0 && places.length() < 65536) {
+            for (String pn : new String[] {"unown_places.txt", "legend_places.txt"}) {
+                File places = new File(folder, pn);
+                if (!places.isFile() || places.length() <= 0 || places.length() >= 65536) continue;
                 try {
                     byte[] pb = new byte[(int) places.length()];
                     try (java.io.DataInputStream in = new java.io.DataInputStream(new java.io.FileInputStream(places))) { in.readFully(pb); }
-                    b.append("==== unown_places.txt ====\n").append(new String(pb, "UTF-8")).append("\n");
+                    b.append("==== ").append(pn).append(" ====\n").append(new String(pb, "UTF-8")).append("\n");
                 } catch (Exception e) {
-                    b.append("(unown_places.txt could not be read: ").append(e.getMessage()).append(")\n\n");
+                    b.append("(").append(pn).append(" could not be read: ").append(e.getMessage()).append(")\n\n");
                 }
             }
             File maps = new File(folder, "unown_maps.txt");

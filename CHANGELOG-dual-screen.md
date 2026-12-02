@@ -5,6 +5,9 @@ The version is in `DS_VERSION`. Each push to `dual-screen` builds that version; 
 ## v0.5.7.4
 ### New
 - **Test kit: PLACE HERE** under UNOWN AROUND ORRE: walk to a hiding spot, face it, tap a letter, and that Unown stands five steps in front of you (any room). Places are kept between runs and sent with SAVE A REPORT, to become the real spots. "Undo all places" puts them back.
+- **Test kit: ROOMS:** one warp button for every mapped room (33, from the Outskirt Stand to Citadark).
+- **Test kit: PLACE A LEGENDARY HERE:** face a spot and tap a legendary; it appears in front of you at the chosen size (×0.5 to ×3), with no battle, so you can judge the fit. "Take it away" removes it. The last place of each is sent with SAVE A REPORT.
+- **Placed Unown appear right away** instead of after leaving the room.
 
 ### Fixed
 - **A beaten Unown or legendary** came straight back after the battle (the battle reloads the room). It now stays away until you've been somewhere else.

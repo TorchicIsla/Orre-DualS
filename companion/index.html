@@ -578,7 +578,7 @@ body.bounce .bx .bi img{animation-name:bif4;animation-duration:.88s}
 <script src="sample.js" onerror="0"></script>
 <script>
 {
-const VER='0.5.4',BLD='';
+const VER='0.5.5',BLD='';
 /* Pokémon XD or Pokémon XG (the game says which): each keeps its own achievements, places, trades and made faces */
 const ED=(()=>{try{return localStorage.getItem('xded')==='xg'?'xg':'xd'}catch(e){return 'xd'}})(),K=k=>ED==='xg'?k+'_xg':k,FD=ED==='xg'?'faces_xg/':'faces/',KEEPN=ED==='xg'?'achxg':'ach';
 function edition(ed){if(ed!=='xg'&&ed!=='xd'||ed===ED)return false;try{localStorage.setItem('xded',ed);if(localStorage.getItem('xded')!==ed)return false}catch(e){return false}location.reload();return true}
@@ -1047,7 +1047,7 @@ function kitSheet(keep){const st=$('stage');const old=st.querySelector('.sheet')
  Last developer action: <b>${esc(KIT.last||'—')}</b></div>
  <div class="kh">RESET</div><div class="kb">${B('data-kv="reset"','Gifts &amp; rewards again','this save, and overrides off')}</div>
  ${res?`<div class="kres">${esc(res.msg)}</div>`:KITN?'<div class="kres">Waiting for you to stand still in the field…</div>':''}`;
- st.insertAdjacentHTML('beforeend',`<div class="sheet fit kit"><h2>TEST KIT</h2><div class="sub">DEVELOPER MENU ON · 0.5.0</div><div class="body tx">${body}</div><div class="yn"><button data-shok="1">CLOSE</button></div></div>`);
+ st.insertAdjacentHTML('beforeend',`<div class="sheet fit kit"><h2>TEST KIT</h2><div class="sub">DEVELOPER MENU ON · ${VER}</div><div class="body tx">${body}</div><div class="yn"><button data-shok="1">CLOSE</button></div></div>`);
  if(top)st.querySelector('.sheet.kit .body').scrollTop=top}
 $('stage').addEventListener('click',e=>{if(!e.target.closest('.sheet.kit'))return;const t=e.target.closest('button');if(!t)return;
  if(t.dataset.ks){kitAsk('story '+t.dataset.ks);return}if(t.dataset.kv){kitAsk(t.dataset.kv);return}

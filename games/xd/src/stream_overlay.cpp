@@ -1833,13 +1833,14 @@ struct SurveyState {
   std::vector<uint32_t> rooms;
   size_t next = 0;
   uint32_t waiting = 0, home = 0;
-  int since = 0, wait = 0;
+  int since = 0, wait = 0, skips = 0;
+  uint32_t skipRoom = 0;
   std::string text;
   bool written = true;
 };
 SurveyState sSurvey;
 const char* const kSurveyAreas[] = {"outskirt", "hq lab", "gateon", "agate", "cipher lab", "pyrite", "rock", "oasis", "cave",
-                                    "mt. battle", "phenac", "libra", "kaminko", "snagem", "realgam", "key lair", "colosseum", "citadark"};
+                                    "phenac", "libra", "kaminko", "snagem", "realgam", "key lair", "colosseum", "citadark"};
 std::string Lower(std::string t) {
   for (char& c : t) c = static_cast<char>(std::tolower(static_cast<unsigned char>(c)));
   return t;
@@ -1920,7 +1921,7 @@ void SurveyTick(int tick) {
       line += b;
     }
     SurveyNote(line);
-    sv.waiting = 0;
+    sv.waiting = 0, sv.skips = 0;
   } else if (sv.wait > 360 && GSfloorIsFloorPushed()) {
     /* a story scene took over (a room put on top of the room, like the Hexagon Brothers' scenes): every warp is refused
        until it ends, so stop here */
@@ -1930,6 +1931,13 @@ void SurveyTick(int tick) {
   } else if (sv.wait > 360) {
     SurveyNote("0x" + [&] { char b[12]; std::snprintf(b, sizeof b, "%X", static_cast<unsigned>(sv.waiting)); return std::string(b); }() + " skipped (no warp in 6 s; now in 0x" +
                [&] { char b[12]; std::snprintf(b, sizeof b, "%X", static_cast<unsigned>(cur)); return std::string(b); }() + ")");
+    /* three skips in a row in the same room: the game stopped taking warps there (Mt. Battle did that), so stop */
+    sv.skips = sv.skipRoom == cur ? sv.skips + 1 : 1;
+    sv.skipRoom = cur;
+    if (sv.skips >= 3) {
+      SurveyNote("stopped: warps stopped working in this room. Restart the game; the survey can run again (rooms already noted are kept in this report).");
+      sv.on = false;
+    }
     sv.waiting = 0;
   }
 }

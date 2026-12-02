@@ -2,6 +2,10 @@
 
 The version is in `DS_VERSION`. Each push to `dual-screen` builds that version; its section below becomes the release notes on GitHub. Raise the version for a new release; a rebuild of the same version replaces that release's APK.
 
+## v0.5.5
+### Changed
+- **Test kit: ROOM SURVEY** leaves out Mt. Battle (the game stopped taking warps there) and stops when warps stop working, instead of skipping every room after.
+
 ## v0.5.4
 ### Changed
 - **Test kit: ROOM SURVEY** visits only the rooms you walk in (story-scene rooms left out), skips a room after 6 seconds, shows which room it waits for, and stops with a note when a story scene takes over (run it on a post-game save).

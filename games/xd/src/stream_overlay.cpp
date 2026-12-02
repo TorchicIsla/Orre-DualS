@@ -14,6 +14,7 @@
 #include "xd_user_folder.h"
 #include "xd_pc_boxes.h"
 #include "xd_save_ext.h"
+#include "xd_pda_mail.h"
 #include <zlib.h>
 #include <xd_save.h>
 
@@ -1343,9 +1344,10 @@ const SlotGame kSlotGames[5] = {
     {"Emerald",
      {{359, 331, 324, 77, 185, 161, 0, 0}, {349, R_ + 252, 370, 341, 226, 170, 366, 0}, {371, 374, 353, 200, 215, 163, 104, 0}}},
     {"FireRed",
-     {{R_ + 4, 23, R_ + 140, R_ + 142, R_ + 138, 236, 209, 0}, {43, 25, R_ + 1, 79, 172, 116, 0, 0}, {35, 63, 39, 238, 174, 0, 0, 0}}},
+     {{R_ + 4, 23, R_ + 140, R_ + 142, R_ + 138, 236, 209, 0}, {43, 25, R_ + 1, 79, 172, 116, 0, 0}, {35, 63, 39, 238, 174, 132, R_ + 137, 0}}},  // 0.5.8: Ditto and a rare Porygon at the Cave
     {"LeafGreen",
-     {{345, 84, 336, 352, 234, 241, 0, 0}, {R_ + 357, 69, 223, 339, 120, R_ + 7, 0, 0}, {358, 235, 173, 201, 66, 312, 0, 0}}},
+     {{345, 84, 336, 352, 234, 241, 29, 0}, {R_ + 357, 69, 223, 339, 120, R_ + 7, R_ + 147, 0},  // 0.5.8: Nidoran♀ at the Rock, a rare Dratini at the Oasis
+      {358, 235, 173, 201, 66, 312, 0, 0}}},
 };
 /* story steps (speedrun.cpp kSplits): 9 the Snagem boss, 10 the Key Lair admin, 13 Greevil (the end) */
 struct RumorDef {
@@ -1400,6 +1402,7 @@ struct RewardWorld {
   int rumor = -1;            // kRumors index of the live rumor (one game at a time: at most one)
   bool force = false;        // the test kit forced that rumor (no game in the slot or story needed)
   bool legends = true;       // the legendaries at their homes (companion setting legends=0 turns them off)
+  bool pdamail = true;       // Duking's letters as real P★DA mail (companion setting pdamail=0 turns them off)
   bool relicanth = false;    // Relicanth visits the Oasis Poké Spot (the player has a Wailord of their own, no Relicanth of their own yet)
 };
 RewardWorld sWorld;
@@ -1564,6 +1567,7 @@ void RewardsTick(int tick, bool quiet) {
     while (f && std::getline(f, line))
       if (line.rfind("slot=1", 0) == 0) w.setting = true;
       else if (line.rfind("legends=0", 0) == 0) w.legends = false;
+      else if (line.rfind("pdamail=0", 0) == 0) w.pdamail = false;
   }
   const std::string gameName = SlotGameOfEntries();
   for (int g = 0; g < 5; g++)
@@ -1642,21 +1646,24 @@ void RewardsTick(int tick, bool quiet) {
     for (int i = 0; i < 13; i++) all &= got(i);
     unlock(13, all);
   }
+  const uint32_t chainLive = live;  // unlocked by the chains (the test kit's unlock sends no letter)
   if (sKitRumor >= 0 && sKitRumor < homeCount && !w.xg) live |= 1u << sKitRumor;  // the test kit: even if caught already
   PortXD_LegendHomes(homeRow, live & ~(sKitRumor >= 0 ? here & ~(1u << sKitRumor) : here));
   if (sKitRumor >= 0 && got(sKitRumor)) PortXD_LegendHomesSetCaught(here & ~(1u << sKitRumor));  // forced: back for another test
-  /* rumors (the companion's Rewards page): the four old ids, now read from the homes */
-  std::string rumors;
-  for (int k = 0; k < 4; k++) {
-    const RumorDef& r = kRumors[k];
-    int h = -1;
+  /* Duking's letter for each unlocked legendary, as real mail in the P★DA (pda_mail.cpp), once */
+  if (w.pdamail && !w.xg)
     for (int i = 0; i < homeCount; i++)
-      if (PortXD_LegendHomeNat(i) == r.nat) h = i;
-    const bool isLive = h >= 0 && ((live >> h) & 1) && !got(h);
-    if (isLive && w.rumor < 0) w.rumor = k, w.force = sKitRumor == h;
-    rumors += std::string(k ? "," : "") + "{\"id\":\"" + r.id + "\",\"nat\":" + JNum(r.nat) + ",\"row\":" + JNum(w.rowOf.count(r.nat) ? w.rowOf[r.nat] : 0) +
-              ",\"game\":\"" + kSlotGames[r.game].name + "\",\"spot\":" + JNum(r.spot) + ",\"level\":" + JNum(r.level) + ",\"story\":" + (afterStory ? "1" : "0") +
-              ",\"birds\":" + JNum(r.birds ? birds : -1) + ",\"live\":" + (isLive ? "1" : "0") + ",\"caught\":" + (h >= 0 && got(h) ? "1" : "0") + "}";
+      if (((chainLive >> i) & 1) && !got(i)) PortXD_MailDeliver(i);
+  /* rumors (the companion: SPECIAL page, Duking's mail on Home): one per home */
+  std::string rumors;
+  for (int i = 0; i < homeCount && i < kHomeIdCount; i++) {
+    const int nat = PortXD_LegendHomeNat(i);
+    const bool isLive = ((live >> i) & 1) && !got(i);
+    for (int k = 0; k < 4; k++)
+      if (kRumors[k].nat == nat && isLive && w.rumor < 0) w.rumor = k, w.force = sKitRumor == i;
+    rumors += std::string(i ? "," : "") + "{\"id\":\"" + kHomeIds[i] + "\",\"nat\":" + JNum(nat) + ",\"row\":" + JNum(homeRow[i]) + ",\"live\":" + (isLive ? "1" : "0") +
+              ",\"caught\":" + (got(i) ? "1" : "0") + ",\"test\":" + (sKitRumor == i ? "1" : "0") + ",\"birds\":" + JNum(birds) + ",\"story\":" + (afterStory ? "1" : "0") +
+              ",\"keylair\":" + (afterKeyLair ? "1" : "0") + ",\"keys\":" + JNum((wailord ? 1 : 0) + (relicanth ? 2 : 0)) + "}";
   }
   /* gifts: Jirachi (Mt. Battle's 100 in one run), Mew (every Pokemon XD itself gives, caught), Celebi (every Shadow Pokemon purified) */
   std::set<u16> gives;
@@ -1776,8 +1783,7 @@ void RewardsTick(int tick, bool quiet) {
     gamesWith += have > 0 ? 1 : 0;
     if (need > 0 && (bestGame < 0 || have * bestNeed > bestHave * need)) bestHave = have, bestNeed = need, bestGame = g;
   }
-  int rumorsCaught = 0;
-  for (const RumorDef& r : kRumors) rumorsCaught += hasCaught(r.nat) ? 1 : 0;
+  const int rumorsCaught = __builtin_popcount(PortXD_LegendHomesCaught());  // legendaries caught at their homes
   const std::string guests = "{\"all\":" + JNum(guestAll) + ",\"rare\":" + JNum(guestRare) + ",\"games\":" + JNum(gamesWith) + ",\"best\":[" + JNum(bestHave) + "," +
                              JNum(bestNeed) + "," + JsonString(bestGame >= 0 ? kSlotGames[bestGame].name : "") + "],\"rumors\":" + JNum(rumorsCaught) + "}";
   std::string gifts;

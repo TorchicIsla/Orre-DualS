@@ -5,6 +5,7 @@ The version is in `DS_VERSION`. Each push to `dual-screen` builds that version; 
 ## v0.5.7.1
 ### Fixed
 - **The game didn't start on 0.5.7:** Unown around Orre looked for its room before the game had loaded any, right at startup. It now waits until you're in the game.
+- **Unown around Orre:** leaving a room while its Unown was still appearing could stop Unown from appearing anywhere until a restart.
 - **Bottom screen:** it now hides when the app goes to the background or the device sleeps, and comes back on the same page when you return.
 
 ## v0.5.7

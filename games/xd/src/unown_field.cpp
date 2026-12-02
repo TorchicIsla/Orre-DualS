@@ -110,6 +110,7 @@ struct State {
   int battleSpot = -1;
   UfVec at{}, face{};
   uint16_t prevButtons = 0;
+  uint32_t gen = 0, startGen = 0;  // gen: +1 per room change; a thread started in an older room does nothing
 } S;
 
 bool On() {
@@ -123,9 +124,12 @@ bool On() {
 }
 
 int32_t SpawnThread() {
+  const uint32_t mine = S.startGen;
+  if (mine != S.gen || S.spot < 0) return 1;  // the room changed before it ran (that change already cleared loading)
   const Spot& sp = kSpots[S.spot];
   const uint16_t model = static_cast<uint16_t>(static_cast<uint32_t>(pokemonGetStatus(nullptr, kUnownRow, 0x66, 0)));
   void* seq = model != 0 ? Sequence_LoadPokemon(model, static_cast<uint32_t>(sp.letter - 'A'), false) : nullptr;
+  if (mine != S.gen) return 1;  // left the room while the model loaded: it went with that room
   void* m = seq != nullptr ? Sequence_GetGSmodel(seq) : nullptr;
   if (m != nullptr) {
     UfVec scale{kScale, kScale, kScale};
@@ -145,6 +149,7 @@ int32_t SpawnThread() {
 }
 
 int32_t HideThread() {
+  if (S.startGen != S.gen) return 1;
   if (S.seq != nullptr) Sequence_SetVisibility(S.seq, false);
   S.seq = nullptr;
   S.loading = false;
@@ -152,6 +157,7 @@ int32_t HideThread() {
 }
 
 int32_t BattleThread() {
+  if (S.startGen != S.gen || S.battleSpot < 0) return 1;
   const Spot& sp = kSpots[S.battleSpot];
   const uint32_t row = PortXD_WildRowOfSpot(3);
   const bool armed = row != 0 && PortXD_WildArmRnd(kUnownRow, sp.level, RndOfLetter(sp.letter - 'A')) != 0;
@@ -166,6 +172,7 @@ int32_t BattleThread() {
 
 bool Start(int32_t (*fn)()) {
   S.loading = true;
+  S.startGen = S.gen;
   if (GSthreadCreate(1, static_cast<uint32_t>(GSfloorGetCurrentFloorGroupID()), 0x4000, 1, 1, reinterpret_cast<void*>(fn)) != nullptr) return true;
   S.loading = false;
   return false;
@@ -197,6 +204,7 @@ extern "C" void PortXD_UnownFieldFrame(void) {
   }
   if (room != S.room) {  // a new room: its memory went with the old one, so the model is only forgotten
     S.room = room, S.steady = 0, S.spot = -1, S.seq = nullptr, S.wantBattle = false;
+    S.gen++, S.loading = false;  // a load still running for the old room is dropped (it would otherwise block this room)
     return;
   }
   if (S.loading || room == 0) return;

@@ -18,6 +18,7 @@
 #include <algorithm>
 #include <cmath>
 #include <cstdint>
+#include <ctime>
 #include <cstdio>
 #include <string>
 #include <vector>
@@ -83,9 +84,18 @@ const Spot kSpots[] = {
 constexpr int kSpotCount = static_cast<int>(sizeof kSpots / sizeof kSpots[0]);
 
 /* the personality value that gives a letter (Gen 3: the low two bits of each byte, read as a number, mod 28) */
+/* a personality value whose letter is `letter` (the low two bits of each byte spell it: pokemonGetAnnonKatati). The rest is
+   random, so nature, gender and the rest vary like a real wild one; and it is never 0, which the battle takes as "no value
+   given" and rolls its own (that made every A come out as some other letter). */
 uint32_t RndOfLetter(int letter) {
-  return (static_cast<uint32_t>((letter >> 6) & 3) << 24) | (static_cast<uint32_t>((letter >> 4) & 3) << 16) |
-         (static_cast<uint32_t>((letter >> 2) & 3) << 8) | static_cast<uint32_t>(letter & 3);
+  const uint32_t bits = (static_cast<uint32_t>((letter >> 6) & 3) << 24) | (static_cast<uint32_t>((letter >> 4) & 3) << 16) |
+                        (static_cast<uint32_t>((letter >> 2) & 3) << 8) | static_cast<uint32_t>(letter & 3);
+  static uint32_t seed = 0x2545F491u;
+  seed ^= static_cast<uint32_t>(GSfloorGetCurrent()) * 0x9E3779B9u + static_cast<uint32_t>(std::clock());
+  seed ^= seed << 13, seed ^= seed >> 17, seed ^= seed << 5;
+  uint32_t rnd = (seed & 0xFCFCFCFCu) | bits;
+  if (rnd == 0) rnd = 0x04u;
+  return rnd;
 }
 
 uint32_t sCaught = 0;  // bit per spot index, saved

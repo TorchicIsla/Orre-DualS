@@ -2,6 +2,10 @@
 
 The version is in `DS_VERSION`. Each push to `dual-screen` builds that version; its section below becomes the release notes on GitHub. Raise the version for a new release; a rebuild of the same version replaces that release's APK.
 
+## v0.5.7.3
+### Fixed
+- **Unown around Orre:** the A Unown came out as a random letter (its letter's value was 0, which the battle treats as "pick one yourself"). Every letter now comes out right, and the rest of the Unown (nature, gender) varies like a real wild one.
+
 ## v0.5.7.2
 ### Changed
 - **Unown around Orre:** the Unown are much smaller (×1.5 instead of ×4); how close you can stand and press A follows the size.

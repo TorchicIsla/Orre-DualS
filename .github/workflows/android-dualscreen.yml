@@ -1,7 +1,7 @@
 # Android dual-screen build (personal fork). Builds the game for arm64 with the NDK, packs the APK with Gradle
 # (android/), and publishes it as a versioned release on this repository's Releases page: the version is in DS_VERSION
 # and the release notes are that version's section of CHANGELOG-dual-screen.md. A rebuild of the same version replaces
-# its APK and notes; a new version makes a new release (older ones stay).
+# its APK and notes; a new version makes a new draft release (older ones stay; publish a draft yourself on the Releases page).
 #
 # Runs on every push to the dual-screen branch, or by hand (Actions > Android dual-screen build > Run workflow).
 # Every run also pushes its logs to the branch "ci-logs" (logs/<run number>/), so they can be read with plain git.
@@ -198,7 +198,8 @@ jobs:
             gh release upload "$TAG" "$APK" --clobber
             gh release edit "$TAG" --title "ORRE DS v$VER" --notes-file notes.md
           else
-            gh release create "$TAG" "$APK" --target "$GITHUB_SHA" --title "ORRE DS v$VER" --notes-file notes.md --latest
+            # a new version is made as a draft: only you see it until you publish it on the Releases page
+            gh release create "$TAG" "$APK" --target "$GITHUB_SHA" --title "ORRE DS v$VER" --notes-file notes.md --draft
           fi
 
       - name: Push the logs to the ci-logs branch (always)

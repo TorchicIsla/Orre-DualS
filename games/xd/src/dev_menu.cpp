@@ -34,6 +34,8 @@ u32 GSflagGet(u32 id);
 void GSflagSet(u32 id, u32 value);
 u16* GSmsgGetGSchar(u32 key);
 u8 fightIsFight(void);
+const char* PortXD_FieldMonTest(int row, int variant, int scaleTenths); // field_mon_test.cpp
+void PortXD_FieldMonFrame(void);
 void PortXD_ScriptRunPending(void);
 s32 PortXD_ScriptLuaCall(const char* name, s32 a, s32 b, s32 c, s32* out);
 u32 PortXD_TakePendingBattle(void);
@@ -361,6 +363,13 @@ void Perform(const std::string& action) {
     }
     dbgMenuFlagSetEtc(best);
     sStatus = "kstory: story point " + std::to_string(best) + " (story " + std::to_string(etc[best].flagValue) + ")";
+  } else if (k == "fieldmon") {
+    /* the test kit's field Pokemon test (field_mon_test.cpp): "fieldmon <row> <variant> <scale x10>", row 0 removes it */
+    if (fightIsFight()) {
+      sStatus = "fieldmon: not in a battle";
+      return;
+    }
+    sStatus = PortXD_FieldMonTest(static_cast<int>(Num(w, 1, 0)), static_cast<int>(Num(w, 2, 0)), static_cast<int>(Num(w, 3, 10)));
   } else if (k == "caughtlist") {
     int n = 0;
     for (size_t i = 1; i < w.size(); i++) {
@@ -1421,6 +1430,7 @@ void PortXD_DevMenuToggle(void) {
 }
 
 void PortXD_DevMenuFrame(void) {
+  PortXD_FieldMonFrame();
   if (!sReplayChecked) {
     CheckReplay();
   }

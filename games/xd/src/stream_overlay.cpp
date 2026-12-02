@@ -1839,7 +1839,7 @@ void KitTick(int tick, bool quiet) {
     const bool safe = quiet && windowGetActiveID() == 0 && !PortMenu_Active() && !PortMenu_Pending() && !PortXD_PcTradeBusy() &&
                       floordata != nullptr && GSfloorGetCurrent() != 0;
     const std::string v = got >= 2 ? verb : "";
-    const bool field = v == "story" || v == "mt100" || v == "caughtxd" || v == "give" || v == "guest";
+    const bool field = v == "story" || v == "mt100" || v == "caughtxd" || v == "give" || v == "guest" || v == "fieldmon" || v == "unown";
     std::string msg;
     bool ok = false, done = true;
     const auto send = [&](const std::string& action) {
@@ -1889,6 +1889,19 @@ void KitTick(int tick, bool quiet) {
         if (ok) msg = "Sent to the game: to your party, or your PC if the party is full.";
       }
       sRewardsNow = true;
+    } else if (v == "fieldmon" || v == "unown") {
+      /* the field Pokemon test (overworld Unown research): "unown <letter 0-27> <scale x10>", "fieldmon <row> <scale x10>",
+         "fieldmon 0" removes it */
+      long row = std::strtol(a, nullptr, 10), variant = 0, scale = std::strtol(b, nullptr, 10);
+      if (v == "unown") {
+        variant = row;
+        const auto it = sWorld.rowOf.find(201);
+        row = it != sWorld.rowOf.end() ? it->second : 201;
+      }
+      if (scale < 1 || scale > 100) scale = 10;
+      if (row < 0 || (pokemon_data_number != nullptr && row >= static_cast<long>(*pokemon_data_number)) || variant < 0 || variant > 27) msg = "No such Pokémon.";
+      else send("fieldmon " + std::to_string(row) + " " + std::to_string(variant) + " " + std::to_string(scale)),
+             msg = ok ? (row ? "Sent: the Pokémon should stand in front of you. Tell me what you see." : "Removed.") : msg;
     } else if (v == "forcegift") {
       const std::string id = a;
       sKitGift = id == "off" ? 0 : static_cast<uint8_t>(sKitGift | (id == "jirachi" ? 1 : id == "mew" ? 2 : id == "celebi" ? 4 : 0));

@@ -1017,7 +1017,7 @@ $('p5').addEventListener('click',e=>{const st=e.target.closest('[data-stab]');if
  const bk=e.target.closest('[data-bk]');if(bk){backup(bk.dataset.bk);return}const b=e.target.closest('[data-set]');if(!b)return;const k=b.dataset.set;SET[k]=!SET[k];sendSettings();settings();if(k==='tips')home()});
 sendSettings();
 /* ---- 0.5.0 test kit: only with the developer menu on (kit.js on); each button asks the game (companion_kit.txt) ---- */
-var KITLIST=false,KIT=null,KITN=0,KITLV=+(SUB.klv||30),KITSH=false,KITROW=0; /* var: settings() above may run first */
+var KITFZ=10,KITLIST=false,KIT=null,KITN=0,KITLV=+(SUB.klv||30),KITSH=false,KITROW=0; /* var: settings() above may run first */
 const KSTORY=[['HQ Lab kidnapper',100],['Agate elder',270],['Cipher Lab',350],['Poké Spot dancer',480],['Pyrite agent',490],['Phenac Stadium',580],['The robot',680],['S.S. Libra',730],['Outskirt dancer',770],['Snagem Hideout','800','Groudon'],['Cipher Key Lair','860','Kyogre'],['Citadark admins',900],['Citadark trio',940],['The end',960,'Rayquaza, Ho-Oh']];
 const KLEVELS=[['Start',10],['HQ Lab',12],['Agate Village',15],['Cipher Lab',22],['Poké Spots',24],['Pyrite Town',26],['Phenac Stadium',30],['The robot',34],['S.S. Libra',36],['Outskirts',38],['Snagem Hideout',42],['Cipher Key Lair',46],['Citadark Isle',52],['The end',55],['Post-game',60],['Mt. Battle',70],['Max',100]];
 window.XDKit=o=>{if(!o)return;const was=KIT?(KIT.on?1:0)+(KIT.next?2:0):-1;KIT=o;if(PAGES[cur]==='p5'&&(o.on?1:0)+(o.next?2:0)!==was)settings();if(document.querySelector('.sheet.kit'))kitSheet(true)};
@@ -1036,6 +1036,9 @@ function kitSheet(keep){const st=$('stage');const old=st.querySelector('.sheet')
  <div class="kb">${KLEVELS.map(l=>B(`data-klv="${l[1]}"`,'Lv '+l[1],l[0],l[1]===KITLV)).join('')}</div>
  <div class="kb">${B('data-ksh="1"','★ Shiny','',KITSH)}${B('data-kgive="1"','ADD','moves for that level')}</div>
  <div class="kh">GBA SLOT GUESTS · at that level</div><div class="kb">${['Ruby','Sapphire','Emerald','FireRed','LeafGreen'].map((g,k)=>B(`data-kg="${k}"`,g,'a guest')+B(`data-kg="${k}" data-kr="1"`,g+' ★','a rare guest')).join('')}</div>
+ <div class="kh">FIELD POKéMON TEST · overworld Unown research</div><div class="kd" style="margin-bottom:8px">Puts a Pokémon's 3D model in this room, in front of you. Look at its size, lighting and animation, then take a photo or a report.</div>
+ <div class="kb">${[['A',0],['B',1],['U',20],['!',26],['?',27]].map(u=>B(`data-kfm="unown ${u[1]}"`,'Unown '+u[0])).join('')}${B('data-kfm="picked"','The picked Pokémon','from the list above')}${B('data-kfm="fieldmon 0 10"','Remove')}</div>
+ <div class="kb" style="margin-top:8px">${[5,10,20,40].map(z=>B(`data-kfz="${z}"`,'Size ×'+(z/10),'',KITFZ===z)).join('')}</div>
  <div class="kh">CHECKS</div><div class="kd">Box icons: <b>${ic.state===3?'done':ic.state===1?'reading…':ic.state===2?'archive not found':'not started'}</b> · ${ic.made|0} pictures, ${ic.failed|0} missing<br><small>${esc(ic.note||'')}</small><br>
  Reward items found on your disc: <b>${it.filter(x=>x[1]).length} / ${it.length}</b><br>${it.map(x=>`<span class="${x[1]?'y':'n'}">${x[1]?'✓':'✗'} ${esc(x[1]?x[2]:x[0])}</span>`).join(' · ')}<br>
  Last developer action: <b>${esc(KIT.last||'—')}</b></div>
@@ -1048,6 +1051,8 @@ $('stage').addEventListener('click',e=>{if(!e.target.closest('.sheet.kit'))retur
  if(t.dataset.ksh){KITSH=!KITSH;kitSheet(true);return}
  if(t.dataset.kpick){KITLIST=!KITLIST;kitSheet(true);return}if(t.dataset.kpk){KITROW=+t.dataset.kpk;KITLIST=false;kitSheet(true);return}if(t.dataset.klv){KITLV=+t.dataset.klv;SUB.klv=KITLV;subSave();kitSheet(true);return}
  if(t.dataset.kgive){const r=KITROW;if(r)kitAsk(`give ${r} ${KITLV}${KITSH?' shiny':''}`);return}
+ if(t.dataset.kfz){KITFZ=+t.dataset.kfz;kitSheet(true);return}
+ if(t.dataset.kfm){const f=t.dataset.kfm;if(f==='picked'){if(KITROW)kitAsk(`fieldmon ${KITROW} ${KITFZ}`)}else if(f.startsWith('unown'))kitAsk(`${f} ${KITFZ}`);else kitAsk(f);return}
  if(t.dataset.kg){kitAsk(`guest ${t.dataset.kg} ${KITLV}${t.dataset.kr?' rare':''}`);return}});
 /* ---- battle page (companion_battle.cpp): shows itself when a battle starts ---- */
 let BAT=null,BV='top',BPICK=null,BASK=null,BN=0,BMSG='',BCLS='',BEFORE=0;

@@ -7,6 +7,9 @@ The version is in `DS_VERSION`. Each push to `dual-screen` builds that version; 
 - **Cries on the summary** (SETTINGS ▸ Audio, on in Enhanced): a Pokémon's cry when its summary opens and when you switch to another with left/right. The original game plays none there; Original keeps it that way.
 - **Smooth box icons** (SETTINGS, right under the cries; on in Enhanced): the companion's box icons play their three frames 1-2-3-2, so they rock back and forth instead of jumping back to the first frame.
 
+- **Test kit:** a FIELD POKéMON TEST that puts a Pokémon's 3D model in the room in front of you (Unown letters, or any Pokémon), for research on Pokémon standing in the field.
+- **Mystery Gift Celebi** now asks for every story Shadow Pokémon purified, the same count as the game's own ending; More Shadow Pokémon's Mt. Battle extras have achievements of their own.
+
 ### Fixed
 - **Box icons flashing:** when the Strategy Memo or the party redrew, the face pictures flashed in for a moment before the icons came back.
 - **A crash when picking from a list on the companion** (the Strategy Memo's TYPE filter, and the test kit's Pokémon and level): Android can't open its pop-up lists on the second screen and closed the game. They are lists in the page now.

@@ -3,6 +3,9 @@
 The version is in `DS_VERSION`. Each push to `dual-screen` builds that version; its section below becomes the release notes on GitHub. Raise the version for a new release; a rebuild of the same version replaces that release's APK.
 
 ## v0.5.7.3
+### Changed
+- **Party:** the six-card view is gone; the Party page opens straight on a Pokémon's summary, with the six along the top.
+
 ### New
 - **Rumor legendaries stand at their Poké Spot:** when a rumor is live, Groudon, Kyogre, Rayquaza or Ho-Oh is standing at its spot. Walk up and press A; no snacks needed (snacks still bring the usual visitors). Caught: gone for good. Beaten: back the next time you come. Ran: it stays.
 - **Duking's rumor mails and tips:** new text throughout. The mail's facts say to walk up to it.

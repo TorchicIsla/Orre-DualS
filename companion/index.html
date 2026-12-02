@@ -660,7 +660,7 @@ function statsTab(m){const N=['HP','ATTACK','DEFENSE','SP. ATK','SP. DEF','SPEED
  return `<div class="sth tx"><span></span><span></span><span>STAT</span><span>IV</span><span>EV</span></div>`+N.map((n,i)=>{const c=i===m.nu?'up':i===m.nd?'dn':'';
   return `<div class="mv tx stl ${c}"><span>${n}${c==='up'?' ▲':c==='dn'?' ▼':''}</span><span class="sb"><i style="width:${Math.min(100,(m.stats[i]||0)/2.55)}%"></i></span><span>${m.stats[i]??'--'}</span><span>${m.iv?m.iv[i]:'--'}</span><span>${m.ev?m.ev[i]:'--'}</span></div>`}).join('');}
 /* the party as six cards with XD's box icons (layout B); a card opens the summary below (moves, stats, the 3D model) */
-let PVIEW='grid';
+let PVIEW='one'; /* 0.5.8: the six-card view is gone (user: it doesn't make sense to have); the party opens on a summary */
 function party(){if(PVIEW==='grid')return partyGrid();partyOne()}
 function partyGrid(){const P=data.party||[];
  const cards=P.map((x,i)=>{const p=pct(x.hp,x.max_hp),st=ST[x.status];
@@ -681,7 +681,7 @@ function partyOne(){
  const mv=m.moves?m.moves.concat(Array(4).fill(null)).slice(0,4).map(x=>x&&!Array.isArray(x)?[x.name,x.type,x.pp,x.max_pp,x.cat]:x).map(x=>x?`<div class="mv tx"><span>${esc(x[0])}</span><span class="tys"><span class="ty" style="background:${tyc(x[1])||'#555'}">${esc((x[1]||'').toUpperCase())}</span>${catTag(x[4])}</span><span class="pp">${x[2]==null?'--':x[2]+'/'+x[3]}</span></div>`:'<div class="mv" style="color:#555">-----</div>').join('')
   :'<div class="mv" style="color:#888">No move data from the game yet.</div>';
  const line=m.nature?`<div class="mv tx" style="border:0"><span><span class="hl">${esc(m.nature.toUpperCase())}</span> nature${m.met?`, <span class="hl">${esc(m.met.toUpperCase())}</span> (met)`:''}.</span></div>`:'';
- $('p0').innerHTML=`<button class="ptback" data-pback="1">◀ ALL SIX</button><div class="strip">${strip}</div>
+ $('p0').innerHTML=`<div class="strip">${strip}</div>
  <div class="mid"><div class="frame info"><div class="hd tx"><span class="lv">Lv${m.level??''}</span><span>${esc(m.name)}</span>${gen(m.g)}${m.shiny?'<span class="shy">★</span>':''}${capped(m)?`<span class="capc">CAP ${OPTS.cap}</span>`:''}</div><div class="pic">${modelBox(m.row,m)}</div></div>
  <div class="rows">${row('HP',`<div class="hpw"><div class="hpl">HP</div><div class="trk"><div class="fill ${hc(p)}" style="width:${p}%"></div></div><span class="nums">${m.hp}/${m.max_hp}</span></div>`)}
  ${row('TYPE',types)}

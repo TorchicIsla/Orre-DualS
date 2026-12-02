@@ -181,7 +181,7 @@ jobs:
           tail -n 80 logs/gradle.log
           ls -la android/app/build/outputs/apk/release/ >> logs/gradle.log 2>&1
           [ $rc = 0 ] || exit $rc
-          cp android/app/build/outputs/apk/release/*arm64*.apk "Pokemon-XD-DualScreen-v$(tr -d ' \r\n' < DS_VERSION).apk"
+          cp android/app/build/outputs/apk/release/*arm64*.apk "ORRE-DS-v$(tr -d ' \r\n' < DS_VERSION).apk"
 
       - name: Publish the release (version from DS_VERSION, notes from CHANGELOG-dual-screen.md)
         env:
@@ -190,16 +190,18 @@ jobs:
           set -eu
           VER="$(tr -d ' \r\n' < DS_VERSION)"
           TAG="ds-v$VER"
-          APK="Pokemon-XD-DualScreen-v$VER.apk"
+          APK="ORRE-DS-v$VER.apk"
+          # GitHub turns spaces in a file name into dots, so the file keeps dashes and the list shows this label
+          ASSET="$APK#ORRE - DS v$VER"
           awk -v h="## v$VER" 'index($0,h)==1{on=1;next} on&&/^## v/{exit} on' CHANGELOG-dual-screen.md > notes.md || true
           [ -s notes.md ] || echo "No notes for v$VER yet." > notes.md
           printf '\n---\nBuild %s, commit %s. Personal build: export your saves before installing.\n' "${{ github.run_number }}" "${GITHUB_SHA::10}" >> notes.md
           if gh release view "$TAG" >/dev/null 2>&1; then
-            gh release upload "$TAG" "$APK" --clobber
-            gh release edit "$TAG" --title "ORRE DS v$VER" --notes-file notes.md
+            gh release upload "$TAG" "$ASSET" --clobber
+            gh release edit "$TAG" --title "ORRE - DS v$VER" --notes-file notes.md
           else
             # a new version is made as a draft: only you see it until you publish it on the Releases page
-            gh release create "$TAG" "$APK" --target "$GITHUB_SHA" --title "ORRE DS v$VER" --notes-file notes.md --draft
+            gh release create "$TAG" "$ASSET" --target "$GITHUB_SHA" --title "ORRE - DS v$VER" --notes-file notes.md --draft
           fi
 
       - name: Push the logs to the ci-logs branch (always)

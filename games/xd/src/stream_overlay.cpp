@@ -1572,7 +1572,7 @@ void RewardsTick(int tick, bool quiet) {
     const RumorDef& r = kRumors[k];
     const bool story = PortXD_StoryStep(r.step, nullptr, nullptr) == 1 && (!r.birds || birds >= 3);
     const bool got = hasCaught(r.nat);
-    const bool forced = sKitRumor == k && !w.xg && !got && w.rowOf.count(r.nat) != 0;
+    const bool forced = sKitRumor == k && !w.xg && w.rowOf.count(r.nat) != 0;  // the test kit: even if one is caught already
     const bool live = forced || (!w.xg && w.setting && w.boss && w.game == r.game && story && !got && w.rowOf.count(r.nat) != 0);
     if (live) w.rumor = k, w.force = forced;
     rumors += std::string(k ? "," : "") + "{\"id\":\"" + r.id + "\",\"nat\":" + JNum(r.nat) + ",\"row\":" + JNum(w.rowOf.count(r.nat) ? w.rowOf[r.nat] : 0) +

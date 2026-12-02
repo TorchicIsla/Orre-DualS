@@ -2,6 +2,11 @@
 
 The version is in `DS_VERSION`. Each push to `dual-screen` builds that version; its section below becomes the release notes on GitHub. Raise the version for a new release; a rebuild of the same version replaces that release's APK.
 
+## v0.5.7.4
+### Fixed
+- **Legendaries at the Poké Spots:** the spot's Unown (X at the Rock, Q at the Oasis) showed up instead of the legendary. The rumor is read every few seconds and the Unown appeared first; now the Unown makes way as soon as the legendary's rumor is live.
+- **Test kit:** a forced rumor shows its legendary even if this save has already caught one.
+
 ## v0.5.7.3
 ### Changed
 - **Party:** the six-card view is gone; the Party page opens straight on a Pokémon's summary, with the six along the top.

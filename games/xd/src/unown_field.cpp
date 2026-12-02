@@ -277,6 +277,13 @@ extern "C" void PortXD_UnownFieldFrame(void) {
     return;
   }
   if (S.loading || room == 0) return;
+  /* the rumor became live after this room's Unown appeared (the rewards are read every few seconds, the room's Pokémon
+     after 0.75 s): the Unown makes way for the legendary (0.5.7.3 showed Unown X and Q at the Rock and Oasis instead) */
+  if (sLegend.row != 0 && !sLegend.caught && sLegend.room == static_cast<uint16_t>(room) && S.spot >= 0 && S.spot != kLegend &&
+      S.seq != nullptr && !S.afterBattle && !S.inBattle) {
+    Start(&HideThread), S.spot = -1, S.steady = 44;  // the legendary next frame
+    return;
+  }
   /* the rumor ended (caught, or the game left the slot): its legendary goes */
   if (S.spot == kLegend && S.seq != nullptr && (sLegend.row == 0 || sLegend.room != static_cast<uint16_t>(room)) && !S.afterBattle) {
     Start(&HideThread), S.spot = -1;
@@ -346,6 +353,7 @@ extern "C" void PortXD_UnownOnCaught(void* pokemon) {
    1 Oasis, 2 Cave); row 0 when no rumor is live */
 extern "C" void PortXD_LegendSet(int row, int level, int pokeSpot) {
   const uint16_t r = static_cast<uint16_t>(row > 0 ? row : 0);
+  if (r != sLegend.row) std::fprintf(stderr, "[legend] live: row %u at Poke Spot %d (Lv %d)\n", static_cast<unsigned>(r), pokeSpot, level);
   if (r != sLegend.row) sLegend.caught = false;
   sLegend.row = r;
   sLegend.level = static_cast<uint8_t>(std::clamp(level, 1, 100));

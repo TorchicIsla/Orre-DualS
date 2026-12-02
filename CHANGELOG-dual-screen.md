@@ -3,6 +3,14 @@
 The version is in `DS_VERSION`. Each push to `dual-screen` builds that version; its section below becomes the release notes on GitHub. Raise the version for a new release; a rebuild of the same version replaces that release's APK.
 
 ## v0.5.7.3
+### New
+- **Rumor legendaries stand at their Poké Spot:** when a rumor is live, Groudon, Kyogre, Rayquaza or Ho-Oh is standing at its spot. Walk up and press A; no snacks needed (snacks still bring the usual visitors). Caught: gone for good. Beaten: back the next time you come. Ran: it stays.
+- **Duking's rumor mails and tips:** new text throughout. The mail's facts say to walk up to it.
+- **Battle page:** each Pokémon gets its face picture (as on the top screen), types and status; your six as Poké Balls; RUN or CALL across the bottom. The COMPANION button is gone.
+- **⚔ BATTLE button** in the header on every other page while a battle is on, back to the battle page.
+- **Unown faces:** each Unown shows its own letter's face (the "U" placeholder is gone); the Pokédex and other lists show A's.
+- **Test kit:** under RUMORS, Go to Rock / Oasis / Cave and legendary SIZE buttons.
+
 ### Fixed
 - **Unown around Orre:** a caught or beaten Unown now goes away after the battle (it stayed, and could be battled again). A beaten one is back the next time you enter its room; a caught one is gone for good. If you run, it stays.
 - **Unown around Orre:** it's solid again at the smaller size (at ×1.5 you could walk into it).

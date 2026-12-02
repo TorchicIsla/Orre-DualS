@@ -79,6 +79,9 @@ bool PortXD_DevMenuOn(void);
 bool GSfloorIsFloorPushed(void);
 uint32_t PortXD_UnownCaughtMask(void);
 void PortXD_UnownSetScale(int tenths);
+void PortXD_LegendSet(int row, int level, int pokeSpot);
+void PortXD_LegendSetScale(int tenths);
+int PortXD_LegendScaleTenths(void);
 int PortXD_UnownScaleTenths(void);
 struct PortXD_WalkHit {
   float height;
@@ -258,6 +261,7 @@ struct WriteJob {
 };
 struct FaceJob {
   uint16_t row = 0;
+  int letter = -1;  // Unown: one face per letter, faces/201_L<n>_small.png (0 A .. 27 ?)
   std::vector<uint8_t> rgba;
   int w = 0, h = 0;
   bool shiny = false;
@@ -678,7 +682,7 @@ void ThreadMain() {
       lk.unlock();
       std::error_code ec;
       fs::create_directories(sFolder / FacesDir(), ec);
-      const std::string n = std::to_string(j.row);
+      const std::string n = j.letter >= 0 ? std::to_string(j.row) + "_L" + std::to_string(j.letter) : std::to_string(j.row);
       bool changed = false;
       if (j.rgba.empty()) {
         for (int sh = 0; sh < 2; sh++) {
@@ -699,10 +703,17 @@ void ThreadMain() {
           }
         }
       } else {
-        const bool have = [&] {
+        const bool have = j.letter < 0 && [&] {
           std::lock_guard<std::mutex> g(sMu);
           return (j.shiny ? sSmallShinyHave : sSmallHave).count(j.row) != 0;
         }();
+        if (j.letter >= 0) {  // an Unown letter: just the picture
+          if (engine::hdtex::WritePngRgba(sFolder / FacesDir() / (n + (j.shiny ? "_small_shiny.png" : "_small.png")), static_cast<uint32_t>(j.w), static_cast<uint32_t>(j.h), j.rgba.data()))
+            changed = true;
+          lk.lock();
+          if (changed) sFaceVersion++;
+          continue;
+        }
         if (!have && engine::hdtex::WritePngRgba(sFolder / FacesDir() / (n + (j.shiny ? "_small_shiny.png" : "_small.png")), static_cast<uint32_t>(j.w), static_cast<uint32_t>(j.h), j.rgba.data())) {
           std::lock_guard<std::mutex> g(sMu);
           (j.shiny ? sSmallShinyHave : sSmallHave).insert(j.row);
@@ -820,12 +831,24 @@ bool DiscFaceTexture(u32 texID, std::vector<uint8_t>& rgba, int& w, int& h) {
   return false;
 }
 
+bool FaceOfId(uint16_t row, uint16_t faceId, int letter);
+/* Unown has no face of its own in its species row: the game picks one per letter (menuFace.cpp unknown_face_id_tbl, face
+   0x305 + letter, the shiny one 0x321 + letter). The species' face is A's; each letter's goes to faces/201_L<n>_small.png. */
 void TryGameFace(uint16_t row) {
   if (pokemon_data == nullptr || pokemon_data_number == nullptr || row >= *pokemon_data_number || poke_face == nullptr || poke_face_number == nullptr) return;
-  const uint16_t faceId = pokemon_data[row].cgData[0].spriteId;
-  if (faceId == 0 || faceId >= *poke_face_number) return;
+  if (row == 201) {
+    static uint32_t lettersDone = 0;
+    for (int k = 0; k < 28; k++)
+      if (!((lettersDone >> k) & 1) && FaceOfId(row, static_cast<uint16_t>(0x305 + k), k)) lettersDone |= 1u << k;
+    FaceOfId(row, 0x305, -1);
+    return;
+  }
+  FaceOfId(row, pokemon_data[row].cgData[0].spriteId, -1);
+}
+bool FaceOfId(uint16_t row, uint16_t faceId, int letter) {
+  if (faceId == 0 || faceId >= *poke_face_number) return false;
   const u32 texID = static_cast<const MenuFaceData*>(poke_face)[faceId].texID;
-  if (texID == 0) return;
+  if (texID == 0) return false;
   std::vector<uint8_t> all;
   int w = 0, h = 0;
   const auto* tex = menuFaceSearchEnable(faceId) == 1 ? static_cast<const GStexture*>(GSresGetResourceAllGroup(texID)) : nullptr;
@@ -837,7 +860,7 @@ void TryGameFace(uint16_t row) {
     all.assign(static_cast<size_t>(w) * h * 4, 0);
     if (data == nullptr || w == 0 || h == 0 || !PortGX_DecodeTexture(data, w, h, fmt, tex->tlutData, tlutFmt, all.data())) all.clear();
   }
-  if (all.empty() && !DiscFaceTexture(texID, all, w, h)) return;
+  if (all.empty() && !DiscFaceTexture(texID, all, w, h)) return false;
   if (w > 42 && w % 42 == 0 && h % 42 == 0) {
     const int tile = 42;
     std::vector<uint8_t> first(static_cast<size_t>(tile) * h * 4);
@@ -851,6 +874,7 @@ void TryGameFace(uint16_t row) {
   for (int k = 0; k < (sheet ? 2 : 1); k++) {
     FaceJob j;
     j.row = row;
+    j.letter = letter;
     j.w = w;
     j.h = part;
     j.shiny = k == 1;
@@ -858,6 +882,7 @@ void TryGameFace(uint16_t row) {
     sFaceJobs.push_back(std::move(j));
   }
   sCv.notify_one();
+  return true;
 }
 
 void WantFace(uint16_t row) {
@@ -1554,6 +1579,13 @@ void RewardsTick(int tick, bool quiet) {
               ",\"game\":\"" + kSlotGames[r.game].name + "\",\"spot\":" + JNum(r.spot) + ",\"level\":" + JNum(r.level) + ",\"story\":" + (story ? "1" : "0") +
               ",\"birds\":" + JNum(r.birds ? birds : -1) + ",\"live\":" + (live ? "1" : "0") + ",\"caught\":" + (got ? "1" : "0") + "}";
   }
+  /* 0.5.8: the live rumor's legendary stands at its Poké Spot (unown_field.cpp), instead of visiting the snack tray */
+  if (w.rumor >= 0) {
+    const RumorDef& r = kRumors[w.rumor];
+    PortXD_LegendSet(static_cast<int>(w.rowOf[r.nat]), r.level, r.spot);
+  } else {
+    PortXD_LegendSet(0, 0, 0);
+  }
   /* gifts: Jirachi (Mt. Battle's 100 in one run), Mew (every Pokemon XD itself gives, caught), Celebi (every Shadow Pokemon purified) */
   std::set<u16> gives;
   std::vector<u16> starters;
@@ -1749,7 +1781,7 @@ void SlotTick(int tick) {
         pick[0] = rare[h % rare.size()];
       }
     }
-    const bool rumorHere = (on || w.force) && w.rumor >= 0 && kRumors[w.rumor].spot == sp;
+    const bool rumorHere = false;  // 0.5.8: the rumor's legendary stands at the spot (PortXD_LegendSet), not at the snack tray
     const bool live = on && pick[0] != 0;
     u32 total = 0;
     for (u32 p : original[sp]) total += p;
@@ -2294,6 +2326,11 @@ void KitTick(int tick, bool quiet) {
       char letter = 0;
       if (!PortXD_UnownSpot(static_cast<int>(std::strtol(a, nullptr, 10)), &room, &entrance, &letter)) msg = "No such Unown spot.";
       else send("warp " + std::to_string(room) + " " + std::to_string(entrance)), msg = ok ? std::string("Warped to Unown ") + letter + "'s room: it should stand a few steps ahead." : msg;
+    } else if (v == "lsize") {
+      PortXD_LegendSetScale(static_cast<int>(std::strtol(a, nullptr, 10)));
+      const int t = PortXD_LegendScaleTenths();
+      ok = true, msg = "Legendary size ×" + std::to_string(t / 10) + (t % 10 ? "." + std::to_string(t % 10) : "") + " (until the game closes).";
+      std::fprintf(stderr, "[legend] size x%.1f\n", t / 10.0);
     } else if (v == "usize") {
       PortXD_UnownSetScale(static_cast<int>(std::strtol(a, nullptr, 10)));
       const int t = PortXD_UnownScaleTenths();
@@ -2384,7 +2421,7 @@ void KitTick(int tick, bool quiet) {
     t += ",\"story\":" + JNum(static_cast<int>(story)) + ",\"icons\":{\"state\":" + JNum(sIcons.state) + ",\"made\":" + JNum(sIcons.made + sIcons.have) +
          ",\"failed\":" + JNum(sIcons.failed) + ",\"note\":" + JsonString(sIcons.note) + "},\"items\":[" + items + "],\"gift\":" + JNum(sKitGift) +
          ",\"rumor\":" + JsonString(sKitRumor >= 0 ? kRumors[sKitRumor].id : "") + ",\"last\":" + JsonString(last ? last : "") +
-         ",\"res\":" + (sKitResult.empty() ? "null" : sKitResult) + ",\"unown\":" + JNum(static_cast<int>(PortXD_UnownCaughtMask())) + ",\"usize\":" + JNum(PortXD_UnownScaleTenths()) + ",\"uletters\":\"" +
+         ",\"res\":" + (sKitResult.empty() ? "null" : sKitResult) + ",\"unown\":" + JNum(static_cast<int>(PortXD_UnownCaughtMask())) + ",\"usize\":" + JNum(PortXD_UnownScaleTenths()) + ",\"lsize\":" + JNum(PortXD_LegendScaleTenths()) + ",\"uletters\":\"" +
          [] { std::string l; int room = 0, ent = 0; char c = 0; for (int i = 0; PortXD_UnownSpot(i, &room, &ent, &c); i++) l += c; return l; }() + "\"";
   }
   t += "});\n";

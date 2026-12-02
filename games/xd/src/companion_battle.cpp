@@ -32,6 +32,8 @@
 
 extern "C" {
 uint8_t fightFloor_GetFightKindNigeruFlag(void* floor); /* 1: this battle can be run from (the menu shows RUN) */
+int PortXD_UnownLetterOf(uint32_t rnd);
+uint32_t pokemonBiosGetRnd(void*);
 void PortVideo_SetFrameDrawer(void (*draw)());
 void PortMenu_PictureRect(float* x, float* y, float* scale);
 float PortXD_GameTextWidth(const char* text, float scale);
@@ -317,6 +319,12 @@ const xd::savestate::BytesFeature sCompanionBattleState(
     });
 }
 
+/* an Unown's letter (0 A .. 27 ?), for its face picture on the companion */
+std::string LetterJson(uint16_t row, void* poke) {
+  if (row != 201 || poke == nullptr) return "";
+  return ",\"letter\":" + std::to_string(PortXD_UnownLetterOf(pokemonBiosGetRnd(poke)));
+}
+
 extern "C" void PortXD_CompanionBattle(const char* dirText, int tick) {
   if (dirText == nullptr || dirText[0] == 0) return;
   if (!sHooked) {
@@ -429,7 +437,7 @@ extern "C" void PortXD_CompanionBattle(const char* dirText, int tick) {
       std::snprintf(b, sizeof b, "{\"k\":%u,\"row\":%u,\"lv\":%u,\"hp\":%u,\"max\":%u,\"st\":%u,\"shadow\":%d,\"out\":%d,\"cant\":%d,\"name\":",
                     k + 1, row, pokemonBiosGetLevel(poke), pokemon_GetHp(poke) & 0xFFFF, pokemon_GetMaxHp(poke) & 0xFFFF,
                     pokemonGetJoutaiDataId(poke), pokemonIsDarkPokemon(poke) != 0 ? 1 : 0, out ? 1 : 0, cant ? 1 : 0);
-      t += std::string(n++ ? "," : "") + b + Esc(MonText(poke)) + ",\"mv\":" + MovesJson(poke) + "}";
+      t += std::string(n++ ? "," : "") + b + Esc(MonText(poke)) + ",\"mv\":" + MovesJson(poke) + LetterJson(row, poke) + "}";
     }
     t += "],\"foes\":[";
     for (uint16_t i = 0; i < nFoes && i < 8; i++) {
@@ -440,6 +448,7 @@ extern "C" void PortXD_CompanionBattle(const char* dirText, int tick) {
                     pokemonBiosGetPokemonDataId(p), pokemonBiosGetLevel(p), pokemon_GetHp(p) & 0xFFFF, pokemon_GetMaxHp(p) & 0xFFFF,
                     pokemonIsDarkPokemon(p) != 0 ? 1 : 0, pokemonGetJoutaiDataId(p));
       t += b;
+      if (pokemonBiosGetPokemonDataId(p) == 201) t.insert(t.size() - 1, LetterJson(201, p));
     }
     t += "]";
     if (sPend.kind != 0) t += ",\"busy\":" + std::to_string(sPend.nonce);

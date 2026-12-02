@@ -260,6 +260,18 @@ body{display:grid;place-items:center;font-family:var(--f);color:var(--ink);-webk
 .homebtn{display:none;margin-left:auto;height:62px;padding:0 28px;border-radius:31px;border:0;background:#111;color:#fff;font:800 26px var(--f);box-shadow:inset 0 0 0 3px #6a6a70}
 .homebtn.on{display:block}
 .bsides{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+.bside{position:relative}.bm{display:flex;align-items:center;gap:16px;padding:14px 16px;background:#0b0b0d}.bm+.bm{border-top:2px solid #000}
+.bside .bm .t,.bside.foe .bm .t{height:auto;padding:0;background:none;margin-bottom:10px;font:800 26px var(--f);box-shadow:none}.bmi{flex:1;min-width:0}
+.pf.bfc{width:84px;height:84px;border-radius:50%;flex:none;font-size:34px;box-shadow:inset 0 0 0 3px #6a6a70,0 0 0 3px #000;background:radial-gradient(circle at 50% 40%,#3a3a44,#111)}
+.bm.one{padding:26px 20px 40px}.bm.one .pf.bfc{width:132px;height:132px;font-size:54px}.bside .bm.one .t{font-size:32px}
+.bside.foe .pf.bfc{box-shadow:inset 0 0 0 3px #8a4ee0,0 0 0 3px #000}.bm.sh .pf.bfc{box-shadow:inset 0 0 0 3px #b77dff,0 0 14px rgba(150,70,255,.7)}
+.bsub{display:flex;gap:6px;flex-wrap:wrap;align-items:center}.bsub .ty{padding:3px 10px;border-radius:5px;font:800 15px var(--f);color:#fff;text-shadow:1px 1px 0 #000}
+.bsub .st{padding:3px 10px;border-radius:5px;font:800 15px var(--f);background:#000;color:#ffd84a;box-shadow:inset 0 0 0 2px #ffd84a}
+.bballs{position:absolute;right:16px;bottom:12px;display:flex;gap:5px;z-index:1}.bballs i{width:18px;height:18px;border-radius:50%;background:linear-gradient(180deg,#ff4a44 0 45%,#111 45% 55%,#f2f2f4 55%);box-shadow:0 0 0 2px #000}
+.bballs i.out{filter:grayscale(1) brightness(.55)}.bballs i.no{background:none;box-shadow:inset 0 0 0 2px #555}
+.bc.wide{grid-column:1/-1}.bgrid .bc.wide{height:auto}
+#batb{display:none;height:62px;padding:0 26px;margin-right:12px;border-radius:31px;border:0;color:#fff;font:italic 900 26px var(--f);letter-spacing:1px;text-shadow:2px 2px 0 #000;background:linear-gradient(180deg,#f0423e,#c8161c 60%,#8e0b10);box-shadow:inset 0 0 0 3px #ff9a90,0 0 18px rgba(255,60,50,.6);animation:batp 1.6s ease-in-out infinite}
+#batb.on{display:block}@keyframes batp{50%{box-shadow:inset 0 0 0 3px #ff9a90,0 0 4px rgba(255,60,50,.2)}}
 .bside{border-radius:12px;overflow:hidden;box-shadow:0 0 0 3px #000,0 0 0 5px #55555c}
 .bside .t{height:46px;display:flex;align-items:center;gap:12px;padding:0 16px;background:linear-gradient(180deg,#5a5a60,#36363b);font:800 22px var(--f);text-shadow:1px 2px 0 #000;white-space:nowrap;overflow:hidden}
 .bside .t .lv{color:#ffd84a}.bside .t .tag{margin-left:auto;font:800 15px var(--f);padding:3px 10px;border-radius:4px;background:#000;color:#b77dff;box-shadow:inset 0 0 0 2px #7a2cd6}
@@ -349,7 +361,8 @@ body{display:grid;place-items:center;font-family:var(--f);color:var(--ink);-webk
 .g3exp{height:72px;padding:0 24px;border-radius:36px;border:0;background:#111;color:#fff;font:800 22px var(--f);box-shadow:inset 0 0 0 3px #8c7cff}
 .row3 .tile{display:block;height:360px}.row3 .tile .art{display:block;height:262px;flex:none;margin-bottom:12px}
 .tipbar{margin-top:16px;height:60px;border-radius:16px;background:#050506;box-shadow:inset 0 0 0 3px #6a6a70;display:flex;align-items:center;gap:16px;padding:0 20px;font:600 22px var(--f)}
-.tipbar b{padding:4px 12px;border-radius:8px;background:var(--red);font:800 18px var(--f)}
+.tipbar .tt2{font-style:normal;font-size:20px;line-height:1.12;flex:1;min-width:0}
+.tipbar b{flex:none;padding:4px 12px;border-radius:8px;background:var(--red);font:800 18px var(--f)}
 .orre2{position:absolute;inset:0}
 .chg{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
 .ch{position:relative;border-radius:12px;background:linear-gradient(180deg,#2a2a30,#151518);box-shadow:inset 0 0 0 2px #444;padding:8px;min-height:168px;display:flex;flex-direction:column;align-items:center;gap:4px}
@@ -564,6 +577,7 @@ body.bounce .bx .bi img{animation-name:bif4;animation-duration:.88s}
    <button class="pg" role="tab" data-p="4" aria-label="Strategy Memo">4</button>
   </div>
   <button class="lr" id="pr" aria-label="Next page">R</button>
+  <button id="batb" aria-label="Back to the battle">⚔ BATTLE</button>
   <button class="homebtn" id="hb" aria-label="Home">⌂ HOME</button>
   <button class="gear mailb off" id="mailb" aria-label="P★DA mail">✉<i id="mailn" style="display:none"></i></button>
   <button class="gear" id="troph" aria-label="Achievements" style="margin-left:auto;margin-right:12px">🏆</button>
@@ -719,7 +733,9 @@ $('p1').onclick=e=>{if(e.target.closest('.zoomable')&&(dragDist>14||pinch))retur
 $('p1').addEventListener('dblclick',()=>{});
 const TIPS=['Walk with Shadow Pokémon in your party: every step opens their hearts a little.','Call to a Shadow Pokémon in battle when it slips into Hyper Mode to bring it back.','Shadow Pokémon gain experience while their hearts are closed, and get it all at once when purified.','Snag a Shadow Pokémon before its trainer\u2019s other Pokémon if your Poké Balls are running low.','The Strategy Memo fills in as you meet Pokémon: check the National view for the gaps.'];
 let tipN=0,PUR=null;window.XDPurify=o=>{if(!o)return;const nb=m=>{if(m&&m.shadow!==undefined&&m.heart_max>0){m.heart=m.heart/m.heart_max*5;m.heart_max=0}};for(const x of o.stages||[])nb(x.shadow);for(const m of o.boxes||[])nb(m);const k=JSON.stringify(o);if(PUR&&k===JSON.stringify(PUR))return;PUR=o;if(PAGES[cur]==='p2')purify()};
-function pface(m,cls=''){return `<span class="pf ${cls}"><span class="lt">${esc((m.name||'?')[0])}</span>${m.row?`<img src="${FD}${m.row}_small.png" alt="" onerror="this.remove()">`:''}</span>`}
+/* Unown: its own letter's face (faces/201_L<n>_small.png), else A's */
+const fsrc=m=>`${FD}${m.row===201&&m.letter>=0?'201_L'+m.letter:m.row}_small.png`;
+function pface(m,cls=''){return `<span class="pf ${cls}"><span class="lt">${esc((m.name||'?')[0])}</span>${m.row?`<img src="${fsrc(m)}" alt="" onerror="${m.row===201&&m.letter>=0?`if(!this.dataset.b){this.dataset.b=1;this.src='${FD}201_small.png'}else `:''}this.remove()">`:''}</span>`}
 /* heart gauge: n = closed bars 0-5, fractions drawn as a part-filled bar (the game's gauge drains smoothly) */
 function bars(n){return [0,1,2,3,4].map(k=>{const f=Math.max(0,Math.min(1,n-k));return `<i>${f>0?`<b style="width:${Math.round(f*100)}%"></b>`:''}</i>`}).join('')}
 const heartTxt=n=>n<=0?'open':Math.round(n*20)+'% closed';
@@ -806,7 +822,7 @@ $('ph').onclick=e=>{if(e.target.closest('[data-next]')){show(9);return}if(e.targ
 function almost(){const out=[];for(const x of (typeof ACH!=='undefined'?ACH:[])){if(AGOT[x.id]||(x.when&&!x.when()))continue;let v=null;try{v=x.src()}catch(e){}const n=aneed(x);
   if(v===null||n<=1||n>=999||v>=n)continue;const left=n-v;if(left<=Math.max(2,Math.ceil(n*.15)))out.push([left,x.t])}
  return out.sort((a,b)=>a[0]-b[0]).slice(0,2)}
-function tipHtml(){const gr=giftReady();if(gr.length)return '<b class="giftt">🎁 GIFT</b>A Mystery Gift is waiting: open 🏆 REWARDS';const rl=mails().filter(r=>r.live);if(rl.length&&tipN%2===0)return '<b class="rumor">RUMOR</b>'+esc(RUMOR[rl[0].id].tip)+' <span style="color:#c9b3ff">✉ P★DA MAIL</span>';const a=tipN%3===2?almost():[];if(a.length)return '<b class="almost">ALMOST</b>'+a.map(x=>`${x[0]} more for <span style="color:#ffd84a">${esc(x[1])}</span>`).join(' · ');return '<b>TIP</b>'+esc(TIPS[tipN%TIPS.length])}
+function tipHtml(){const gr=giftReady();if(gr.length)return '<b class="giftt">🎁 GIFT</b>A Mystery Gift is waiting: open 🏆 REWARDS';const rl=mails().filter(r=>r.live);if(rl.length&&tipN%2===0)return '<b class="rumor">RUMOR</b><i class="tt2">'+esc(RUMOR[rl[0].id].tip)+'</i><span style="color:#c9b3ff;white-space:nowrap">✉ P★DA MAIL</span>';const a=tipN%3===2?almost():[];if(a.length)return '<b class="almost">ALMOST</b>'+a.map(x=>`${x[0]} more for <span style="color:#ffd84a">${esc(x[1])}</span>`).join(' · ');return '<b>TIP</b>'+esc(TIPS[tipN%TIPS.length])}
 setInterval(()=>{tipN++;if(PAGES[cur]==='ph'){const t=document.querySelector('#ph .tipbar');if(t)t.innerHTML=tipHtml()}},12000);
 function tips(){$('p2').innerHTML=data.tips.length?data.tips.map(t=>memo(esc(t[0]),`<span class="tx">${esc(t[1])}</span>`,'tip')).join(''):memo('TIPS','<div class="tx" style="font:600 28px/1.5 var(--f);color:#888">Tips for each area come in a later build.</div>','tip')}
 /* ---- Strategy Memo: met order, or National 1-386 with silhouettes ---- */
@@ -1058,6 +1074,10 @@ function kitSheet(keep){const st=$('stage');const old=st.querySelector('.sheet')
  <div class="kh">STORY POINT · now ${KIT.story|0}</div><div class="kb">${KSTORY.map(k=>B(`data-ks="${k[1]}"`,k[0],k[2]?'rumor: '+k[2]:'',(KIT.story|0)>=+k[1])).join('')}</div>
  <div class="kh">UNLOCKS</div><div class="kb">${B('data-kv="mt100"','Mt. Battle 100','Jirachi')}${B('data-kv="caughtxd"','Catch all XD gives','Mew')}${['jirachi','mew','celebi'].map((g,k)=>B(`data-kv="forcegift ${g}"`,'Force '+g.toUpperCase(),'this session',(gift>>k)&1)).join('')}${gift?B('data-kv="forcegift off"','Gifts: off'):''}</div>
  <div class="kh">RUMORS · this session</div><div class="kb">${['groudon','kyogre','rayquaza','hooh'].map(r=>B(`data-kv="forcerumor ${r}"`,r==='hooh'?'HO-OH':r.toUpperCase(),'at its Poké Spot',KIT.rumor===r)).join('')}${KIT.rumor?B('data-kv="forcerumor off"','Rumor: off'):''}</div>
+ <div class="kd" style="margin:8px 0 4px">0.5.8: a live rumor's legendary stands at its Poké Spot (walk up, press A). Force one above, then go there:</div>
+ <div class="kb">${[['Rock',10],['Oasis',11],['Cave',12]].map(x=>B(`data-kv="uwarp ${x[1]}"`,'Go to '+x[0],'Poké Spot')).join('')}</div>
+ <div class="kd" style="margin:8px 0 4px">Legendary size (back to ×1 when the game closes):</div>
+ <div class="kb">${[5,7,10,13,16,20].map(t=>B(`data-kv="lsize ${t}"`,'×'+t/10,'',(KIT.lsize||10)===t)).join('')}</div>
  <div class="kh">ADD A POKéMON · to your party (or PC)</div>
  <div class="kr"><button class="kpick" data-kpick="1">${(()=>{const d=sp.find(x=>x.i===KITROW);return d?`No.${String(d.n).padStart(3,'0')} ${esc(d.name)} ▾`:'Waiting for the game…'})()}</button>${KITLIST?`<div class="klist">${sp.map(d=>`<button data-kpk="${d.i}" class="${d.i===KITROW?'on':''}">${String(d.n).padStart(3,'0')} ${esc(d.name)}</button>`).join('')}</div>`:''}</div>
  <div class="kb">${KLEVELS.map(l=>B(`data-klv="${l[1]}"`,'Lv '+l[1],l[0],l[1]===KITLV)).join('')}</div>
@@ -1116,7 +1136,7 @@ window.XDBattle=o=>{if(!o)return;const was=BAT&&BAT.on,ww=BAT&&BAT.wait;
  BAT=o;
  if(o.res&&BN&&o.res.n===BN){BN=0;BMSG=o.res.msg;BCLS=o.res.ok?'ok':'bad';if(o.res.ok)BV='top'}
  if(o.on&&!was){BEFORE=cur;BV='top';BMSG='';show(7)}else if(!o.on&&was){BV='top';BASK=null;show(BEFORE||0)}
- if(PAGES[cur]==='p6'&&!$('dexs').classList.contains('on'))battle()};
+ if(PAGES[cur]==='p6'&&!$('dexs').classList.contains('on'))battle();batbUpd()};
 function bsend(kind,sel,target,row){const o=BAT||{},P=bteam(o),me=P.find(m=>m.k===row);
  if(kind==='m'&&me){const x=(me.moves||[]).map(mvA)[sel];const f=(o.foes||[])[target];BCHOSE=x?`${esc(me.name)}: <b>${esc(x[0])}</b>${(o.foes||[]).length>1&&f?' on '+esc(bname(f.row)):''}`:''}
  else if(kind==='s'){const m=P.find(t=>t.slot===sel);BCHOSE=m?`Switch to <b>${esc(m.name)}</b>`:''}else BCHOSE='';
@@ -1125,7 +1145,7 @@ function bhp(hp,max,pct){const p=max?Math.max(0,Math.min(100,hp/max*100)):0;retu
 function bname(row){return DEX&&DEX[row]?DEX[row].name:'#'+row}
 const mvA=x=>Array.isArray(x)?x:[x.name,x.type,x.pp,x.max_pp];
 /* our side: the battle's own team (battle.js team; k = place + 1, the switch index), else the story party (older data) */
-function bteam(o){if(o&&o.team&&o.team.length)return o.team.map(t=>({k:t.k,slot:t.k-1,row:t.row,name:t.name||bname(t.row),level:t.lv,hp:t.hp,max_hp:t.max,on_field:!!t.out&&t.hp>0,
+function bteam(o){if(o&&o.team&&o.team.length)return o.team.map(t=>({k:t.k,slot:t.k-1,row:t.row,letter:t.letter??-1,name:t.name||bname(t.row),level:t.lv,hp:t.hp,max_hp:t.max,on_field:!!t.out&&t.hp>0,
   shadow:!!t.shadow,egg:false,cant:!!t.cant,status:STN[t.st]||'',types:DEX&&DEX[t.row]?[...new Set((DEX[t.row].t||[]).map(String))]:[],moves:t.mv||[]}));
  return (data.party||[]).map(m=>Object.assign({},m,{k:(m.slot|0)+1}))}
 let BVIEW=null;function bview(on){if(BVIEW===on)return;BVIEW=on;try{window.XDNative&&XDNative.battle&&XDNative.battle(`v,${on?1:0},0,0,0`)}catch(e){}}
@@ -1133,19 +1153,23 @@ function battle(){const el=$('p6');if(!el)return;const o=BAT;
  if(!o||!o.on){el.innerHTML=memo('BATTLE','<div class="tx" style="font:600 26px var(--f);color:#888">Not in a battle. This page opens by itself when one starts.</div>');return}
  const P=bteam(o),mine=P.filter(m=>m.on_field),askRow=o.ask||(o.ours&&o.ours[0])||0;
  const me=P.find(m=>m.on_field&&m.k===askRow)||mine[0];const foes=o.foes||[];
- const ourBox=mine.map(m=>`<div class="t">${esc(m.name)} <span class="lv">Lv${m.level}</span>${m.k===askRow&&mine.length>1?'<span class="tag" style="color:#ffd84a;box-shadow:inset 0 0 0 2px #ffd84a">CHOOSING</span>':''}</div><div class="b">${bhp(m.hp,m.max_hp)}<div class="bsub">${esc((m.types||[]).join(' · '))}${m.status?' · '+esc(m.status.toUpperCase()):''}</div></div>`).join('')||'<div class="b">—</div>';
- const foeBox=foes.map(f=>`<div class="t">${esc(bname(f.row))} <span class="lv">Lv${f.lv}</span>${f.shadow?'<span class="tag">SHADOW</span>':''}</div><div class="b">${bhp(f.hp,f.max,1)}<div class="bsub">${STN[f.st]||''}</div></div>`).join('')||'<div class="b">—</div>';
- const sides=BV==='moves'?'':`<div class="bsides"><div class="bside">${ourBox}</div><div class="bside foe">${foeBox}</div></div>`;
+ /* 0.5.8: each Pokémon on the field with its face picture (as on the top screen's HP boxes), types, status; our six as balls */
+ const one=mine.length<2&&foes.length<2;
+ const brow=(nm,row,lv,tag,hp,max,pct,sub,cls,letter)=>`<div class="bm ${one?'one':''} ${cls||''}">${pface({name:nm,row,letter:letter??-1},'bfc')}<div class="bmi"><div class="t">${esc(nm)} <span class="lv">Lv${lv}</span>${tag}</div>${bhp(hp,max,pct)}<div class="bsub">${sub}</div></div></div>`;
+ const tyS=row=>{const t=DEX&&DEX[row]?[...new Set((DEX[row].t||[]).map(String))]:[];return t.map(x=>`<span class="ty" style="background:${tyc(x)}">${esc(String(x).toUpperCase())}</span>`).join('')};
+ const ourBox=mine.map(m=>brow(m.name,m.row,m.level,m.k===askRow&&mine.length>1?'<span class="tag" style="color:#ffd84a;box-shadow:inset 0 0 0 2px #ffd84a">CHOOSING</span>':'',m.hp,m.max_hp,0,`${tyS(m.row)}${m.status?`<span class="st">${esc(m.status.toUpperCase())}</span>`:''}`,'',m.letter)).join('')||'<div class="bm">—</div>';
+ const foeBox=foes.map(f=>brow(bname(f.row),f.row,f.lv,f.shadow?'<span class="tag">SHADOW</span>':'',f.hp,f.max,1,`${tyS(f.row)}${STN[f.st]?`<span class="st">${STN[f.st]}</span>`:''}`,f.shadow?'sh':'',f.letter)).join('')||'<div class="bm">—</div>';
+ const balls=`<div class="bballs">${[0,1,2,3,4,5].map(i=>{const m=P[i];return `<i class="${!m?'no':m.hp<=0?'out':m.cant||m.egg?'no':''}"></i>`}).join('')}</div>`;
+ const sides=BV==='moves'?'':`<div class="bsides"><div class="bside">${balls}${ourBox}</div><div class="bside foe">${foeBox}</div></div>`;
  const ready=o.wait&&!BN&&!o.online,dis=ready?'':'disabled';
  let body='';
  if(BV==='top'){const sh=foes.some(f=>f.shadow);
-  body=`<div class="bgrid">
+  body=`<div class="bgrid" style="grid-template-rows:205px 205px 130px">
   <button class="bc" data-b="moves" ${dis}><div class="lab">FIGHT</div><div class="bv">${me?esc((me.moves||[]).map(x=>mvA(x)[0]).join(' · ')):''}</div></button>
   <button class="bc" data-b="team" ${dis}><div class="lab">POKéMON</div><div class="bv">Switch · ${P.filter(m=>!m.on_field&&m.hp>0&&!m.egg&&!m.cant).length} can come in</div></button>
   <button class="bc" data-b="t1" ${dis}><div class="lab">BAG</div><div class="bv">Opens your bag on the top screen</div></button>
   <button class="bc dark" data-b="t1" ${sh&&ready?'':'disabled'}><div class="lab">SNAG</div><div class="bv">${sh?'Opens your Poké Balls on the top screen':'Only against a Shadow Pokémon'}</div></button>
-  <button class="bc grey" data-b="t3" ${dis}><div class="lab">${o.run?'RUN':'CALL'}</div><div class="bv">${o.run?'Get away (not from trainers)':'Snap a Pokémon out of Hyper Mode'}</div></button>
-  <button class="bc grey" data-b="home"><div class="lab">COMPANION</div><div class="bv">Back to the home screen</div></button></div>`}
+  <button class="bc grey wide" data-b="t3" ${dis}><div class="lab">${o.run?'RUN':'CALL'}</div><div class="bv">${o.run?'Get away from this battle':'Snap a Pokémon out of Hyper Mode'}</div></button></div>`}
  else if(BV==='moves'){const mv=(me&&me.moves||[]).map(mvA);
   body=`<div class="bgrid" style="grid-auto-rows:330px">${[0,1,2,3].map(k=>{const x=mv[k];if(!x)return `<button class="bc grey" disabled><div class="lab">—</div><div class="bv"></div></button>`;
    const sh=String(x[1]).toUpperCase().includes('SHADOW'),status=x[5]===0;const ms=status?[]:foes.map(f=>mult(x[1],f.row)).filter(v=>v!==null);const m=ms.length?Math.max(...ms):null;
@@ -1228,14 +1252,14 @@ function storyNext(){const st=STORY&&STORY.steps||[],done=st.filter(x=>x[0]).len
 /* 0.5.0: rumors (a legendary at a Poké Spot, told by Duking's P★DA mail) and Mystery Gifts (rewards.js; companion_gift.txt asks the game) */
 let REW=null,GIFTN=0,GIFTID='';
 const RUMOR={
- groudon:{name:'GROUDON',spot:'Rock',hint:'Ruby in the slot, after the Snagem Hideout',tip:'The ground is rumbling at the Rock Poké Spot…',
-  mail:'Hey, it’s Duking. The ground by the Rock Poké Spot keeps rumbling, and the air out there is hotter than the desert itself. A kid swears something huge and red as lava was sleeping next to the snack tray. Put some Poké Snacks out and see for yourself. Bring good Poké Balls.'},
- kyogre:{name:'KYOGRE',spot:'Oasis',hint:'Sapphire in the slot, after the Cipher Key Lair',tip:'A storm keeps circling the Oasis Poké Spot…',
-  mail:'Duking here. A storm keeps rolling over the Oasis Poké Spot, and only there. The water has risen past the rocks, and folks say a great blue shape was moving under the surface. Put some Poké Snacks out there and keep your eyes open.'},
- rayquaza:{name:'RAYQUAZA',spot:'Cave',hint:'Emerald in the slot, after the story',tip:'Something came down from the sky into the Cave Poké Spot…',
-  mail:'It’s Duking. Last night something came down from the sky into the Cave Poké Spot. Green, and long as a train, people say, and the whole cave has been humming since. Whatever it is, it isn’t from Orre. Snacks on the tray, good Poké Balls, and be careful.'},
- hooh:{name:'HO-OH',spot:'Rock',hint:'FireRed in the slot, then purify the three legendary birds',tip:'A rainbow hangs over the Rock Poké Spot every dawn…',
-  mail:'Duking here. Ever since those three legendary birds were set free, a rainbow has hung over the Rock Poké Spot every dawn. Somebody swore a bird of seven colours was picking at the snack tray. If anyone has earned a look at it, it’s you.'}};
+ groudon:{name:'GROUDON',spot:'Rock',hint:'Ruby in the slot, after the Snagem Hideout',tip:'The ground\u2019s been shaking at the Rock Poké Spot! Something BIG must be going on!',
+  mail:'All right, my friend! I\u2019ve got quite a discovery for you! The ground around the Rock Poké Spot keeps rumbling, and it\u2019s hotter than ever out there! One young fellow swears he spotted something enormous and red as lava snoozing right beside the snack tray! Now, I don\u2019t know about you, but that\u2019s not something you see every day! Put out some Poké Snacks and bring along your best Poké Balls!'},
+ kyogre:{name:'KYOGRE',spot:'Oasis',hint:'Sapphire in the slot, after the Cipher Key Lair',tip:'There\u2019s a mighty storm brewing over the Oasis Poké Spot! And it just won\u2019t go away!',
+  mail:'Hey there, my friend! Something mighty strange is happening at the Oasis Poké Spot! A storm keeps swirling around the place, and nowhere else! The water\u2019s risen right past the rocks, and folks are saying they\u2019ve spotted an enormous blue shape moving beneath the surface! Now, isn\u2019t that something? Better put out plenty of Poké Snacks and keep your eyes peeled! You won\u2019t want to miss this one!'},
+ rayquaza:{name:'RAYQUAZA',spot:'Cave',hint:'Emerald in the slot, after the story',tip:'Something extraordinary has come crashing down from the sky at the Cave Poké Spot!',
+  mail:'All right, my friend! You\u2019re going to love this one! Last night, something came falling right out of the sky and landed at the Cave Poké Spot! Folks say it\u2019s green, longer than a whole train, and the entire cave\u2019s been humming ever since! I\u2019ve never seen anything like it, and I reckon this one\u2019s no ordinary Orre Pokémon! Put out some Duking-approved Poké Snacks and bring your best Poké Balls along! What a discovery!'},
+ hooh:{name:'HO-OH',spot:'Rock',hint:'FireRed in the slot, then purify the three legendary birds',tip:'A beautiful rainbow appears over the Rock Poké Spot every morning! Could it be a sign?',
+  mail:'Hey, my friend! Have I got some wonderful news for you! Ever since those three Legendary Birds were set free, a rainbow has been appearing over the Rock Poké Spot every single morning! And wouldn\u2019t you know it? Someone claims to have spotted a magnificent bird with seven different colours picking away at the snack tray! Now, that\u2019s a sight I\u2019d love to see myself! You\u2019ve done so much for Pokémon already, so I\u2019d say you\u2019ve earned a closer look!'}};
 const GIFT={
  jirachi:{name:'JIRACHI',col:'',types:[['STEEL','#8c8ca8'],['PSYCHIC','#e0407a']],kind:'Wish Pokémon',why:'Win all 100 Mt. Battle battles in one run'},
  mew:{name:'MEW',col:'pink',types:[['PSYCHIC','#e0407a']],kind:'New Species Pokémon',why:'Catch every Pokémon that Pokémon XD gives'},
@@ -1249,7 +1273,7 @@ const giftOf=id=>REW&&REW.gifts?REW.gifts.find(g=>g.id===id):null;
 function mailUpdate(){const b=$('mailb');if(!b)return;b.classList.toggle('off',cur!==0||!mails().length);const n=unread();$('mailn').textContent=n||'';$('mailn').style.display=n?'':'none'}
 window.XDRewards=o=>{if(!o)return;const k=JSON.stringify(o);if(k===JSON.stringify(REW))return;REW=o;claimCheck();mailUpdate();if(PAGES[cur]==='p7')achv();if(PAGES[cur]==='ph')home();if(GIFTID&&document.querySelector('.sheet.mg'))giftSheet(GIFTID)};
 function mailSheet(){const L=mails();if(!L.length)return;const st=$('stage');let el=st.querySelector('.sheet');if(el)el.remove();const n=unread();
- const body=L.map(r=>{const R=RUMOR[r.id];return `<div class="mailhead"><div class="ic">✉</div><div><div class="who">DUKING</div><div class="when">Pyrite Town${r.caught?' · it was caught':''}</div></div></div><p>${esc(R.mail)}</p>${r.caught?'':`<div class="facts"><div class="k">WHERE</div><div class="v">${R.spot} Poké Spot</div><div class="k">NEEDS</div><div class="v">Poké Snacks on the spot</div><div class="k">LEVEL</div><div class="v">Around ${r.level}</div></div>`}`}).join('<hr class="mhr">');
+ const body=L.map(r=>{const R=RUMOR[r.id];return `<div class="mailhead"><div class="ic">✉</div><div><div class="who">DUKING</div><div class="when">Pyrite Town${r.caught?' · it was caught':''}</div></div></div><p>${esc(R.mail)}</p>${r.caught?'':`<div class="facts"><div class="k">WHERE</div><div class="v">${R.spot} Poké Spot</div><div class="k">FIND IT</div><div class="v">Standing at the spot: walk up, press A</div><div class="k">LEVEL</div><div class="v">Around ${r.level}</div></div>`}`}).join('<hr class="mhr">');
  st.insertAdjacentHTML('beforeend',`<div class="sheet fit"><h2>P★DA MAIL</h2><div class="sub">RUMOR${L.length>1?'S':''}${n?' · '+n+' NEW':''}</div><div class="body tx">${body}</div><div class="yn"><button data-shok="1">CLOSE</button>${L.some(r=>r.live)?'<button class="y" data-mspot="1">SHOW SPOT</button>':''}</div></div>`);
  for(const r of L)MREAD[r.id]=1;try{localStorage.setItem(K('xdmail'),JSON.stringify(MREAD))}catch(e){}mailUpdate()}
 function giftSheet(id){GIFTID=id;const g=giftOf(id),G=GIFT[id];const st=$('stage');let el=st.querySelector('.sheet');if(el)el.remove();if(!g||!G)return;
@@ -1402,12 +1426,13 @@ $('p3').addEventListener('click',e=>{if(e.target.closest('#dty')){memoTP=!memoTP
  if(!!memoQ!==was||v==='clr'){dex();return}$('dq').innerHTML=memoQ?esc(memoQ):'<i>Search by name or number</i>';dexGrid()});
 $('p3').onclick=e=>{const f=e.target.closest('.chip2');if(f){if(f.dataset.em)memoEm=!memoEm;else if(f.dataset.g4)memoG4=!memoG4;else if(f.dataset.m)memoMode=SUB.mm=f.dataset.m;else memoFilter=SUB.mf=f.dataset.f;subSave();dex();return}const t=e.target.closest('.ent');if(t)entry(+t.dataset.n)};
 const PAGES=['ph','p0','p1','p2','p3','p4','p5','p6','p7','p8'],TITLES=['POKéMON XD','PARTY','MAP','PURIFICATION','STRATEGY MEMO','GEN 3 TRADE','COMPANION SETTINGS','BATTLE','ACHIEVEMENTS','TIPS'];let cur=0;
-function show(i){closeDex();kset(null);cur=(i+PAGES.length)%PAGES.length;bview(PAGES[cur]==='p6');$('title').textContent=TITLES[cur];if(PAGES[cur]==='ph')home();if(PAGES[cur]==='p4')gen3();if(PAGES[cur]==='p5')settings();if(PAGES[cur]==='p6')battle();if(PAGES[cur]==='p7')achv();if(PAGES[cur]==='p8')tipsPage();$('troph').classList.toggle('off',cur!==0);mailUpdate();$('gear').classList.toggle('off',cur!==0);if(PAGES[cur]==='p2')purify();if(PAGES[cur]==='p1')map();if(PAGES[cur]==='p3')dex();$('hb').classList.toggle('on',cur!==0);
+function batbUpd(){const b=$('batb');if(b)b.classList.toggle('on',!!(BAT&&BAT.on)&&PAGES[cur]!=='p6')}
+function show(i){closeDex();kset(null);cur=(i+PAGES.length)%PAGES.length;bview(PAGES[cur]==='p6');$('title').textContent=TITLES[cur];if(PAGES[cur]==='ph')home();if(PAGES[cur]==='p4')gen3();if(PAGES[cur]==='p5')settings();if(PAGES[cur]==='p6')battle();if(PAGES[cur]==='p7')achv();if(PAGES[cur]==='p8')tipsPage();$('troph').classList.toggle('off',cur!==0);batbUpd();mailUpdate();$('gear').classList.toggle('off',cur!==0);if(PAGES[cur]==='p2')purify();if(PAGES[cur]==='p1')map();if(PAGES[cur]==='p3')dex();$('hb').classList.toggle('on',cur!==0);
  document.querySelectorAll('.pg').forEach(b=>b.setAttribute('aria-selected',+b.dataset.p===cur));
  document.querySelectorAll('.panel').forEach(p=>p.classList.toggle('on',p.id===PAGES[cur]));
  try{localStorage.setItem('xdpage',cur)}catch(e){}}
 document.querySelectorAll('.pg').forEach(b=>b.onclick=()=>show(+b.dataset.p));
-$('pl').onclick=()=>show(cur-1);$('pr').onclick=()=>show(cur+1);$('hb').onclick=()=>show(0);$('gear').onclick=()=>show(6);$('troph').onclick=()=>show(8);$('mailb').onclick=()=>mailSheet();
+$('pl').onclick=()=>show(cur-1);$('pr').onclick=()=>show(cur+1);$('hb').onclick=()=>show(0);$('batb').onclick=()=>show(7);$('gear').onclick=()=>show(6);$('troph').onclick=()=>show(8);$('mailb').onclick=()=>mailSheet();
 $('p0').onclick=e=>{const c=e.target.closest('[data-pcard]');if(c){sel=+c.dataset.pcard;PVIEW='one';party();return}if(e.target.closest('[data-pback]')){PVIEW='grid';party();return}const ul=e.target.closest('[data-ul]');if(ul){const v=ul.dataset.ul;uSel=v==='q'?'?':v==='x'?'!':v;party();return}const t=e.target.closest('[data-ptab]');if(t){ptab=SUB.pt=t.dataset.ptab;subSave();party();return}const s=e.target.closest('.slot');if(s){sel=+s.dataset.i;party()}};
 /* controller shortcuts from the app (Select held + B / L / R; XdActivity.java) */
 window.XDKey=k=>{if(k==='up'||k==='dn'||k==='lt'||k==='rt'){kmove(k);return}

@@ -51,6 +51,7 @@ void peopleGetPos(uint32_t groupID, uint32_t peopleID, UfVec* out);
 void peopleSetPos(uint32_t groupID, uint32_t peopleID, UfVec* pos);
 int32_t floorDataBiosGetPosListData(uint32_t idx, float* pos, float* angle);
 uint32_t PortXD_WildRowOfSpot(int32_t spot);
+int PortXD_WildArm(int32_t species, int32_t level);
 int PortXD_WildArmRnd(int32_t species, int32_t level, uint32_t rnd);
 uint32_t scriptEncount(uint16_t id, uint8_t fade, int32_t noFade);
 uint8_t fightFloorIsGcHeroWin(void* floor, uint32_t result);
@@ -64,8 +65,20 @@ constexpr uint16_t kUnownRow = 201;
 /* size: the test kit can change it while playing (SIZE buttons), to settle on one; solid and talk reach follow it
    (×4 was the field test's pick: solid 5, talk 11) */
 float sScale = 1.5f;
-/* solid: the Unown's own width plus the player's (at ×1.5 the old 2 units let the player walk into it) */
-float Solid() { return 3.5f + sScale * 0.4f; }
+/* the rumor legendaries (0.5.8): instead of coming to the snack tray, the live rumor's legendary stands at its Poké Spot
+   (stream_overlay.cpp tells which: PortXD_LegendSet). Spot index kLegend; its own size (test kit: LEGEND SIZE). */
+constexpr int kLegend = 100;
+struct Legend {
+  uint16_t row = 0, room = 0;
+  uint8_t level = 0;
+  int pokeSpot = 0;  // 1 Rock, 2 Oasis, 3 Cave: the battle's setup
+  bool caught = false;
+} sLegend;
+float sLegendScale = 1.f;
+int ShownSpot();
+float ScaleOf(int spot) { return spot == kLegend ? sLegendScale : sScale; }
+/* solid: the Pokémon's own width plus the player's (at ×1.5 the old 2 units let the player walk into an Unown) */
+float Solid() { return ShownSpot() == kLegend ? 5.f + 7.f * sLegendScale : 3.5f + sScale * 0.4f; }
 float Talk() { return Solid() + 6.f; }
 
 struct Spot {
@@ -85,6 +98,11 @@ const Spot kSpots[] = {
     {'Z', 0x53, 0, 14, 0, 55},
 };
 constexpr int kSpotCount = static_cast<int>(sizeof kSpots / sizeof kSpots[0]);
+/* a spot by index: the 26 letters, or the legendary (from its Poké Spot's first entrance, further in than the Unown there) */
+Spot SpotAt(int i) {
+  if (i == kLegend) return Spot{'*', sLegend.room, 0, 32.f, 0.f, sLegend.level};
+  return kSpots[i];
+}
 
 /* the personality value that gives a letter (Gen 3: the low two bits of each byte, read as a number, mod 28) */
 /* a personality value whose letter is `letter` (the low two bits of each byte spell it: pokemonGetAnnonKatati). The rest is
@@ -131,6 +149,7 @@ struct State {
   uint32_t gen = 0, startGen = 0;
   bool afterBattle = false, won = false;  // gen: +1 per room change; a thread started in an older room does nothing
 } S;
+int ShownSpot() { return S.spot; }
 
 bool On() {
   static bool checked = false, on = false;
@@ -145,13 +164,16 @@ bool On() {
 int32_t SpawnThread() {
   const uint32_t mine = S.startGen;
   if (mine != S.gen || S.spot < 0) return 1;  // the room changed before it ran (that change already cleared loading)
-  const Spot& sp = kSpots[S.spot];
-  const uint16_t model = static_cast<uint16_t>(static_cast<uint32_t>(pokemonGetStatus(nullptr, kUnownRow, 0x66, 0)));
-  void* seq = model != 0 ? Sequence_LoadPokemon(model, static_cast<uint32_t>(sp.letter - 'A'), false) : nullptr;
+  const Spot sp = SpotAt(S.spot);
+  const bool legend = S.spot == kLegend;
+  const uint16_t row = legend ? sLegend.row : kUnownRow;
+  const uint16_t model = static_cast<uint16_t>(static_cast<uint32_t>(pokemonGetStatus(nullptr, row, 0x66, 0)));
+  void* seq = model != 0 ? Sequence_LoadPokemon(model, legend ? 0u : static_cast<uint32_t>(sp.letter - 'A'), false) : nullptr;
   if (mine != S.gen) return 1;  // left the room while the model loaded: it went with that room
   void* m = seq != nullptr ? Sequence_GetGSmodel(seq) : nullptr;
   if (m != nullptr) {
-    UfVec scale{sScale, sScale, sScale};
+    const float k = ScaleOf(S.spot);
+    UfVec scale{k, k, k};
     GSmodelSetRenderCamera(m, nullptr);
     GSmodelSetBoundCheck(m, 0);
     GSmodelSetPosition(m, &S.at);
@@ -161,8 +183,12 @@ int32_t SpawnThread() {
     Sequence_DoAnimation(seq, 0);
     S.seq = seq;
   }
-  std::fprintf(stderr, "[unown] %c in room 0x%X at %.1f %.1f %.1f: %s\n", sp.letter, static_cast<unsigned>(sp.room), S.at.x, S.at.y, S.at.z,
-               m != nullptr ? "shown" : "the model did not load");
+  if (legend)
+    std::fprintf(stderr, "[legend] row %u in room 0x%X at %.1f %.1f %.1f: %s\n", static_cast<unsigned>(row), static_cast<unsigned>(sp.room), S.at.x, S.at.y,
+                 S.at.z, m != nullptr ? "shown" : "the model did not load");
+  else
+    std::fprintf(stderr, "[unown] %c in room 0x%X at %.1f %.1f %.1f: %s\n", sp.letter, static_cast<unsigned>(sp.room), S.at.x, S.at.y, S.at.z,
+                 m != nullptr ? "shown" : "the model did not load");
   S.loading = false;
   return 1;
 }
@@ -178,7 +204,8 @@ int32_t HideThread() {
 int32_t ScaleThread() {
   if (S.startGen != S.gen) return 1;
   void* m = S.seq != nullptr ? Sequence_GetGSmodel(S.seq) : nullptr;
-  UfVec scale{sScale, sScale, sScale};
+  const float k = ScaleOf(S.spot);
+  UfVec scale{k, k, k};
   if (m != nullptr) GSmodelSetScale(m, &scale);
   S.loading = false;
   return 1;
@@ -187,10 +214,13 @@ bool sRescale = false;
 
 int32_t BattleThread() {
   if (S.startGen != S.gen || S.battleSpot < 0) return 1;
-  const Spot& sp = kSpots[S.battleSpot];
-  const uint32_t row = PortXD_WildRowOfSpot(3);
-  const bool armed = row != 0 && PortXD_WildArmRnd(kUnownRow, sp.level, RndOfLetter(sp.letter - 'A')) != 0;
-  std::fprintf(stderr, "[unown] battle with %c (Lv %u): %s\n", sp.letter, sp.level, armed ? "started" : "no battle row");
+  const Spot sp = SpotAt(S.battleSpot);
+  const bool legend = S.battleSpot == kLegend;
+  /* an Unown battles with the Cave Poké Spot's setup; a legendary with its own Poké Spot's */
+  const uint32_t row = PortXD_WildRowOfSpot(legend ? sLegend.pokeSpot : 3);
+  const bool armed = row != 0 && (legend ? PortXD_WildArm(sLegend.row, sp.level) : PortXD_WildArmRnd(kUnownRow, sp.level, RndOfLetter(sp.letter - 'A'))) != 0;
+  if (legend) std::fprintf(stderr, "[legend] battle with row %u (Lv %u): %s\n", static_cast<unsigned>(sLegend.row), sp.level, armed ? "started" : "no battle row");
+  else std::fprintf(stderr, "[unown] battle with %c (Lv %u): %s\n", sp.letter, sp.level, armed ? "started" : "no battle row");
   if (armed) {
     S.inBattle = true;
     scriptEncount(static_cast<uint16_t>(row), 1, 0);  // returns once the battle is over and the field is back
@@ -211,7 +241,7 @@ bool Start(int32_t (*fn)()) {
 }
 
 bool PlaceFor(int i) {
-  const Spot& sp = kSpots[i];
+  const Spot sp = SpotAt(i);
   float pos[3] = {}, ang = 0.f;
   if (!floorDataBiosGetPosListData(sp.entrance, pos, &ang)) return false;
   /* the entrance faces into the room: forward is (sin, cos) of its angle, right is (cos, -sin) */
@@ -225,7 +255,7 @@ bool PlaceFor(int i) {
 
 /* each frame (boot.c, through the developer menu's frame): show this room's Unown, keep it solid, start its battle */
 extern "C" void PortXD_UnownFieldFrame(void) {
-  if (!On() || floordata == nullptr) return;  // nothing to ask before the game has loaded its rooms (boot, title screen)
+  if ((!On() && sLegend.row == 0 && S.seq == nullptr) || floordata == nullptr || PortXD_IsXG()) return;  // nothing before the rooms are loaded
   const int32_t room = GSfloorGetCurrent();
   const bool fight = fightIsFight() != 0;
   if (fight) return;
@@ -235,8 +265,8 @@ extern "C" void PortXD_UnownFieldFrame(void) {
      battle thread was still finishing, so the hide never started and the Unown stayed, fightable again.) */
   if (S.afterBattle && !S.loading) {
     S.afterBattle = false;
-    const bool caught = S.battleSpot >= 0 && ((sCaught >> S.battleSpot) & 1);
-    std::fprintf(stderr, "[unown] after the battle: %s\n", caught ? "caught" : S.won ? "beaten" : "still here");
+    const bool caught = S.battleSpot == kLegend ? sLegend.caught : S.battleSpot >= 0 && ((sCaught >> S.battleSpot) & 1);
+    std::fprintf(stderr, "[%s] after the battle: %s\n", S.battleSpot == kLegend ? "legend" : "unown", caught ? "caught" : S.won ? "beaten" : "still here");
     if ((caught || S.won) && S.seq != nullptr) Start(&HideThread), S.spot = -1;
     S.battleSpot = -1;
     S.won = false;
@@ -247,8 +277,18 @@ extern "C" void PortXD_UnownFieldFrame(void) {
     return;
   }
   if (S.loading || room == 0) return;
+  /* the rumor ended (caught, or the game left the slot): its legendary goes */
+  if (S.spot == kLegend && S.seq != nullptr && (sLegend.row == 0 || sLegend.room != static_cast<uint16_t>(room)) && !S.afterBattle) {
+    Start(&HideThread), S.spot = -1;
+    return;
+  }
   if (S.spot < 0 && ++S.steady == 45 && !GSfloorIsFloorPushed()) {
-    for (int i = 0; i < kSpotCount; i++) {
+    if (sLegend.row != 0 && !sLegend.caught && sLegend.room == static_cast<uint16_t>(room) && PlaceFor(kLegend)) {  // the legendary first
+      S.spot = kLegend;
+      Start(&SpawnThread);
+      return;
+    }
+    for (int i = 0; i < kSpotCount && On(); i++) {
       if (kSpots[i].room != room || ((sCaught >> i) & 1)) continue;
       if (PlaceFor(i)) {
         S.spot = i;
@@ -280,7 +320,7 @@ extern "C" void PortXD_UnownPadFilter(PADStatus* status) {
   if (status[0].err == PAD_ERR_NONE) buttons = status[0].button;
   const uint16_t pressed = buttons & ~S.prevButtons;
   S.prevButtons = buttons;
-  if (!(pressed & PAD_BUTTON_A) || !On() || floordata == nullptr || S.seq == nullptr || S.spot < 0 || S.loading || fightIsFight() != 0 || windowGetActiveID() != 0 || PortMenu_Active())
+  if (!(pressed & PAD_BUTTON_A) || floordata == nullptr || S.seq == nullptr || S.spot < 0 || S.loading || fightIsFight() != 0 || windowGetActiveID() != 0 || PortMenu_Active())
     return;
   UfVec hero{};
   peopleGetPos(0, 0x64, &hero);
@@ -292,10 +332,31 @@ extern "C" void PortXD_UnownPadFilter(PADStatus* status) {
 
 /* the catch hook: an Unown caught in our battle takes its letter off this save's list */
 extern "C" void PortXD_UnownOnCaught(void* pokemon) {
-  if (S.battleSpot < 0 || pokemon == nullptr || pokemonBiosGetPokemonDataId(pokemon) != kUnownRow) return;
+  if (S.battleSpot == kLegend && pokemon != nullptr && pokemonBiosGetPokemonDataId(pokemon) == sLegend.row) {
+    sLegend.caught = true;
+    std::fprintf(stderr, "[legend] row %u caught\n", static_cast<unsigned>(sLegend.row));
+    return;
+  }
+  if (S.battleSpot < 0 || S.battleSpot == kLegend || pokemon == nullptr || pokemonBiosGetPokemonDataId(pokemon) != kUnownRow) return;
   sCaught |= 1u << S.battleSpot;
   std::fprintf(stderr, "[unown] %c caught (%d of %d)\n", kSpots[S.battleSpot].letter, __builtin_popcount(sCaught), kSpotCount);
 }
+
+/* the live rumor's legendary (stream_overlay.cpp, each time it reads the rewards): its row, level and Poké Spot (0 Rock,
+   1 Oasis, 2 Cave); row 0 when no rumor is live */
+extern "C" void PortXD_LegendSet(int row, int level, int pokeSpot) {
+  const uint16_t r = static_cast<uint16_t>(row > 0 ? row : 0);
+  if (r != sLegend.row) sLegend.caught = false;
+  sLegend.row = r;
+  sLegend.level = static_cast<uint8_t>(std::clamp(level, 1, 100));
+  sLegend.pokeSpot = std::clamp(pokeSpot, 0, 2) + 1;
+  sLegend.room = static_cast<uint16_t>(r != 0 ? 0x5A + std::clamp(pokeSpot, 0, 2) : 0);  // Rock, Oasis, Cave Poké Spots
+}
+extern "C" void PortXD_LegendSetScale(int tenths) {
+  sLegendScale = std::clamp(tenths, 3, 40) / 10.f;
+  sRescale = true;
+}
+extern "C" int PortXD_LegendScaleTenths(void) { return static_cast<int>(std::lround(sLegendScale * 10.f)); }
 
 /* for the companion and the test kit */
 extern "C" uint32_t PortXD_UnownCaughtMask(void) { return sCaught; }

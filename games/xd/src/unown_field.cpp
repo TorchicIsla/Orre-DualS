@@ -53,6 +53,8 @@ int32_t floorDataBiosGetPosListData(uint32_t idx, float* pos, float* angle);
 uint32_t PortXD_WildRowOfSpot(int32_t spot);
 int PortXD_WildArmRnd(int32_t species, int32_t level, uint32_t rnd);
 uint32_t scriptEncount(uint16_t id, uint8_t fade, int32_t noFade);
+uint8_t fightFloorIsGcHeroWin(void* floor, uint32_t result);
+uint32_t fightGetFightResultId(void);
 int PortXD_IsXG(void);
 }
 
@@ -62,8 +64,9 @@ constexpr uint16_t kUnownRow = 201;
 /* size: the test kit can change it while playing (SIZE buttons), to settle on one; solid and talk reach follow it
    (×4 was the field test's pick: solid 5, talk 11) */
 float sScale = 1.5f;
-float Solid() { return std::max(2.f, sScale * 1.25f); }
-float Talk() { return std::max(8.f, sScale * 1.25f + 6.f); }
+/* solid: the Unown's own width plus the player's (at ×1.5 the old 2 units let the player walk into it) */
+float Solid() { return 3.5f + sScale * 0.4f; }
+float Talk() { return Solid() + 6.f; }
 
 struct Spot {
   char letter;    // A..Z
@@ -125,7 +128,8 @@ struct State {
   int battleSpot = -1;
   UfVec at{}, face{};
   uint16_t prevButtons = 0;
-  uint32_t gen = 0, startGen = 0;  // gen: +1 per room change; a thread started in an older room does nothing
+  uint32_t gen = 0, startGen = 0;
+  bool afterBattle = false, won = false;  // gen: +1 per room change; a thread started in an older room does nothing
 } S;
 
 bool On() {
@@ -189,7 +193,10 @@ int32_t BattleThread() {
   std::fprintf(stderr, "[unown] battle with %c (Lv %u): %s\n", sp.letter, sp.level, armed ? "started" : "no battle row");
   if (armed) {
     S.inBattle = true;
-    scriptEncount(static_cast<uint16_t>(row), 1, 0);
+    scriptEncount(static_cast<uint16_t>(row), 1, 0);  // returns once the battle is over and the field is back
+    S.won = fightFloorIsGcHeroWin(nullptr, fightGetFightResultId()) == 1;
+    S.inBattle = false;
+    S.afterBattle = true;
   }
   S.loading = false;
   return 1;
@@ -223,10 +230,16 @@ extern "C" void PortXD_UnownFieldFrame(void) {
   const bool fight = fightIsFight() != 0;
   if (fight) return;
   if (sRescale && !S.loading && S.seq != nullptr && room == S.room) sRescale = !Start(&ScaleThread);
-  if (S.inBattle) {  // back from the battle
-    S.inBattle = false;
-    if (S.battleSpot >= 0 && ((sCaught >> S.battleSpot) & 1) && !S.loading) Start(&HideThread);
+  /* back from its battle (the battle thread has finished, so the field is back): caught, or beaten, it goes. A beaten one
+     comes back the next time you enter the room; a caught one never does. Ran away: it stays. (Before, this ran while the
+     battle thread was still finishing, so the hide never started and the Unown stayed, fightable again.) */
+  if (S.afterBattle && !S.loading) {
+    S.afterBattle = false;
+    const bool caught = S.battleSpot >= 0 && ((sCaught >> S.battleSpot) & 1);
+    std::fprintf(stderr, "[unown] after the battle: %s\n", caught ? "caught" : S.won ? "beaten" : "still here");
+    if ((caught || S.won) && S.seq != nullptr) Start(&HideThread), S.spot = -1;
     S.battleSpot = -1;
+    S.won = false;
   }
   if (room != S.room) {  // a new room: its memory went with the old one, so the model is only forgotten
     S.room = room, S.steady = 0, S.spot = -1, S.seq = nullptr, S.wantBattle = false;

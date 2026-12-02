@@ -62,6 +62,7 @@ extern char** environ;
 #include <thread>
 #include <vector>
 
+bool PortXD_PcTradeBusy(void); // pc_trade.cpp (C++ linkage)
 extern "C" {
 int32_t PortXD_MoveCategory(uint16_t waza);
 int PortXD_IsXG(void);
@@ -71,7 +72,6 @@ int32_t PortXD_GiftPokemon(int32_t species, int32_t level, int32_t move1, int32_
 int32_t windowGetActiveID(void);
 bool PortMenu_Active(void);
 bool PortMenu_Pending(void);
-bool PortXD_PcTradeBusy(void);
 bool PortXD_DevMenuOn(void);
 bool PortXD_DevKitAction(const char* action);
 const char* PortXD_DevMenuLastStatus(void);

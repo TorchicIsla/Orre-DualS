@@ -1840,12 +1840,19 @@ struct SurveyState {
 };
 SurveyState sSurvey;
 const char* const kSurveyAreas[] = {"outskirt", "hq lab", "gateon", "agate", "cipher lab", "pyrite", "rock", "oasis", "cave",
-                                    "phenac", "libra", "kaminko", "snagem", "realgam", "key lair", "colosseum", "citadark"};
+                                    "phenac", "kaminko", "snagem", "realgam", "key lair", "colosseum", "citadark"};
 std::string Lower(std::string t) {
   for (char& c : t) c = static_cast<char>(std::tolower(static_cast<unsigned char>(c)));
   return t;
 }
+/* survey_notes.txt in the companion folder keeps the rooms noted ("0x..: ...") and the rooms to leave out ("bad 0x..")
+   across restarts: a run that had to stop goes on where the last one stopped */
+void SurveyKeep(const std::string& line) {
+  std::ofstream f(sFolder / "survey_notes.txt", std::ios::app);
+  f << line << "\n";
+}
 void SurveyNote(const std::string& line) {
+  if (line.rfind("0x", 0) == 0 && line.find(" skipped") == std::string::npos) SurveyKeep(line);
   sSurvey.text += line + "\n";
   sSurvey.written = false;
   std::fprintf(stderr, "[survey] %s\n", line.c_str());
@@ -1854,7 +1861,17 @@ void SurveyStart() {
   SurveyState& sv = sSurvey;
   sv = SurveyState{};
   sv.home = static_cast<uint32_t>(GSfloorGetCurrent());
-  std::string all;
+  std::string all, earlier;
+  std::set<uint32_t> done;
+  {
+    std::ifstream f(sFolder / "survey_notes.txt");
+    std::string line;
+    while (f && std::getline(f, line)) {
+      unsigned id = 0;
+      if (std::sscanf(line.c_str(), "bad 0x%X", &id) == 1 || std::sscanf(line.c_str(), "0x%X", &id) == 1) done.insert(id);
+      if (line.rfind("0x", 0) == 0) earlier += line + "\n";
+    }
+  }
   for (uint32_t id = 1; id < 0x400; id++) {
     const uint8_t* fd = static_cast<const uint8_t*>(floorDataBiosGetPtr(id));
     if (fd == nullptr) continue;
@@ -1866,6 +1883,7 @@ void SurveyStart() {
     const std::string low = Lower(place);
     /* kind 1 = the rooms you walk in; kind 2 are scene rooms (story events), left out, except the Orre Colosseum */
     if (fd[1] != 1 && low.find("colosseum") == std::string::npos) continue;
+    if (done.count(id)) continue; // noted by an earlier run, or left out
     for (const char* a : kSurveyAreas)
       if (!place.empty() && low.find(a) != std::string::npos) {
         sv.rooms.push_back(id);
@@ -1873,7 +1891,7 @@ void SurveyStart() {
       }
   }
   sv.on = !sv.rooms.empty();
-  sv.text = "ROOMS\n" + all + "SURVEY (" + std::to_string(sv.rooms.size()) + " rooms)\n";
+  sv.text = "ROOMS\n" + all + (earlier.empty() ? std::string() : "EARLIER RUNS\n" + earlier) + "SURVEY (" + std::to_string(sv.rooms.size()) + " rooms)\n";
   sv.written = false;
   std::fprintf(stderr, "[survey] %zu rooms to visit, starting from 0x%X\n", sv.rooms.size(), static_cast<unsigned>(sv.home));
 }
@@ -1935,7 +1953,13 @@ void SurveyTick(int tick) {
     sv.skips = sv.skipRoom == cur ? sv.skips + 1 : 1;
     sv.skipRoom = cur;
     if (sv.skips >= 3) {
-      SurveyNote("stopped: warps stopped working in this room. Restart the game; the survey can run again (rooms already noted are kept in this report).");
+      /* leave this room's whole place out of later runs (Mt. Battle and the S.S. Libra did this) */
+      const u32 key = floorGetPlaceName(cur);
+      std::string left;
+      for (uint32_t id = 1; id < 0x400 && key != 0; id++)
+        if (floorGetPlaceName(id) == key) SurveyKeep("bad 0x" + [&] { char b[12]; std::snprintf(b, sizeof b, "%X", static_cast<unsigned>(id)); return std::string(b); }()), left = Utf8Of(GSmsgGetGSchar(key));
+      SurveyNote("stopped: warps stopped working in this room. Restart the game and start the survey again: it goes on from here and leaves out " +
+                 (left.empty() ? std::string("this room") : left) + ".");
       sv.on = false;
     }
     sv.waiting = 0;
@@ -2012,6 +2036,7 @@ void KitTick(int tick, bool quiet) {
       sRewardsNow = true;
     } else if (v == "survey") {
       if (std::strcmp(a, "stop") == 0) sSurvey.on = false, ok = true, msg = "Survey stopped.";
+      else if (std::strcmp(a, "forget") == 0) fs::remove(sFolder / "survey_notes.txt", ec), ok = true, msg = "Earlier survey runs forgotten.";
       else SurveyStart(), ok = sSurvey.on, msg = ok ? "Survey started: " + std::to_string(sSurvey.rooms.size()) + " rooms, about " + std::to_string(sSurvey.rooms.size() * 3 / 60 + 1) + " min. Don't touch the controls; it comes back here at the end." : "No rooms found for the survey.";
     } else if (v == "fieldmon" || v == "unown") {
       /* the field Pokemon test (overworld Unown research): "unown <letter 0-27> <scale x10>", "fieldmon <row> <scale x10>",

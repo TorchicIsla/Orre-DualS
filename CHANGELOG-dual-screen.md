@@ -2,6 +2,10 @@
 
 The version is in `DS_VERSION`. Each push to `dual-screen` builds that version; its section below becomes the release notes on GitHub. Raise the version for a new release; a rebuild of the same version replaces that release's APK.
 
+## v0.5.6
+### Changed
+- **Test kit: ROOM SURVEY** remembers the rooms it noted: after a stop, restart the game and start it again, and it goes on where it stopped, leaving out the place where warps stopped working. The S.S. Libra is left out too. FORGET EARLIER RUNS starts over.
+
 ## v0.5.5
 ### Changed
 - **Test kit: ROOM SURVEY** leaves out Mt. Battle (the game stopped taking warps there) and stops when warps stop working, instead of skipping every room after.

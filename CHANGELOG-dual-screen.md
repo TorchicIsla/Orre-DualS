@@ -2,6 +2,17 @@
 
 The version is in `DS_VERSION`. Each push to `dual-screen` builds that version; its section below becomes the release notes on GitHub. Raise the version for a new release; a rebuild of the same version replaces that release's APK.
 
+## v0.5.7.5
+### Changed
+- **Brought up to the PC port's 0.8.13** (from 0.8.8). What it brings to the Thor:
+  - Saves: restoring a save backup is all or nothing.
+  - Steadier speed: the phone is asked for sustained performance and a refresh rate that matches the game.
+  - Android sound and texture-pack fixes, and letters on Mali phones.
+  - The game: Gen 4 heal crash fix, critical snags, the Ability Patch from the bag, gender evolutions (shown in the Pokédex), Mt. Battle desk items in every language, Gen 5-7 TMs, Kyogre / Zygarde / Golett looks, Ho-Oh and Articuno height, Gen 4 shiny models.
+  - GBA saves: a damaged newest save slot falls back to the older one and says so (the PC port's own version of this now).
+  - Built from the newest game source (decompilation of 2026-12-02).
+- **Releases** are named "ORRE - DS v<version>".
+
 ## v0.5.7.4
 ### New
 - **Test kit: PLACE HERE** under UNOWN AROUND ORRE: walk to a hiding spot, face it, tap a letter, and that Unown stands five steps in front of you (any room). Places are kept between runs and sent with SAVE A REPORT, to become the real spots. "Undo all places" puts them back.

@@ -10,6 +10,7 @@
 #include "pack_tables.h"
 #include "xd_gen4.h"
 #include "xd_gen4_abilities.h"
+#include "xd_gen4_machines.h"
 #include "xd_gen4_xg.h"
 #include "../../../engine/mods/json.h"
 #include "xd_languages.h"
@@ -140,6 +141,27 @@ std::string JsonEscape(const std::string& s) {
     out += c;
   }
   return out;
+}
+
+void ShortMoveTexts(std::string& text) {
+  struct Short { const char* name; const char* key; std::string doc; };
+  const Short kShort[] = {
+      {"Dragon Ascent", "\"Dragon Ascent\": {", Tr("Dives from high in the sky,{00}but lowers DEF and SP. DEF.")},
+  };
+  for (const auto& s : kShort) {
+    const size_t at = text.find(s.key);
+    if (at == std::string::npos) continue;
+    const std::string docKey = "\"doc\": \"";
+    const size_t entryEnd = text.find("\"text\"", at) == std::string::npos ? std::string::npos : text.find('}', text.find("\"text\"", at));
+    const size_t doc = text.find(docKey, at);
+    if (doc == std::string::npos || entryEnd == std::string::npos || doc > entryEnd) continue;
+    const size_t from = doc + docKey.size();
+    size_t to = from;
+    while (to < text.size() && text[to] != '"') to += text[to] == '\\' ? 2 : 1;
+    if (to >= text.size()) continue;
+    text.replace(from, to - from, JsonEscape(s.doc));
+    std::fprintf(stderr, "[gen57] move text: %s's description is the port's shorter one (fits the move tutor's box)\n", s.name);
+  }
 }
 
 std::string NormKey(const std::string& s) {
@@ -589,6 +611,9 @@ void Prepare(bool wanted, bool spots, engine::mods::LoadOptions& options, std::v
     if (f.filename() == "01_moves.json") {
       const int n = xd::movetargets::PatchPackMoves(d.text, true);
       if (n > 0) std::fprintf(stderr, "[gen57] move targets: %d field(s) of the pack's moves put right (a pack made before 0.7.5)\n", n);
+      ShortMoveTexts(d.text);
+      if (const int a = xd::movetargets::PatchPackAnimations(d.text); a > 0)
+        std::fprintf(stderr, "[gen57] move animations: %d move(s) play Charm's animation instead of Screech's (a pack made before 0.8.13)\n", a);
     }
     if (!xd::xg::On()) {
       if (const int n = xd::gen4::SwapPackAbilityNumbers(d.text); n > 0)
@@ -628,6 +653,7 @@ void Prepare(bool wanted, bool spots, engine::mods::LoadOptions& options, std::v
   std::string abilities;
   if (ReadText(pack / L"abilities.txt", abilities)) ParseAbilities(abilities);
   ReadEffectIds(pack);
+  if (!xd::xg::On()) xd::gen4::machines::AddBits(pack);
   options.extraLayers.push_back({"usum_gen57", "Gen 5-7 Pokemon", pack});
   options.builtInFolders["gen57"] = pack;
   sRowsAll.clear();
@@ -716,6 +742,7 @@ bool XgInfo(xd::gen4::xg::Gen57Info& out) {
     }
   }
   for (const std::string& n : FairyMoveNames()) out.fairyMoves.insert(n);
+  ReadText(pack / L"taught.txt", out.taughtText);
   root = J::Value();
   if (readJson(pack / L"report.json", root) && root.kind == J::Value::Kind::Array) {
     for (const J::Value& e : root.items) {
@@ -782,8 +809,9 @@ void AfterLoad(const engine::mods::LoadResult& result) {
   ReadEvolutions(result);
   AppendSpotRows(result);
   for (uint32_t id : all) sRowsAll.push_back({"pdapokemonsortdata", 0xFFFFFFFFu, 1, -1, {0, 2, id}});
-  if (xd::forms::Loaded() && !xd::xg::On()) {
+  if (!xd::xg::On() && (xd::forms::Loaded() || xd::forms::Gen4DeskPages())) {
     for (uint32_t i = 0; i < xd::forms::ShopSpareRows(); i++) sRowsAll.push_back({"shopGoods", 0xFFFFFFFFu, 1, -1, {0, 2, 0}});
+    xd::forms::SetShopSpareRowsAdded(true);
   }
   xd::gen4::SetMoreRows(sRowsAll);
   std::fprintf(stderr, "[gen57] %zu species numbered, added to the PDA's sort list\n", all.size());
@@ -814,6 +842,36 @@ void ApplyShinyModels() {
   }
   rare_pokemon_pkx_data_number = n;
   std::fprintf(stderr, "[gen57] own shiny models: rare_pokemon_pkx_data %u -> %u rows (%u left out)\n", first, n, skipped);
+}
+
+void ApplyLooksShinyModels() {
+  auto& list = xd::pack::LooksShinyModels();
+  if (list.empty()) return;
+  constexpr uint32_t kRareRows = XD_RARE_PKX_ROWS;
+  const uint32_t first = rare_pokemon_pkx_data_number;
+  uint32_t n = first, skipped = 0;
+  for (const auto& s : list) {
+    uint32_t row = 0;
+    int found = 0;
+    for (uint32_t r = 1; r < pokemon_pkx_data_number; r++) {
+      if (pokemon_pkx_data[r].a == s.normalGroup) row = r, found++;
+    }
+    bool taken = false;
+    for (uint32_t i = 0; i < n; i++) taken = taken || rare_pokemon_pkx_data[i].id == row;
+    if (found != 1 || taken || row > 0xFFFF || n >= kRareRows) {
+      skipped++;
+      std::fprintf(stderr, "[looks] own shiny model %s: not used (%s)\n", s.archive.c_str(),
+                   found == 0 ? "no model row has its normal archive" : found > 1 ? "several model rows have its normal archive" : taken ? "the model row has a shiny model already" : "the shiny-model table is full");
+      continue;
+    }
+    rare_pokemon_pkx_data[n].id = static_cast<uint16_t>(row);
+    rare_pokemon_pkx_data[n].pad[0] = rare_pokemon_pkx_data[n].pad[1] = 0;
+    rare_pokemon_pkx_data[n].a = s.shinyGroup;
+    rare_pokemon_pkx_data[n].b = s.res;
+    n++;
+  }
+  rare_pokemon_pkx_data_number = n;
+  std::fprintf(stderr, "[looks] own shiny models of the looks layers: rare_pokemon_pkx_data %u -> %u rows (%u left out)\n", first, n, skipped);
 }
 
 void ApplyMainTables() {

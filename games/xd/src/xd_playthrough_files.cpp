@@ -1,4 +1,5 @@
 #include "xd_playthrough_files.h"
+#include <atomic_file.h>
 
 #include "xd_user_folder.h"
 
@@ -119,7 +120,7 @@ bool RemapCardSave(const SaveId& id, const xd::save::IdRemap& map, size_t& chang
     changed = 0;
     return false;
   }
-  const fs::path tmp = id.file.wstring() + L".remap.tmp";
+  const fs::path tmp = engine::files::WithSuffix(id.file, ".remap.tmp");
   {
     std::ofstream f(tmp, std::ios::binary | std::ios::trunc);
     f.write(reinterpret_cast<const char*>(out.data()), static_cast<std::streamsize>(out.size()));
@@ -132,12 +133,9 @@ bool RemapCardSave(const SaveId& id, const xd::save::IdRemap& map, size_t& chang
     }
   }
   std::error_code ec;
-  fs::rename(tmp, id.file, ec);
-  if (ec) {
-    fs::remove(id.file, ec);
-    fs::rename(tmp, id.file, ec);
-  }
-  if (ec) {
+  if (!engine::files::Replace(tmp, id.file, ec)) {
+    std::error_code ignored;
+    fs::remove(tmp, ignored);
     error = "the new save file could not be put in place: " + ec.message();
     changed = 0;
     return false;
@@ -147,6 +145,42 @@ bool RemapCardSave(const SaveId& id, const xd::save::IdRemap& map, size_t& chang
 }
 
 fs::path SetupFileFor(const SaveId& id) { return SetupFolder() / (id.key + ".json"); }
+
+bool SaveDataOf(const SaveId& id, std::vector<uint8_t>& data, std::vector<uint8_t>* fileBytes) {
+  namespace mc = engine::memcard;
+  data.clear();
+  if (!id.found || id.file.empty()) return false;
+  std::vector<uint8_t> bytes;
+  if (!mc::ReadWholeFile(id.file.string(), bytes)) return false;
+  std::vector<mc::CardFile> cardFiles;
+  mc::CardImageInfo info;
+  std::string error;
+  if (!mc::LoadCardFiles(bytes, cardFiles, info, error)) return false;
+  for (const mc::CardFile& f : cardFiles) {
+    if (f.entry.fileName == "PokemonXD" && f.entry.gameCode.compare(0, 3, "GXX") == 0) {
+      data = f.data;
+      if (fileBytes != nullptr) *fileBytes = std::move(bytes);
+      return true;
+    }
+  }
+  return false;
+}
+
+bool BackupCardSave(const SaveId& id, std::string& error) {
+  namespace mc = engine::memcard;
+  std::vector<uint8_t> data, bytes;
+  if (!SaveDataOf(id, data, &bytes)) {
+    error = "the save file can't be read";
+    return false;
+  }
+  const fs::path backups = mc::backups::FolderFor(xd::CardRoot());
+  std::string backupError;
+  if (mc::backups::Add(backups, "Card A", id.file.filename().string(), bytes, std::time(nullptr), 10, &backupError).empty() && !backupError.empty()) {
+    error = backupError;
+    return false;
+  }
+  return true;
+}
 
 bool LooksOrSound(const std::string& path, int fsysType) {
   if (fsysType == -1) {

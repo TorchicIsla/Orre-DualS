@@ -341,19 +341,22 @@ std::vector<double> skin_ys(const pbr::Model& model, const std::vector<pbr::Mat>
   return ys;
 }
 
-double xd_idle_lowest(const std::vector<uint8_t>& xd_bytes, const pbr::Model& xd_model, const pbr::Pkx& xd_pkx) {
-  int idle_i = 0;
+int xd_idle_anim(const pbr::Model& xd_model, const pbr::Pkx& xd_pkx) {
   std::map<int, std::vector<int>> users;
   for (size_t s_ = 0; s_ < xd_pkx.sections.size(); s_++) {
     auto mo = xd_pkx.section_motions(s_);
     for (auto& km : mo)
       if (km.first && km.second >= 0 && km.second < (int)xd_model.animations.size()) users[km.second].push_back((int)s_);
   }
-  for (auto& kv : users) {
-    bool idle = false;
-    for (int s_ : kv.second) if (s_ == 0 || s_ == 16) idle = true;
-    if (idle) { idle_i = kv.first; break; }
-  }
+  for (int want : {0, 16})
+    for (auto& kv : users)
+      for (int s_ : kv.second)
+        if (s_ == want) return kv.first;
+  return 0;
+}
+
+double xd_idle_lowest(const std::vector<uint8_t>& xd_bytes, const pbr::Model& xd_model, const pbr::Pkx& xd_pkx) {
+  const int idle_i = xd_idle_anim(xd_model, xd_pkx);
   double box = 0.0;
   if (!xd_model.animations.empty() && xd_model.animations[idle_i].bounds && !xd_model.animations[idle_i].bounds->empty()) {
     std::vector<double> c;
@@ -636,8 +639,9 @@ Built build(const Species& sp, const std::vector<uint8_t>& xd_bytes, const Opts&
     double h0, y0;
     idle_stats(&h0, &my_h, &y0, &idle_ymin_mean);
   }
-  const std::vector<std::array<double, 6>>* xb = (!xd_model.animations.empty() && xd_model.animations[0].bounds && !xd_model.animations[0].bounds->empty())
-                                                     ? &*xd_model.animations[0].bounds : nullptr;
+  const int xd_idle_i = xd_model.animations.empty() ? 0 : xd_idle_anim(xd_model, xd_pkx);
+  const std::vector<std::array<double, 6>>* xb = (!xd_model.animations.empty() && xd_model.animations[xd_idle_i].bounds && !xd_model.animations[xd_idle_i].bounds->empty())
+                                                     ? &*xd_model.animations[xd_idle_i].bounds : nullptr;
   double xd_h = -1, size_factor = 0.1;
   if (xb) {
     std::vector<double> d;
@@ -735,7 +739,7 @@ Built build(const Species& sp, const std::vector<uint8_t>& xd_bytes, const Opts&
       ma.textures.push_back(tx);
     } else {
       ma.rendermode = 0x2005;
-      const uint8_t* c = mt.colors[11];
+      const uint8_t* c = gfi::is_constant_glow(mt) ? mt.colors[3] : mt.colors[11];
       ma.ambient = ma.diffuse = {(double)c[0], (double)c[1], (double)c[2], 255.0};
     }
     m.materials.push_back(ma);
@@ -762,9 +766,39 @@ Built build(const Species& sp, const std::vector<uint8_t>& xd_bytes, const Opts&
     long long tot = 0;
     for (auto& me_ : gm.meshes) {
       if (hidden_mesh(me_)) continue;
-      for (auto& sm : me_.subs) tot += (long long)triangles(sm).size();
+      for (auto& sm : me_.subs) {
+        auto mit = mat_index.find(sm.name);
+        if (mit != mat_index.end() && gfi::is_additive_glow(gm.materials[mit->second])) continue;
+        tot += (long long)triangles(sm).size();
+      }
     }
     ratio = std::min(1.0, (double)opts.decimate / (double)std::max<long long>(tot, 1));
+  }
+  bool have_eye_box = false;
+  double eye_lo[3] = {0, 0, 0}, eye_hi[3] = {0, 0, 0};
+  if (ratio < 1.0) {
+    for (auto& me_ : gm.meshes) {
+      if (hidden_mesh(me_)) continue;
+      for (auto& sm : me_.subs) {
+        auto mit = mat_index.find(sm.name);
+        if (mit == mat_index.end()) continue;
+        const std::string& mn = gm.materials[mit->second].name;
+        if ((mn.find("Eye") == std::string::npos && mn.find("Iris") == std::string::npos) ||
+            (mn.find("Inc") != std::string::npos && !gfi::is_constant_glow(gm.materials[mit->second])))
+          continue;
+        const Arr& P = sm.verts.get("pos");
+        for (auto& t : triangles(sm))
+          for (int k = 0; k < 3; k++)
+            for (int c = 0; c < 3; c++) {
+              double x = P.at((int)t[k], c);
+              if (!have_eye_box) { eye_lo[c] = eye_hi[c] = x; }
+              else { eye_lo[c] = std::min(eye_lo[c], x); eye_hi[c] = std::max(eye_hi[c], x); }
+              if (c == 2) have_eye_box = true;
+            }
+      }
+    }
+    if (have_eye_box)
+      for (int c = 0; c < 3; c++) { eye_lo[c] = eye_lo[c] - 0.05 * my_h; eye_hi[c] = eye_hi[c] + 0.05 * my_h; }
   }
   std::vector<std::string> hidden;
   for (auto& me_ : gm.meshes) {
@@ -885,7 +919,9 @@ Built build(const Species& sp, const std::vector<uint8_t>& xd_bytes, const Opts&
         }
       }
       tri_before += (int)keep.size();
-      if (ratio < 1.0 && keep.size() > 40) {
+      const bool eye_plate = (mt.name.find("Eye") != std::string::npos || mt.name.find("Iris") != std::string::npos) &&
+                             (mt.name.find("Inc") == std::string::npos || gfi::is_constant_glow(mt));
+      if (ratio < 1.0 && keep.size() > 40 && !eye_plate) {
         int tgt = std::max((int)((double)keep.size() * ratio), 30);
         std::vector<std::array<double, 3>> dp;
         std::vector<std::array<double, 2>> du;
@@ -895,7 +931,17 @@ Built build(const Species& sp, const std::vector<uint8_t>& xd_bytes, const Opts&
           if (has_uv) du.push_back(*v.uv);
           dw.push_back(*v.weights);
         }
-        DecimateResult dr = decimate(dp, du, dw, keep, tgt);
+        std::vector<int> still;
+        if (have_eye_box)
+          for (size_t k = 0; k < used.size(); k++) {
+            bool in = true;
+            for (int c = 0; c < 3; c++) {
+              double x = pos.at((int)used[k], c);
+              if (!(x >= eye_lo[c] && x <= eye_hi[c])) in = false;
+            }
+            if (in) still.push_back((int)k);
+          }
+        DecimateResult dr = decimate(dp, du, dw, keep, tgt, 4.0, 2.0, still);
         std::vector<pbr::Vertex> nv;
         for (int i : dr.keep) nv.push_back(me.verts[i]);
         me.verts = std::move(nv);

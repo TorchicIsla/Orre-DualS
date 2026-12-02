@@ -33,6 +33,9 @@ add_executable(disc_overlay_test disc_overlay_test.cpp)
 target_link_libraries(disc_overlay_test PRIVATE platform_disc)
 aurora_copy_runtime_dlls(disc_overlay_test)
 
+add_executable(android_finished_test android_finished_test.cpp)
+target_include_directories(android_finished_test PRIVATE ${PROJECT_SOURCE_DIR}/platform/os/include)
+
 add_executable(os_threads_test os_threads_test.cpp)
 target_link_libraries(os_threads_test PRIVATE platform_sdk)
 aurora_copy_runtime_dlls(os_threads_test)
@@ -185,3 +188,7 @@ if (CMAKE_SYSTEM_NAME STREQUAL "Linux")
   add_executable(mac_compat_mmap_test mac_compat_mmap_test.c)
   target_compile_definitions(mac_compat_mmap_test PRIVATE PORT_TEST_MAC_HALVES)
 endif ()
+
+add_executable(port_imgui_test port_imgui_test.cpp ../video/port_imgui.cpp)
+target_include_directories(port_imgui_test PRIVATE ../video/include)
+target_link_libraries(port_imgui_test PRIVATE imgui)

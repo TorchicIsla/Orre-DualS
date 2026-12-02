@@ -11,7 +11,9 @@
 #include <port_speedrun.h>
 #include <port_speedups.h>
 
+#include <aurora/time.hpp>
 #include <imgui.h>
+#include <port_imgui.h>
 
 #include <settings.h>
 
@@ -76,6 +78,8 @@ DarkPokemon* darkPokemonGetDarkPokemon(uint32_t id);
 }
 
 namespace {
+
+constexpr bool kSpeedrunTimerCountsGameTimeInFastForward = true;
 
 namespace ep = engine::playthrough;
 namespace es = engine::settings;
@@ -628,6 +632,8 @@ bool MapStarted() {
   return floor >= 0 && floor != 0x384 && floor != 0x399 && floor != 0x39A;
 }
 
+bool FieldMapUp() { return MapStarted() && SafeFloor() != 0x390; }
+
 ep::Speedrun NewGameDefault() {
   ep::Speedrun s;
   const int m = SettingMode();
@@ -824,7 +830,7 @@ bool BreakFrame(void*, const PortMenuInput*) {
   const double elapsed = std::chrono::duration<double>(Clock::now() - sBreakStartWall).count();
   const double left = PoolTotal() - BreakUsed() - elapsed;
   if (ImGui::GetCurrentContext() != nullptr) {
-    ImDrawList* dl = ImGui::GetForegroundDrawList();
+    ImDrawList* dl = port_imgui::Foreground();
     ImFont* font = ImGui::GetFont();
     const ImVec2 d = ImGui::GetIO().DisplaySize;
     const float px = std::max(16.f, d.y / 24.f);
@@ -1051,6 +1057,7 @@ void Frame() {
   sLast = now;
   sLastFrozen = frozen;
   if (dt < 0.0) dt = 0.0;
+  if (const float speed = aurora::time::scale(); kSpeedrunTimerCountsGameTimeInFastForward && speed > 1.0f) dt *= static_cast<double>(speed);
   if (!sFinished && sStarted) {
     sRta += dt;
     if (loading || sLoadPrev) sLoad += dt;

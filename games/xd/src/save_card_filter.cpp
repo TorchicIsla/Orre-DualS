@@ -48,6 +48,7 @@ bool ReadStored(const CARDFileInfo* fi, std::vector<uint8_t>& stored, s32* resul
 
 uint64_t sGuardHash = 0;
 bool sGuardChecked = false;
+const char* (*sGuardAdvice)(void) = nullptr;
 
 void GuardUnknownIds(const std::vector<uint8_t>& stored) {
   uint32_t species = 0, moves = 0, items = 0;
@@ -63,7 +64,12 @@ void GuardUnknownIds(const std::vector<uint8_t>& stored) {
     if (!unknown.empty()) {
       std::string list;
       for (const std::string& u : unknown) list += "  " + u + "\n";
-      const std::string text = TrFmt(Tr("This save holds Pokemon, moves or items that this game does not have (the game has %d Pokemon, "
+      const char* advice = sGuardAdvice != nullptr ? sGuardAdvice() : nullptr;
+      const std::string text = advice != nullptr ?
+          TrFmt(Tr("This save holds Pokemon, moves or items that this game does not have (the game has %d Pokemon, %d moves, %d items):\n\n%s\n"
+                   "%s Nothing was read into the game and nothing on the card was changed. The game stops here."),
+                static_cast<int>(species), static_cast<int>(moves), static_cast<int>(items), list.c_str(), advice) :
+          TrFmt(Tr("This save holds Pokemon, moves or items that this game does not have (the game has %d Pokemon, "
                                         "%d moves, %d items):\n\n%s\nIt was probably saved with a mod that adds Pokemon, moves or items. "
                                         "Start the game with that mod switched on (same mods, same order). Nothing was read into the "
                                         "game and nothing on the card was changed. The game stops here."),
@@ -106,6 +112,7 @@ uint32_t PortXD_SaveWriteCount(void) { return sSaveWrites; }
 
 static void (*sSaveWritten)(const uint8_t* file, size_t size) = nullptr;
 void PortXD_SetSaveWrittenHook(void (*hook)(const uint8_t* file, size_t size)) { sSaveWritten = hook; }
+void PortXD_SetSaveGuardAdviceHook(const char* (*hook)(void)) { sGuardAdvice = hook; }
 void PortXD_SetSaveExtHooks(int (*before)(const uint8_t*, size_t), void (*after)(int), int (*onRead)(const uint8_t*, size_t, size_t, char*, size_t)) {
   sExt.beforeWrite = before;
   sExt.afterWrite = after;
@@ -144,7 +151,13 @@ int PortXD_SaveCardWrite(const CARDFileInfo* fi, const void* addr, s32 length, s
                            static_cast<size_t>(length), changed);
   *result = CARD_RESULT_READY;
   const bool hooked = sExt.beforeWrite != nullptr && !changed.empty();
-  const bool staged = hooked && sExt.beforeWrite(stored.data(), stored.size()) != 0;
+  const int staged = hooked ? sExt.beforeWrite(stored.data(), stored.size()) : 0;
+  if (staged < 0) {
+    std::fprintf(stderr, "[save ext] the save's extra data could not be written: the card is not written, the game is told the save failed\n");
+    *result = CARD_RESULT_IOERROR;
+    if (sExt.afterWrite != nullptr) sExt.afterWrite(0);
+    return 1;
+  }
   for (const auto& [at, size] : changed) {
     *result = CARDWrite(fi, stored.data() + at, static_cast<s32>(size), static_cast<s32>(at));
     if (*result != CARD_RESULT_READY) {
@@ -152,7 +165,6 @@ int PortXD_SaveCardWrite(const CARDFileInfo* fi, const void* addr, s32 length, s
     }
   }
   if (hooked && sExt.afterWrite != nullptr) sExt.afterWrite(*result == CARD_RESULT_READY ? 1 : 0);
-  (void)staged;
   if (*result == CARD_RESULT_READY && sSaveWritten != nullptr) sSaveWritten(stored.data(), stored.size());
   return 1;
 }

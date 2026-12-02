@@ -729,8 +729,8 @@
 = Performance mode
 > Modalità prestazioni
 
-= For slow PCs: the picture is drawn smaller (three quarters of the GameCube's 640x480, a little softer) and the in-between pictures of Frame rate 60 are left out, so the graphics chip has far less to do. Only how the picture is drawn changes; the game itself runs exactly as before. It replaces the Resolution and Frame rate choices while it is on. Applies at once.
-> Per i PC lenti: l'immagine viene disegnata più piccola (tre quarti dei 640x480 del GameCube, un po' più morbida) e le immagini intermedie della frequenza 60 vengono omesse, così la scheda grafica ha molto meno da fare. Cambia solo come viene disegnata l'immagine; il gioco in sé funziona esattamente come prima. Sostituisce le scelte Risoluzione e Frequenza fotogrammi finché è attiva. Si applica subito.
+= For slow PCs: the picture is drawn at the GameCube's own 640x480, whatever Resolution says, and the in-between pictures of Frame rate 60 are left out, so the graphics chip has far less to do. Only how the picture is drawn changes; the game itself runs exactly as before. It replaces the Resolution and Frame rate choices while it is on. Applies at once.
+> Per i PC lenti: l'immagine viene disegnata alla dimensione propria del GameCube, 640x480, qualunque sia la scelta di Risoluzione, e le immagini intermedie della frequenza 60 vengono omesse, così la scheda grafica ha molto meno da fare. Cambia solo come viene disegnata l'immagine; il gioco in sé funziona esattamente come prima. Sostituisce le scelte Risoluzione e Frequenza fotogrammi finché è attiva. Si applica subito.
 
 = Anti-aliasing
 > Anti-aliasing
@@ -1949,6 +1949,12 @@
 
 = the package holds a file this version can't unpack: %s
 > il pacchetto contiene un file che questa versione non sa estrarre: %s
+
+= the package holds a file protected by a password, which this version can't unpack: %s
+> il pacchetto contiene un file protetto da password, che questa versione non sa estrarre: %s
+
+= the package holds a file packed with %s, a kind of compression this version can't unpack: %s. Zip it again with the ordinary setting (Deflate).
+> il pacchetto contiene un file compresso con %s, una compressione che questa versione non sa estrarre: %s. Ricrea lo zip con l'impostazione normale (Deflate).
 
 = the package is far too large when unpacked
 > il pacchetto, una volta estratto, è molto troppo grande
@@ -6600,20 +6606,17 @@
 = Nuzlocke
 > Nuzlocke
 
-= < L  Prizes  R >
-> < L  Premi  R >
+= EVOLUTION ITEMS
+> OGGETTI EVOLUTIVI
 
-= < L  Evolution items  R >
-> < L  Oggetti evolutivi  R >
+= MEGA STONES
+> MEGAPIETRE
 
-= < L  Mega Stones  R >
-> < L  Megapietre  R >
+= MEMORIES & PLATES
+> MEMORIE E LASTRE
 
-= < L  Memories & Plates  R >
-> < L  Memorie e Lastre  R >
-
-= < L  Gen 4 goods  R >
-> < L  Articoli Gen. 4  R >
+= GEN 4 TMs
+> MT GEN. 4
 
 = {10}'s {0E}{00}is reacting!
 > {0E} di {10}{00}sta reagendo!
@@ -10638,4 +10641,209 @@
 
 = Save a report...
 > Salva una segnalazione...
+
+
+= A: choose   Left/Right: how to connect   B: back
+> A: scegli   Sinistra/Destra: come connettersi   B: indietro
+
+= Y: type the other PC's address   B: cancel
+> Y: scrivi l'indirizzo dell'altro PC   B: annulla
+
+= On the same network
+> Sulla stessa rete
+
+= Over the internet
+> Via Internet
+
+= Connect:
+> Connessione:
+
+= Same network: nothing goes over the internet. Both games must be on the same router or Wi-Fi, or on this PC.
+> Stessa rete: niente passa per Internet. I due giochi devono essere sullo stesso router o Wi-Fi, o su questo PC.
+
+= Waiting for your friend's game on this network...
+> In attesa del gioco del tuo amico su questa rete...
+
+= Looking for the room on this network...
+> Ricerca della stanza su questa rete...
+
+= Found your friend's game on this network. Connecting...
+> Trovato il gioco del tuo amico su questa rete. Connessione...
+
+= Connected.
+> Connesso.
+
+= No game with this room code answered on this network.
+> Nessun gioco con questo codice stanza ha risposto su questa rete.
+
+= Found your friend's game but could not connect. A firewall is probably blocking it.
+> Trovato il gioco del tuo amico, ma la connessione non riesce. Probabilmente la blocca un firewall.
+
+= Your friend has a different online version. Both need the same version of the game.
+> Il tuo amico ha un'altra versione online. Serve la stessa versione del gioco per entrambi.
+
+= This PC would not open a network port. Check the firewall or other programs.
+> Questo PC non è riuscito ad aprire una porta di rete. Controlla il firewall o altri programmi.
+
+= This PC on the network: %s
+> Questo PC sulla rete: %s
+
+= (no network found)
+> (nessuna rete trovata)
+
+= Also trying the address you typed: %s
+> Provo anche l'indirizzo che hai scritto: %s
+
+= If Windows asks whether to allow Pokemon XD, allow it on private networks. Nothing found? Both must be on the same Wi-Fi. Allow the game in Windows Security > Firewall > Allow an app (Private), or press Y and type the other PC's address.
+> Se Windows chiede se consentire Pokemon XD, consentilo sulle reti private. Non trovato nulla? Entrambi devono essere sullo stesso Wi-Fi. Consenti il gioco in Sicurezza di Windows > Firewall > Consenti app (Privata), oppure premi Y e scrivi l'indirizzo dell'altro PC.
+
+= Nothing found? Both must be on the same Wi-Fi, and a firewall must let the game in. Or press Y and type the other PC's address.
+> Non trovato nulla? Entrambi devono essere sullo stesso Wi-Fi e un firewall deve lasciar passare il gioco. Oppure premi Y e scrivi l'indirizzo dell'altro PC.
+
+= That is not an address. It looks like 192.168.1.20: four numbers with dots.
+> Questo non è un indirizzo. Somiglia a 192.168.1.20: quattro numeri separati da punti.
+
+= Type the other PC's address (its screen shows it)
+> Scrivi l'indirizzo dell'altro PC (lo mostra il suo schermo)
+
+= Use this only when the game does not find the other one by itself. Both games keep looking meanwhile.
+> Usalo solo se il gioco non trova l'altro da solo. Entrambi i giochi continuano a cercare nel frattempo.
+
+= D-pad: choose  A: type  X: delete  START: OK  B: back
+> Croce: scegli  A: scrivi  X: cancella  START: OK  B: indietro
+
+= Trade Pokemon with a friend on the same network.
+> Scambia Pokémon con un amico sulla stessa rete.
+
+= Dives from high in the sky,{00}but lowers DEF and SP. DEF.
+> Piomba dall'alto del cielo,{00}ma riduce DIF. e DIF. SP.
+
+= It was made by an older version of the converter. Made again, Metagross gets its eyes back and the eyes of other models look right. It still works as it is; press Make to make it again.
+> Creato da una versione precedente del convertitore. Ricreato, Metagross riavrà gli occhi e gli occhi degli altri modelli saranno corretti. Funziona ancora così com'è; premi Crea per ricrearlo.
+
+= Your pack was made by an older version: make it again so the Gen 5-7 Pokemon can learn the TMs and tutor moves they can learn in Ultra Sun / Ultra Moon (until then most of them can learn only the few they also learn by level up). It still works until then.
+> Il tuo pacchetto è stato creato da una versione precedente: rifallo perché i Pokémon di Gen 5-7 possano imparare le MT e le mosse dell'Insegnamosse che possono imparare in Ultrasole / Ultraluna (fino ad allora la maggior parte può imparare solo le poche che impara anche salendo di livello). Funziona ancora fino ad allora.
+
+= Making it again also lets the Gen 5-7 Pokemon learn the TMs and tutor moves they can learn in Ultra Sun / Ultra Moon.
+> Rifarlo permette anche ai Pokémon di Gen 5-7 di imparare le MT e le mosse dell'Insegnamosse che possono imparare in Ultrasole / Ultraluna.
+= Level cap: Poke Spot Pokemon too
+> Limite: anche i Pokémon dei Poké Spot
+
+= A wild Pokemon at a Poke Spot is never above the level cap: one that would be higher comes at the cap's level. Kept with this playthrough.
+> Un Pokémon selvatico di un Poké Spot non supera mai il limite di livello: se dovesse essere più alto, arriva al livello del limite. Resta con questa partita.
+= The save's setup file was written this time.
+> Questa volta il file di impostazione del salvataggio è stato scritto.
+
+= The game could not write this save's setup file (is the storage full?). It keeps trying. Please don't close the game yet.
+> Il gioco non è riuscito a scrivere il file di impostazione di questo salvataggio (la memoria è piena?). Continua a riprovare. Non chiudere ancora il gioco.
+
+= This save's setup file is missing, so the game doesn't know which extra Pokemon, moves and items it was played with.
+> Manca il file di impostazione di questo salvataggio, quindi il gioco non sa con quali Pokémon, mosse e strumenti aggiuntivi è stato giocato.
+
+= It holds %s Pokemon, and those packs are there: the game can rebuild the setup file from the save and start again with them. Rules chosen at its New Game that the save doesn't show (rule set, level cap...) may need checking afterwards. A copy of the save goes into the save backups first. Rebuild it now?
+> Contiene Pokémon di %s, e quei pacchetti ci sono: il gioco può ricreare il file di impostazione dal salvataggio e ripartire con essi. Le regole scelte al Nuovo gioco che il salvataggio non mostra (set di regole, livello massimo...) potrebbero andare controllate dopo. Prima una copia del salvataggio va nei backup. Ricrearlo ora?
+
+= Gen 4 and Gen 5-7
+> Gen 4 e Gen 5-7
+
+= It holds %s Pokemon: add your Battle Revolution disc or your Ultra Sun / Ultra Moon dump in the launcher (Extra assets), then start the game again and it offers to rebuild the setup file. Or start a New Game. Until then CONTINUE stops to keep the save safe.
+> Contiene Pokémon di %s: aggiungi il tuo disco Battle Revolution o il tuo dump di Ultrasole / Ultraluna nel launcher (Contenuti extra), poi riavvia il gioco e ti proporrà di ricreare il file di impostazione. Oppure inizia un Nuovo gioco. Fino ad allora CONTINUA si ferma per proteggere il salvataggio.
+
+= If it was played with Gen 4 or Gen 5-7 Pokemon: add your Battle Revolution disc or your Ultra Sun / Ultra Moon dump in the launcher (Extra assets), then start the game again and it offers to rebuild the setup file. Or start a New Game.
+> Se è stato giocato con Pokémon di Gen 4 o Gen 5-7: aggiungi il tuo disco Battle Revolution o il tuo dump di Ultrasole / Ultraluna nel launcher (Contenuti extra), poi riavvia il gioco e ti proporrà di ricreare il file di impostazione. Oppure inizia un Nuovo gioco.
+
+= This save holds Pokemon, moves or items that this game does not have (the game has %d Pokemon, %d moves, %d items):\n\n%s\n%s Nothing was read into the game and nothing on the card was changed. The game stops here.
+> Questo salvataggio contiene Pokémon, mosse o strumenti che questo gioco non ha (il gioco ha %d Pokémon, %d mosse, %d strumenti):\n\n%s\n%s Nulla è stato letto nel gioco e nulla è stato cambiato sulla scheda. Il gioco si ferma qui.
+
+= Rebuild it
+> Ricrealo
+
+= The setup file could not be rebuilt (the log says why). Nothing was changed.
+> Non è stato possibile ricreare il file di impostazione (il registro dice perché). Nulla è stato cambiato.
+= There are no texture pictures in this zip (files named tex1_....png or .dds, as Dolphin names them).
+> In questo zip non ci sono immagini di texture (file chiamati tex1_....png o .dds, come li chiama Dolphin).
+
+= Not enough free space: the pack needs %s MB and %s MB are free.
+> Spazio libero insufficiente: il pacchetto richiede %s MB e ne sono liberi %s MB.
+
+= This zip is a mod (it has a mod.json): add it with "Add a mod (.zip)..." on the Mods page.
+> Questo zip è una mod (contiene un mod.json): aggiungila con "Aggiungi una mod (.zip)..." nella pagina Mod.
+
+= Stopped. Nothing was added.
+> Interrotto. Non è stato aggiunto nulla.
+
+= The zip could not be unpacked.
+> Non è stato possibile estrarre lo zip.
+
+= A pack of that name is there and could not be replaced.
+> Un pacchetto con quel nome è già presente e non è stato possibile sostituirlo.
+
+= The pack could not be put in the textures folder.
+> Non è stato possibile mettere il pacchetto nella cartella delle texture.
+
+= That pack is not in the textures folder.
+> Quel pacchetto non è nella cartella delle texture.
+
+= The pack could not be removed.
+> Non è stato possibile rimuovere il pacchetto.
+
+= Texture packs made for Dolphin work here with the same file names. Add one with "Add a texture pack (.zip)...": a zip of the pack (its pictures, any size). It is listed on the Mods page like a mod, on from the start, and the order there says which pack wins when two replace the same picture. The plain GameCube game (the Original preset) never uses a pack. No pictures from the game are shipped with the port.
+> I pacchetti di texture fatti per Dolphin funzionano qui con gli stessi nomi di file. Aggiungine uno con "Aggiungi un pacchetto di texture (.zip)...": uno zip del pacchetto (le sue immagini, di qualsiasi dimensione). Compare nella pagina Mod come una mod, attivo fin dall'inizio, e l'ordine lì decide quale pacchetto vince quando due sostituiscono la stessa immagine. Il gioco GameCube originale (il preset Original) non usa mai un pacchetto. Con il port non viene fornita nessuna immagine del gioco.
+
+= Packs of DDS pictures: many phones' graphics can't show the compressed DDS kind that PC packs use; those pictures then stay as they were. A PNG pack works on every phone.
+> Pacchetti di immagini DDS: la grafica di molti telefoni non può mostrare il tipo DDS compresso usato dai pacchetti per PC; quelle immagini restano allora come erano. Un pacchetto PNG funziona su ogni telefono.
+
+= Making HD textures needs a PC: it runs an upscaler program that a phone app can't start. Make the pack on a PC (the launcher's Extra assets page there), zip its folder from the PC's textures folder, copy the zip to this phone and add it here with "Add a texture pack (.zip)...".
+> Creare texture HD richiede un PC: avvia un programma di ingrandimento che un'app per telefono non può avviare. Crea il pacchetto su un PC (lì nella pagina Dati extra del launcher), comprimi in zip la sua cartella dalla cartella delle texture del PC, copia lo zip su questo telefono e aggiungilo qui con "Aggiungi un pacchetto di texture (.zip)...".
+
+= Texture pack zips (*.zip)
+> Zip di pacchetti di texture (*.zip)
+
+= Replaced the texture pack "%s" (%llu pictures).
+> Pacchetto di texture "%s" sostituito (%llu immagini).
+
+= Added the texture pack "%s" (%llu pictures). It is on the Mods page, switched on.
+> Pacchetto di texture "%s" aggiunto (%llu immagini). È nella pagina Mod, attivo.
+
+= %llu of its pictures are DDS files. Many phones' graphics can't show the compressed kind; those pictures then stay as they were.
+> %llu delle sue immagini sono file DDS. La grafica di molti telefoni non può mostrare il tipo compresso; quelle immagini restano allora come erano.
+
+= The Original preset (the plain GameCube game) never uses a texture pack: choose another preset to see it.
+> Il preset Original (il gioco GameCube originale) non usa mai un pacchetto di texture: scegli un altro preset per vederlo.
+
+= %llu / %llu files, %llu / %llu MB
+> %llu / %llu file, %llu / %llu MB
+
+= Reading the zip...
+> Lettura dello zip...
+
+= Adding the texture pack...
+> Aggiunta del pacchetto di texture...
+
+= Add a texture pack (.zip)...
+> Aggiungi un pacchetto di texture (.zip)...
+
+= A zip of an HD texture pack made for Dolphin (PNG or DDS pictures). It is unpacked into your data folder's textures folder; a big pack takes a few minutes.
+> Uno zip di un pacchetto di texture HD fatto per Dolphin (immagini PNG o DDS). Viene estratto nella cartella delle texture della tua cartella dati; un pacchetto grande richiede qualche minuto.
+
+= Remove this pack?
+> Rimuovere questo pacchetto?
+
+= Remove the texture pack "%s"?
+> Rimuovere il pacchetto di texture "%s"?
+
+= Its pictures are deleted from this phone. You can add it again from its zip.
+> Le sue immagini vengono cancellate da questo telefono. Puoi aggiungerlo di nuovo dal suo zip.
+
+= Removed the texture pack "%s".
+> Pacchetto di texture "%s" rimosso.
+
+= Remove this pack...
+> Rimuovi questo pacchetto...
+
+= It was made by an older version of the converter. Made again, Ho-Oh and Articuno stay at their places in battle (not high up in the sky), shiny Gen 4 Pokemon such as Gible, Shinx and Lucario wear their real shiny colours (their own shiny models), Kyogre, Zygarde and Golett / Golurk look right (no dark bands or white patches, Primal Kyogre's own colour), Metagross has its eyes, and the Gen 5-7 Pokemon can learn the TMs and tutor moves they can learn in Ultra Sun / Ultra Moon (also on Pokemon XG). It still works as it is; press Make to make it again.
+> È stato creato da una versione più vecchia del convertitore. Ricreato, Ho-Oh e Articuno restano al loro posto in lotta (non in alto nel cielo), i Pokémon cromatici di Gen 4 come Gible, Shinx e Lucario hanno i loro veri colori cromatici (modelli propri), Kyogre, Zygarde e Golett / Golurk appaiono correttamente (niente bande scure o macchie bianche, Archeo-Kyogre con il suo colore), Metagross ha i suoi occhi, e i Pokémon di Gen 5-7 possono imparare le MT e le mosse dell'Insegnamosse che imparano in Ultrasole / Ultraluna (anche su Pokémon XG). Funziona ancora così com'è; premi Crea per ricrearlo.
+
+= {0F} was trapped by {0D}!
+> {0F} è intrappolato da {0D}!
 

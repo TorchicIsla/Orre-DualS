@@ -26,8 +26,15 @@ void ApplyStyle(engine::randomizer::Settings& s, Style style);
 struct TextFix {
   std::map<uint32_t, std::string> messages;
   std::set<uint32_t> ownDescription;
+  struct Source {
+    uint32_t own = 0, source = 0;
+    bool fit = false;
+  };
+  std::vector<Source> sources;
+  std::map<std::string, std::map<uint32_t, std::string>> byLanguage;
   bool Empty() const { return messages.empty(); }
 };
+std::string FitTmLines(const std::string& text);
 
 struct StarterBase {
   uint32_t count = 1;
@@ -70,6 +77,7 @@ bool WriteMod(const Result& r, const engine::randomizer::Settings& s, const std:
 struct Gen4Species {
   uint32_t id = 0, dex = 0;
   bool legendary = false;
+  uint32_t catchRate = 0;
   std::string name;
   uint32_t stats[6] = {}, types[2] = {}, abilities[2] = {}, evolves[5] = {}, level[20] = {}, move[20] = {};
 };
@@ -110,13 +118,16 @@ struct MoreShadowsPlan {
   uint64_t seed = 0;
   int percent = 0;
   bool capacityOnly = false;
+  bool coverMoves = false;
+  bool shadowRules = false;
 };
 struct MoreShadowsCapacity {
   uint32_t trainers = 0, slots = 0, species = 0, rows = 0, count = 0;
   uint32_t speciesStory = 0, speciesMt = 0;
 };
+uint32_t ShadowCatchRateFor(uint32_t speciesRate);
 bool ParseMoreShadows(const std::string& text, MoreShadowsPlan& plan);
-std::string MoreShadowsText(int amount, uint64_t seed, int percent = 0);
+std::string MoreShadowsText(int amount, uint64_t seed, int percent = 0, bool coverMoves = false, bool shadowRules = false);
 uint32_t MoreShadowsRows();
 bool GenerateMoreShadows(const engine::mods::DataCatalog& catalog, const engine::mods::EntryReader& read, const MoreShadowsPlan& plan,
                          const Result* rando, bool gen4, engine::randomizer::ModOutput& out, std::string& error, bool gen57 = false,

@@ -240,11 +240,93 @@ void Save::RegisterInDex(uint16_t national, uint32_t pid) {
 }
 
 namespace {
-bool ReadSlot(const std::vector<uint8_t>& bytes, const SlotScan& slot, int use, Game forced, Save& out, std::string& error,
+bool LoadSlot(const std::vector<uint8_t>& bytes, const SlotScan& slot, int slotIndex, Game forced, Save& out,
+              std::string& error, std::vector<std::string>& warnings, std::string& badSection);
+}
+
+bool ReadSave(const std::vector<uint8_t>& bytes, Game forced, Save& out, std::string& error,
               std::vector<std::string>& warnings) {
+  if (bytes.size() < kFlashSize || bytes.size() > kFlashSize + 0x100) {
+    error = "not a GBA Pokemon save: " + std::to_string(bytes.size()) +
+            " bytes (a Ruby/Sapphire/Emerald/FireRed/LeafGreen save is 131072 bytes, 128 KB)";
+    return false;
+  }
+  if (bytes.size() != kFlashSize) {
+    warnings.push_back(std::to_string(bytes.size() - kFlashSize) +
+                       " extra bytes after the 128 KB save (an emulator's clock data?): kept as they are");
+  }
+
+  SlotScan slots[2] = {ScanSlot(bytes, 0), ScanSlot(bytes, 1)};
+  int best = -1;
+  if (slots[0].valid && slots[1].valid) {
+    const uint32_t a = slots[0].counter, b = slots[1].counter;
+    if ((a == 0xFFFFFFFFu && b == 0) || (b == 0xFFFFFFFFu && a == 0)) {
+      best = a == 0 ? 0 : 1;
+    } else {
+      best = a >= b ? 0 : 1;
+    }
+  } else if (slots[0].valid) {
+    best = 0;
+  } else if (slots[1].valid) {
+    best = 1;
+  }
+  if (best < 0) {
+    if (!slots[0].present && !slots[1].present) {
+      error = "this file holds no Pokemon save (no save sectors found: a blank or different kind of save)";
+    } else {
+      error = "the save is damaged: slot A is " + slots[0].problem + ", slot B is " + slots[1].problem;
+    }
+    return false;
+  }
+  const char* const kSlotName[2] = {"A", "B"};
+  const int other = 1 - best;
+  std::string badSection;
+  std::vector<std::string> bestWarnings;
+  if (LoadSlot(bytes, slots[best], best, forced, out, error, bestWarnings, badSection)) {
+    if (slots[other].present && !slots[other].valid) {
+      warnings.push_back(std::string("the older save slot (") + kSlotName[other] + ") is " + slots[other].problem +
+                         "; the newer one is fine");
+    }
+    warnings.insert(warnings.end(), bestWarnings.begin(), bestWarnings.end());
+    return true;
+  }
+  if (badSection.empty()) {
+    return false;
+  }
+  const std::string newest = std::string("the newest save slot (") + kSlotName[best] + ", save number " +
+                             std::to_string(slots[best].counter) + ") is damaged: " + badSection;
+  if (!slots[other].valid) {
+    error = "the save is damaged: " + newest + ", and " +
+            (slots[other].present ? std::string("the older slot is ") + slots[other].problem
+                                  : std::string("there is no older save to fall back on")) +
+            " (load and save it in the game or emulator once, then try again)";
+    return false;
+  }
+  std::string otherBad;
+  std::vector<std::string> otherWarnings;
+  if (!LoadSlot(bytes, slots[other], other, forced, out, error, otherWarnings, otherBad)) {
+    error = "the save is damaged: " + newest + ", and the older slot (" + kSlotName[other] + ") can't be used either (" +
+            (otherBad.empty() ? error : otherBad) + "); load and save it in the game or emulator once, then try again";
+    return false;
+  }
+  warnings.push_back(newest + ". As the game itself does (\"The save file is corrupted. The previous save file will be "
+                     "loaded.\"), the older save in slot " + kSlotName[other] + " (save number " +
+                     std::to_string(slots[other].counter) +
+                     ") was read instead: whatever was done in the game after that save is not in it. A trade writes "
+                     "its new save over the damaged slot, as the game's own next save would.");
+  warnings.insert(warnings.end(), otherWarnings.begin(), otherWarnings.end());
+  error.clear();
+  return true;
+}
+
+namespace {
+
+bool LoadSlot(const std::vector<uint8_t>& bytes, const SlotScan& slot, int slotIndex, Game forced, Save& out,
+              std::string& error, std::vector<std::string>& warnings, std::string& badSection) {
+  badSection.clear();
   Save s;
   s.file = bytes;
-  s.slot = use;
+  s.slot = slotIndex;
   s.counter = slot.counter;
   s.firstSector = slot.firstSector;
   for (int id = 0; id < kSectorsPerSlot; id++) {
@@ -291,8 +373,8 @@ bool ReadSlot(const std::vector<uint8_t>& bytes, const SlotScan& slot, int use, 
   for (int id = 0; id < kSectorsPerSlot; id++) {
     const uint16_t len = MatchingLength(slot.sector[id], s.L(), id);
     if (len == 0) {
-      error = "the save is damaged: section " + std::to_string(id) +
-              " fails its checksum (load and save it in the game or emulator once, then try again)";
+      badSection = "section " + std::to_string(id) + " fails its checksum";
+      error = "the save is damaged: " + badSection;
       return false;
     }
     s.checksumLength[id] = len;
@@ -300,69 +382,7 @@ bool ReadSlot(const std::vector<uint8_t>& bytes, const SlotScan& slot, int use, 
   out = std::move(s);
   return true;
 }
-}
 
-bool ReadSave(const std::vector<uint8_t>& bytes, Game forced, Save& out, std::string& error,
-              std::vector<std::string>& warnings) {
-  if (bytes.size() < kFlashSize || bytes.size() > kFlashSize + 0x100) {
-    error = "not a GBA Pokemon save: " + std::to_string(bytes.size()) +
-            " bytes (a Ruby/Sapphire/Emerald/FireRed/LeafGreen save is 131072 bytes, 128 KB)";
-    return false;
-  }
-  if (bytes.size() != kFlashSize) {
-    warnings.push_back(std::to_string(bytes.size() - kFlashSize) +
-                       " extra bytes after the 128 KB save (an emulator's clock data?): kept as they are");
-  }
-
-  SlotScan slots[2] = {ScanSlot(bytes, 0), ScanSlot(bytes, 1)};
-  int best = -1;
-  if (slots[0].valid && slots[1].valid) {
-    const uint32_t a = slots[0].counter, b = slots[1].counter;
-    if ((a == 0xFFFFFFFFu && b == 0) || (b == 0xFFFFFFFFu && a == 0)) {
-      best = a == 0 ? 0 : 1;
-    } else {
-      best = a >= b ? 0 : 1;
-    }
-  } else if (slots[0].valid) {
-    best = 0;
-  } else if (slots[1].valid) {
-    best = 1;
-  }
-  if (best < 0) {
-    if (!slots[0].present && !slots[1].present) {
-      error = "this file holds no Pokemon save (no save sectors found: a blank or different kind of save)";
-    } else {
-      error = "the save is damaged: slot A is " + slots[0].problem + ", slot B is " + slots[1].problem;
-    }
-    return false;
-  }
-  for (int i = 0; i < 2; i++) {
-    if (i != best && slots[i].present && !slots[i].valid) {
-      warnings.push_back(std::string("the older save slot (") + (i == 0 ? "A" : "B") + ") is " + slots[i].problem +
-                         "; the newer one is fine");
-    }
-  }
-
-  /* the newest slot first; if one of its sections fails its checksum, the older slot, as the GBA game itself does */
-  std::string firstError;
-  for (int attempt = 0; attempt < 2; attempt++) {
-    const int use = attempt == 0 ? best : 1 - best;
-    if (attempt == 1 && !slots[use].valid) break;
-    std::string why;
-    std::vector<std::string> notes;
-    Save s;
-    if (!ReadSlot(bytes, slots[use], use, forced, s, why, notes)) {
-      if (attempt == 0) firstError = why;
-      if (why.rfind("the save is damaged", 0) != 0) break; // a game that doesn't fit: the older slot won't fit either
-      continue;
-    }
-    for (std::string& n : notes) warnings.push_back(std::move(n));
-    if (attempt == 1) warnings.push_back("the newest save slot is damaged; used the older one, as the game would");
-    out = std::move(s);
-    return true;
-  }
-  error = firstError;
-  return false;
 }
 
 std::vector<uint8_t> WriteSave(const Save& save, std::string& error) {

@@ -6,6 +6,7 @@
 #include "launcher_pad.h"
 #include "launcher_reports.h"
 #include "launcher_sys.h"
+#include "launcher_text_check.h"
 
 #include <mods.h>
 #include <mod_layout.h>
@@ -21,6 +22,7 @@
 #include <pad_sdl.h>
 #include <update.h>
 #include <hd_maker.h>
+#include <pack_install.h>
 
 #include <SDL3/SDL.h>
 #include <backends/imgui_impl_sdl3.h>
@@ -28,6 +30,7 @@
 #include <imgui.h>
 #include <misc/cpp/imgui_stdlib.h>
 #if defined(__ANDROID__)
+#include <port_android_fd.h>
 #include <port_android_install.h>
 #include <sys/system_properties.h>
 #include <unistd.h>
@@ -324,9 +327,20 @@ void TouchStyle(float scale) {
 }
 #endif
 
-Fonts LoadFonts(float scale) {
+constexpr int kFontLevels = 4;
+const char* const kFontLevelNames[kFontLevels] = {"normal", "Japanese letters only for Japanese", "letters at half size",
+                                                   "built-in font"};
+
+Fonts LoadFonts(float scale, int level = 0) {
   ImGuiIO& io = ImGui::GetIO();
   Fonts f;
+  if (level >= 3) {
+    ImFontConfig fallback;
+    fallback.SizePixels = std::floor(15.0f * scale);
+    f.body = io.Fonts->AddFontDefault(&fallback);
+    f.heading = f.nav = f.caption = f.play = f.title = f.body;
+    return f;
+  }
   const fs::path own = sys::ProgramFolder();
   struct Choice {
     fs::path regular, strong, display;
@@ -340,16 +354,20 @@ Fonts LoadFonts(float scale) {
   ImFontConfig config;
   config.OversampleH = 2;
   config.OversampleV = 2;
+  if (level >= 2) config.RasterizerDensity = 0.5f;
   std::error_code ec;
   static ImVector<ImWchar> jpRanges;
   const fs::path jpFont = own / L"fonts" / L"NotoSansJP-Regular-subset.ttf";
   const bool haveJp = fs::exists(jpFont, ec);
   if (haveJp) {
     ImFontGlyphRangesBuilder builder;
-    const std::string_view ja = engine::i18n::EmbeddedLocaleText("ja");
-    builder.AddText(std::string(ja).c_str());
-    static const ImWchar kKana[] = {0x3000, 0x30FF, 0xFF00, 0xFF5F, 0};
-    builder.AddRanges(kKana);
+    jpRanges.clear();
+    if (level == 0 || std::string_view(engine::i18n::Language()) == "ja") {
+      const std::string_view ja = engine::i18n::EmbeddedLocaleText("ja");
+      builder.AddText(std::string(ja).c_str());
+      static const ImWchar kKana[] = {0x3000, 0x30FF, 0xFF00, 0xFF5F, 0};
+      builder.AddRanges(kKana);
+    }
     builder.AddText("\xE6\x97\xA5\xE6\x9C\xAC\xE8\xAA\x9E");
     builder.BuildRanges(&jpRanges);
   }
@@ -675,6 +693,8 @@ class App {
     StopDataWork();
     exportZipStop_ = true;
     if (exportZipThread_.joinable()) exportZipThread_.join();
+    texPackCancel_ = true;
+    if (texPackThread_.joinable()) texPackThread_.join();
   }
   int Run();
 
@@ -798,6 +818,9 @@ class App {
 #endif
   float baseScale_ = 1.0f;
   bool rescale_ = false;
+  int fontLevel_ = 0;
+  int lateCheckFrames_ = 0;
+  textcheck::TestSwitches textTest_;
   bool askMenu_ = false;
   bool focusPage_ = false;
   bool focusInNav_ = false;
@@ -1057,6 +1080,19 @@ class App {
   bool HdToolInstalled() const;
   void HdMake();
   void DrawHdMaker();
+  void DrawTexturePackAdd();
+  void PickTexturePack();
+  void ImportTexturePack(const std::string& zip);
+  void TexturePackFinished();
+  bool RemoveTexturePack(const fs::path& folder, std::string& error);
+  std::thread texPackThread_;
+  std::atomic<bool> texPackBusy_{false}, texPackDone_{false}, texPackCancel_{false};
+  std::atomic<uint64_t> texPackFiles_{0}, texPackFilesDone_{0}, texPackBytes_{0}, texPackBytesDone_{0};
+  engine::hdtex::PackInstallResult texPackResult_;
+  std::string texPackPicked_, texPackWork_, texPackMessage_, texPackWarning_;
+  bool texPackOk_ = false, texPackPickedReady_ = false;
+  std::string packRemoveAsk_;
+  std::string packRemoveMessage_;
   bool languageChanged_ = false;
   std::string languageApplied_ = "\x01";
   void FollowLanguage();
@@ -1157,6 +1193,10 @@ class App {
 
   void SetController(bool on);
   void ApplyScale();
+  bool FontCheck(const char* why);
+  textcheck::Probe AtlasProbe(std::string* detail);
+  void LateFontCheck();
+  bool MakeRenderer();
   void ShowOpenDialog(SDL_DialogFileCallback callback, void* user, SDL_Window* window, const SDL_DialogFileFilter* filters,
                       int count, const char* start, bool many);
   void ShowSaveDialog(SDL_DialogFileCallback callback, void* user, SDL_Window* window, const SDL_DialogFileFilter* filters,
@@ -1276,6 +1316,7 @@ class App {
 
 #if defined(__ANDROID__)
   bool portrait_ = false;
+  bool pickKeepUri_ = false;
   bool touch_ = false;
   int backUpFrames_ = 0;
   struct Drag {
@@ -1433,8 +1474,12 @@ void App::FollowLanguage() {
     return;
   }
   languageApplied_ = value;
+  const bool wasJa = std::string_view(engine::i18n::Language()) == "ja";
   const bool table = engine::i18n::SetLanguage(value);
   Log("language: " + value + (table ? " (texts of this port translated)" : " (English)"));
+  if (renderer_ != nullptr && fontLevel_ >= 1 && fontLevel_ <= 2 && wasJa != (std::string_view(engine::i18n::Language()) == "ja")) {
+    rescale_ = true;
+  }
 }
 
 void App::SaveSettingsIfChanged() {
@@ -1502,11 +1547,11 @@ void App::StartWorker(const std::string& discPath) {
       usable = verdict.kind != DiscVerdict::Kind::Problem;
       if (verdict.kind == DiscVerdict::Kind::Good && verdict.edition.empty()) RememberPlainDisc(discPath);
       if (usable) {
+        if (game_.saves.setEdition) game_.saves.setEdition(verdict.edition);
         {
           std::lock_guard<std::mutex> lock(editionMutex_);
           savesEdition_ = verdict.edition;
         }
-        if (game_.saves.setEdition) game_.saves.setEdition(verdict.edition);
       }
       std::lock_guard<std::mutex> lock(bg_.mutex);
       bg_.verdict = verdict;
@@ -3724,6 +3769,17 @@ bool App::DoStep(const std::string& step) {
     } else {
       ExtraCancel(index);
     }
+  } else if (verb == "texpack") {
+    ImportTexturePack(arg);
+    return true;
+  } else if (verb == "texpackcancel") {
+    texPackCancel_ = true;
+    return true;
+  } else if (verb == "packremove") {
+    std::string error;
+    const bool ok = RemoveTexturePack(game_.settingsFolder / "textures" / game_.textureGameId / PathOf(arg), error);
+    Log("packremove " + arg + ": " + (ok ? "removed" : error));
+    return ok;
   } else if (verb == "hdmake") {
     page_ = Page::Extra;
     wantExtraTab_ = "other";
@@ -3882,6 +3938,11 @@ bool App::DoStep(const std::string& step) {
     page_ = Page::Controls;
     controls_.SetTesting(!fakeKeys_.empty());
   } else if (verb == "size") {
+    if (Lower(arg) == "max" || Lower(arg) == "restore") {
+      if (Lower(arg) == "max") SDL_MaximizeWindow(window_);
+      else SDL_RestoreWindow(window_);
+      return true;
+    }
     const size_t x = arg.find('x');
     const int w = std::atoi(arg.c_str()), h = x == std::string::npos ? 0 : std::atoi(arg.c_str() + x + 1);
     if (w < 400 || h < 300) {
@@ -4028,6 +4089,23 @@ bool App::DoStep(const std::string& step) {
       return true;
     }
     return true;
+  } else if (verb == "editdump") {
+    if (editFor_.empty()) {
+      Log("edit: no save is open for editing (editopen:<n> first)");
+      return false;
+    }
+    std::ofstream out(std::filesystem::u8path(arg), std::ios::binary | std::ios::trunc);
+    out << "who\t" << editView_.who << "\nreadonly\t" << (editView_.readOnly ? 1 : 0) << "\t" << editView_.readOnlyWhy << "\n";
+    for (const auto& tab : editView_.tabs) {
+      for (const auto& sec : tab.sections) {
+        for (const auto& row : sec.rows) {
+          out << "row\t" << tab.name << "\t" << sec.title << "\t" << row.id << "\t" << row.label << "\t" << row.value << "\t" << row.note << "\n";
+          for (const auto& c : row.choices) out << "choice\t" << row.id << "\t" << c.first << "\t" << c.second << "\n";
+        }
+      }
+    }
+    Log("edit: view written to " + arg);
+    return static_cast<bool>(out);
   } else if (verb == "slot" || verb == "openslot" || verb == "showbackups" || verb == "newslot" ||
              verb == "renameslot" || verb == "dupslot" || verb == "deleteslot" || verb == "importslot" ||
              verb == "exportslot" || verb == "importfind" || verb == "importpick" || verb == "importconfirm" ||
@@ -4342,6 +4420,9 @@ void App::RunScript() {
     if (waitFor_ == "data" && (dataWork_.busy || dataWork_.phase == DataWork::Phase::Finished)) {
       return;
     }
+    if (waitFor_ == "texpack" && (texPackBusy_ || texPackDone_ || !texPackWork_.empty())) {
+      return;
+    }
     if (waitFor_ == "hdmake" && (hdJob_.Running() || hdWasRunning_)) {
       return;
     }
@@ -4428,14 +4509,163 @@ void App::ApplyScale() {
   ImGuiIO& io = ImGui::GetIO();
 #endif
 
-  ImGui_ImplSDLRenderer3_DestroyDeviceObjects();
-  io.Fonts->Clear();
-  fonts_ = LoadFonts(scale_);
-  options_.headingFont = fonts_.heading;
+  (void)io;
+  FontCheck("sizes changed");
   ApplyStyle(scale_);
 #if defined(__ANDROID__)
   if (touch_) TouchStyle(scale_);
 #endif
+}
+
+textcheck::Probe App::AtlasProbe(std::string* detail) {
+  ImGuiIO& io = ImGui::GetIO();
+  unsigned char* pixels = nullptr;
+  int w = 0, h = 0;
+  io.Fonts->GetTexDataAsRGBA32(&pixels, &w, &h);
+  float u = 0, v = 0, us = 0, vs = 0;
+  *detail = "no letter-less and solid 3 x 3 spots in the texture";
+  if (io.Fonts->TexID == ImTextureID{} || !textcheck::FindSpot(pixels, w, h, 0, &u, &v) || !textcheck::FindSpot(pixels, w, h, 255, &us, &vs)) {
+    return textcheck::Probe::kCannot;
+  }
+  return textcheck::DrawCheck(renderer_, (SDL_Texture*)(intptr_t)io.Fonts->TexID, u, v, us, vs, detail, 0.5f / w, 0.5f / h);
+}
+
+void App::LateFontCheck() {
+  if (lateCheckFrames_ <= 0 || --lateCheckFrames_ > 0) return;
+  std::string detail;
+  textcheck::Probe probe = AtlasProbe(&detail);
+  if (fontLevel_ < textTest_.noAtlasBelow) {
+    probe = textcheck::Probe::kFail;
+    detail += " (test switch noatlas)";
+  }
+  Log(std::string("fonts: draw check after the window showed: ") +
+      (probe == textcheck::Probe::kPass ? "ok: " : probe == textcheck::Probe::kFail ? "WRONG: " : "could not run: ") + detail);
+  if (probe == textcheck::Probe::kFail && fontLevel_ < kFontLevels - 1) {
+    fontLevel_++;
+    FontCheck("the letters drew wrong");
+  }
+}
+
+bool App::FontCheck(const char* why) {
+  ImGuiIO& io = ImGui::GetIO();
+  const int maxTexture = textTest_.maxTexture > 0 ? textTest_.maxTexture : textcheck::MaxTextureSize(renderer_);
+#if defined(__ANDROID__)
+  const long long budget = 4096LL * 4096;
+#else
+  const long long budget = 0;
+#endif
+  for (int level = fontLevel_; level < kFontLevels; level++) {
+    const bool last = level == kFontLevels - 1;
+    const std::string name = std::string("level ") + std::to_string(level) + " (" + kFontLevelNames[level] + ")";
+    ImGui_ImplSDLRenderer3_DestroyDeviceObjects();
+    io.Fonts->Clear();
+    fonts_ = LoadFonts(scale_, level);
+    options_.headingFont = fonts_.heading;
+    const bool built = io.Fonts->Build();
+    char scaleText[32];
+    std::snprintf(scaleText, sizeof scaleText, " (scale %.3g)", scale_);
+    const std::string size = std::to_string(io.Fonts->TexWidth) + " x " + std::to_string(io.Fonts->TexHeight) + scaleText;
+    std::string reason;
+    if (!built || !textcheck::AtlasFits(io.Fonts->TexWidth, io.Fonts->TexHeight, maxTexture, last ? 0 : budget, &reason)) {
+      Log("fonts: " + name + ": the letters' texture " + size + " is " + (built ? reason : std::string("not packed")) +
+          (last ? " (tried anyway)" : ""));
+      if (!last) continue;
+    }
+    bool made = ImGui_ImplSDLRenderer3_CreateDeviceObjects() && io.Fonts->TexID != ImTextureID{};
+    std::string error = made ? std::string() : std::string(SDL_GetError());
+    if (made && level < textTest_.noTextureBelow) {
+      made = false;
+      error = "test switch notexture";
+    }
+    if (!made) {
+      Log("fonts: " + name + ": the letters' texture " + size + " could not be made: " + error);
+      continue;
+    }
+    std::string detail;
+    textcheck::Probe probe = AtlasProbe(&detail);
+    if (level < textTest_.noAtlasBelow) {
+      probe = textcheck::Probe::kFail;
+      detail += " (test switch noatlas)";
+    }
+    if (probe == textcheck::Probe::kFail) {
+      Log("fonts: " + name + ": the letters' texture " + size + " draws WRONG (letters would be blocks): " + detail);
+      continue;
+    }
+    if (level != fontLevel_ || level > 0) {
+      Log("fonts: " + std::string(why) + ": " + name + " taken, the letters' texture " + size);
+    } else {
+      Log("fonts: " + std::string(why) + ": the letters' texture " + size);
+    }
+    Log(std::string("fonts: draw check ") + (probe == textcheck::Probe::kPass ? "ok: " : "could not run: ") + detail);
+    lateCheckFrames_ = probe == textcheck::Probe::kCannot ? 5 : 0;
+    fontLevel_ = level;
+    return true;
+  }
+  fontLevel_ = kFontLevels - 1;
+  Log("fonts: " + std::string(why) + ": NO font level could be made and drawn by this renderer");
+  return false;
+}
+
+bool App::MakeRenderer() {
+  std::vector<std::string> names;
+  const char* forced = std::getenv("XD_LAUNCHER_RENDERER");
+  if (forced != nullptr && *forced != '\0') names.push_back(forced);
+  names.push_back(std::string());
+  for (int i = 0; i < SDL_GetNumRenderDrivers(); i++) {
+    if (const char* n = SDL_GetRenderDriver(i)) names.push_back(n);
+  }
+  std::vector<std::string> tried;
+  for (const std::string& want : names) {
+    SDL_Renderer* r = SDL_CreateRenderer(window_, want.empty() ? nullptr : want.c_str());
+    if (r == nullptr) {
+      Log("renderer " + (want.empty() ? std::string("(SDL's choice)") : want) + ": not made: " + SDL_GetError());
+      continue;
+    }
+    const std::string got = SDL_GetRendererName(r) != nullptr ? SDL_GetRendererName(r) : "?";
+    if (std::find(tried.begin(), tried.end(), got) != tried.end()) {
+      SDL_DestroyRenderer(r);
+      continue;
+    }
+    tried.push_back(got);
+    Log("renderer: " + textcheck::RendererInfo(r));
+    std::string detail;
+    textcheck::Probe probe = textcheck::SampleCheck(r, &detail);
+    if (textTest_.noSampleRenderer == got) {
+      probe = textcheck::Probe::kFail;
+      detail += " (test switch nosample)";
+    }
+    Log("renderer " + got + ": draw check " +
+        (probe == textcheck::Probe::kPass ? "ok: " : probe == textcheck::Probe::kFail ? "WRONG: " : "could not run: ") + detail);
+#if defined(__ANDROID__)
+    constexpr bool kCanSwitch = false;
+#else
+    constexpr bool kCanSwitch = true;
+#endif
+    if (probe == textcheck::Probe::kFail && kCanSwitch) {
+      SDL_DestroyRenderer(r);
+      continue;
+    }
+    renderer_ = r;
+    ImGui_ImplSDLRenderer3_Init(renderer_);
+    fontLevel_ = 0;
+    if (FontCheck("start") || !kCanSwitch) {
+      if (tried.size() > 1) Log("renderer: " + got + " taken (the ones before it could not draw the letters)");
+      return true;
+    }
+    ImGui_ImplSDLRenderer3_Shutdown();
+    SDL_DestroyRenderer(r);
+    renderer_ = nullptr;
+  }
+  for (const std::string& want : names) {
+    renderer_ = SDL_CreateRenderer(window_, want.empty() ? nullptr : want.c_str());
+    if (renderer_ != nullptr) break;
+  }
+  if (renderer_ == nullptr) return false;
+  Log("renderer: none passed the checks; " + textcheck::RendererInfo(renderer_) + " used anyway");
+  ImGui_ImplSDLRenderer3_Init(renderer_);
+  fontLevel_ = kFontLevels - 1;
+  FontCheck("start, no renderer passed");
+  return true;
 }
 
 #if defined(__ANDROID__)
@@ -4607,7 +4837,10 @@ void SDLCALL PickTrampoline(void* userdata, const char* const* files, int filter
 void App::AndroidOpen(SDL_DialogFileCallback callback, void* user, SDL_Window* window, const SDL_DialogFileFilter* filters, int count,
                       bool many) {
   const std::string first = count > 0 && filters[0].name != nullptr ? filters[0].name : "";
-  const bool keep = first.rfind("Disc images", 0) == 0 || first.rfind("3DS game dumps", 0) == 0;
+  const std::string pattern = count > 0 && filters[0].pattern != nullptr ? filters[0].pattern : "";
+  const bool keep = pickKeepUri_ || pattern.rfind("iso;", 0) == 0 || pattern.rfind("3ds;", 0) == 0 || first.rfind("Disc images", 0) == 0 ||
+                    first.rfind("3DS game dumps", 0) == 0;
+  pickKeepUri_ = false;
   auto* c = new PickContext{callback, user, keep, false, std::string()};
   SDL_ShowOpenFileDialog(PickTrampoline, c, window, filters, count, nullptr, many);
 }
@@ -4755,6 +4988,15 @@ void App::DrawFirstStart() {
                                 "press Choose. Android's own file window opens; the file stays where it is (nothing is copied, no space "
                                 "is used twice)."));
     ImGui::PopTextWrapPos();
+    ImGui::Spacing();
+    if (ImGui::Button(Lbl(Tr("Save a report..."), "firstreport").c_str())) {
+      AskToSavePhoneZip(1);
+    }
+    if (!phoneMessage_.empty() && phonePickedKind_ == 1) {
+      ImGui::PushStyleColor(ImGuiCol_Text, phoneOk_ ? kGood : kBad);
+      ImGui::TextWrapped("%s", phoneMessage_.c_str());
+      ImGui::PopStyleColor();
+    }
     ImGui::SetCursorPosY(bottomY);
     ImGui::SetCursorPosX(ImGui::GetWindowWidth() - buttonWidth(360) - (portrait_ ? 22 : 28) * scale_);
     if (primary(Tr("Choose the disc file..."), "firstchoose", buttonWidth(360))) {
@@ -5406,6 +5648,7 @@ void App::ExtraMake(int index, bool confirmed) {
       std::lock_guard<std::mutex> lock(bg_.mutex);
       known = bg_.haveVerdict && bg_.discPath == gameDisc;
       if (known) edition = bg_.verdict.edition;
+      if (known && edition.empty() && bg_.verdict.kind == DiscVerdict::Kind::Warning) edition = extra::kChangedDisc;
     }
     if (!known) {
       why = Tr("still looking at your game disc");
@@ -5797,22 +6040,198 @@ void App::DrawExtraHdTextures() {
     const fs::path folder = game_.settingsFolder / "textures" / game_.textureGameId;
     BeginCard("##hdtextures");
     Heading(Tr("HD texture packs"));
+#if defined(__ANDROID__)
+    if (touch_) {
+      Dim(Tr("Texture packs made for Dolphin work here with the same file names. Add one with \"Add a texture pack (.zip)...\": a zip "
+             "of the pack (its pictures, any size). It is listed on the Mods page like a mod, on from the start, and the order there "
+             "says which pack wins when two replace the same picture. The plain GameCube game (the Original preset) never uses a pack. "
+             "No pictures from the game are shipped with the port."));
+      Dim(Tr("Packs of DDS pictures: many phones' graphics can't show the compressed DDS kind that PC packs use; those pictures "
+             "then stay as they were. A PNG pack works on every phone."));
+    } else
+#endif
     Dim(Fmt(Tr("Texture packs made for Dolphin work here with the same file names. Each pack in %s is listed on the Mods page like a "
                "mod: on from the start (it only changes pictures), and the order there says which pack wins when two replace the "
                "same picture. A pack that lies in a folder of its own inside that folder is one entry; a mod can also carry a "
                "\"textures\" folder. The plain GameCube game (the Original preset) never uses a pack. No pictures from the game "
                "are shipped with the port."),
             Utf8(folder).c_str()));
-    if (ImGui::SmallButton(Lbl(Tr("Open the textures folder"), "Open the textures folder").c_str())) {
-      std::error_code ec;
-      fs::create_directories(folder, ec);
-      OpenInSystem(folder);
+#if defined(__ANDROID__)
+    if (!touch_)
+#endif
+    {
+      if (ImGui::SmallButton(Lbl(Tr("Open the textures folder"), "Open the textures folder").c_str())) {
+        std::error_code ec;
+        fs::create_directories(folder, ec);
+        OpenInSystem(folder);
+      }
+      SAMELINE_FIT(Tr("Go to the Mods page"));
     }
-    SAMELINE_FIT(Tr("Go to the Mods page"));
     if (ImGui::SmallButton(Lbl(Tr("Go to the Mods page"), "Go to the Mods page").c_str())) page_ = Page::Mods;
+    DrawTexturePackAdd();
     EndCard();
     ImGui::Spacing();
+#if defined(__ANDROID__)
+    if (touch_) {
+      BeginCard("##hdmaker");
+      Heading(Tr("Make HD textures"));
+      Dim(Tr("Making HD textures needs a PC: it runs an upscaler program that a phone app can't start. Make the pack on a PC (the "
+             "launcher's Extra assets page there), zip its folder from the PC's textures folder, copy the zip to this phone and add it "
+             "here with \"Add a texture pack (.zip)...\"."));
+      EndCard();
+      ImGui::Spacing();
+      return;
+    }
+#endif
     DrawHdMaker();
+  }
+}
+
+void App::PickTexturePack() {
+  static SDL_DialogFileFilter kZip[2];
+  kZip[0] = {Tr("Texture pack zips (*.zip)"), "zip"};
+  kZip[1] = {Tr("All files"), "*"};
+  texPackMessage_.clear();
+  texPackWarning_.clear();
+#if defined(__ANDROID__)
+  pickKeepUri_ = true;
+#endif
+  ShowOpenDialog(
+      [](void* user, const char* const* files, int) {
+        App* app = static_cast<App*>(user);
+        if (files != nullptr && files[0] != nullptr) {
+          std::lock_guard<std::mutex> lock(app->pickMutex_);
+          app->texPackPicked_ = files[0];
+          app->texPackPickedReady_ = true;
+        }
+      },
+      this, window_, kZip, 2, nullptr, false);
+}
+
+void App::ImportTexturePack(const std::string& zip) {
+  if (texPackBusy_ || game_.textureGameId.empty()) return;
+  if (texPackThread_.joinable()) texPackThread_.join();
+  texPackMessage_.clear();
+  texPackWarning_.clear();
+  texPackCancel_ = false;
+  texPackFiles_ = 0;
+  texPackFilesDone_ = 0;
+  texPackBytes_ = 0;
+  texPackBytesDone_ = 0;
+  texPackBusy_ = true;
+  Log("texture pack: adding " + zip);
+  texPackThread_ = std::thread([this, zip] {
+    engine::hdtex::PackInstallRequest r;
+    std::string path = zip;
+#if defined(__ANDROID__)
+    int fd = -1;
+    path = PortAndroid_ResolveContent(zip, fd);
+#endif
+    r.zip = PathOf(path);
+#if defined(__ANDROID__)
+    r.zipName = NameOfUriShown(zip);
+#else
+    r.zipName = Utf8(PathOf(zip).filename());
+#endif
+    r.texturesRoot = game_.settingsFolder / "textures" / game_.textureGameId;
+    r.workFolder = game_.settingsFolder / "texture_import";
+    r.progress = [this](size_t done, size_t files, uint64_t bytesDone, uint64_t bytes) {
+      texPackFilesDone_ = done;
+      texPackFiles_ = files;
+      texPackBytesDone_ = bytesDone;
+      texPackBytes_ = bytes;
+    };
+    r.stop = [this] { return texPackCancel_.load(); };
+    engine::hdtex::PackInstallResult result;
+    if (path.empty()) {
+      result.error = Tr("That file couldn't be read.");
+    } else {
+      result = engine::hdtex::InstallPackZip(r);
+    }
+#if defined(__ANDROID__)
+    PortAndroid_CloseResolved(fd);
+#endif
+    texPackResult_ = result;
+    texPackDone_ = true;
+    texPackBusy_ = false;
+  });
+}
+
+bool App::RemoveTexturePack(const fs::path& folder, std::string& error) {
+  std::string id;
+  for (const em::ModFolder& f : found_) {
+    std::error_code ec;
+    if (f.texturePack && fs::equivalent(f.folder, folder, ec)) id = f.manifest.id;
+  }
+  if (!engine::hdtex::RemovePackFolder(game_.settingsFolder / "textures" / game_.textureGameId, folder, error)) return false;
+  if (!id.empty()) {
+    for (em::ModList::Profile& p : mods_.profiles) {
+      p.mods.erase(std::remove_if(p.mods.begin(), p.mods.end(), [&](const auto& m) { return Lower(m.first) == Lower(id); }), p.mods.end());
+    }
+    SaveMods();
+  }
+  ReloadMods();
+  return true;
+}
+
+void App::TexturePackFinished() {
+  if (texPackThread_.joinable()) texPackThread_.join();
+  const engine::hdtex::PackInstallResult& r = texPackResult_;
+  texPackOk_ = r.ok;
+  if (r.ok) {
+    texPackMessage_ = Fmt(r.replaced ? Tr("Replaced the texture pack \"%s\" (%llu pictures).")
+                                     : Tr("Added the texture pack \"%s\" (%llu pictures). It is on the Mods page, switched on."),
+                          r.name.c_str(), static_cast<unsigned long long>(r.pictures));
+#if defined(__ANDROID__)
+    if (r.ddsPictures != 0) {
+      texPackWarning_ = Fmt(Tr("%llu of its pictures are DDS files. Many phones' graphics can't show the compressed kind; those pictures "
+                               "then stay as they were."),
+                            static_cast<unsigned long long>(r.ddsPictures));
+    }
+#endif
+    if (registry_.IsOriginal()) {
+      if (!texPackWarning_.empty()) texPackWarning_ += " ";
+      texPackWarning_ += Tr("The Original preset (the plain GameCube game) never uses a texture pack: choose another preset to see it.");
+    }
+    ReloadMods();
+  } else {
+    texPackMessage_ = r.error;
+  }
+  Log("texture pack: " + (r.ok ? "added " + Utf8(r.folder) + ", " + std::to_string(r.pictures) + " pictures (" +
+                                     std::to_string(r.ddsPictures) + " dds), " + std::to_string(r.bytes) + " bytes, " +
+                                     std::to_string(r.skippedFiles) + " other files left out"
+                               : "NOT added: " + r.error));
+}
+
+void App::DrawTexturePackAdd() {
+  if (texPackBusy_) {
+    const uint64_t files = texPackFiles_, done = texPackFilesDone_, bytes = texPackBytes_, bytesDone = texPackBytesDone_;
+    const float fraction = bytes > 0 ? static_cast<float>(static_cast<double>(bytesDone) / static_cast<double>(bytes)) : 0.0f;
+    char label[160];
+    if (files > 0) {
+      std::snprintf(label, sizeof label, Tr("%llu / %llu files, %llu / %llu MB"), static_cast<unsigned long long>(done),
+                    static_cast<unsigned long long>(files), static_cast<unsigned long long>(bytesDone >> 20),
+                    static_cast<unsigned long long>(bytes >> 20));
+    } else {
+      std::snprintf(label, sizeof label, "%s", Tr("Reading the zip..."));
+    }
+    ImGui::TextColored(kBusy, "%s", Tr("Adding the texture pack..."));
+    ImGui::ProgressBar(fraction, ImVec2(-1, 0), label);
+    if (ImGui::SmallButton(Lbl(Tr("Cancel"), "texpack-cancel").c_str())) texPackCancel_ = true;
+  } else if (ImGui::Button(Lbl(Tr("Add a texture pack (.zip)..."), "Add a texture pack").c_str())) {
+    PickTexturePack();
+  }
+  if (Hot()) ImGui::SetTooltip("%s", Tr("A zip of an HD texture pack made for Dolphin (PNG or DDS pictures). It is unpacked into your "
+                                        "data folder's textures folder; a big pack takes a few minutes."));
+  if (!texPackMessage_.empty()) {
+    ImGui::PushStyleColor(ImGuiCol_Text, texPackOk_ ? kGood : kBad);
+    ImGui::TextWrapped("%s", texPackMessage_.c_str());
+    ImGui::PopStyleColor();
+  }
+  if (!texPackWarning_.empty()) {
+    ImGui::PushStyleColor(ImGuiCol_Text, kWarn);
+    ImGui::TextWrapped("%s", texPackWarning_.c_str());
+    ImGui::PopStyleColor();
   }
 }
 
@@ -5921,6 +6340,7 @@ void App::DrawHdMaker() {
 void App::DrawExtraPhoneCard() {
   if (!BeginCard("##extraphone")) {
     EndCard();
+    ImGui::Spacing();
     return;
   }
   Heading(Tr("Packs from a PC"));
@@ -6050,6 +6470,7 @@ void App::DrawExtraExportCard() {
   if (packs.empty() && !exportZipBusy_ && exportZipMessage_.empty()) return;
   if (!BeginCard("##extraexport")) {
     EndCard();
+    ImGui::Spacing();
     return;
   }
   Heading(Tr("Packs for a phone"));
@@ -6164,7 +6585,9 @@ void App::DrawExtraPage() {
       const bool select = !wantExtraTab_.empty() && wantExtraTab_ == t.id;
       if (ImGui::BeginTabItem(Lbl(Tr(t.english), t.english).c_str(), nullptr, select ? ImGuiTabItemFlags_SetSelected : 0)) {
         curExtraTab_ = t.id;
-        ImGui::BeginChild("##extrascroll", ImVec2(0, 0), ImGuiChildFlags_NavFlattened);
+        const float minListH = 340 * scale_;
+        const float listH = ImGui::GetContentRegionAvail().y < minListH ? minListH : 0.0f;
+        ImGui::BeginChild("##extrascroll", ImVec2(0, listH), ImGuiChildFlags_NavFlattened);
         for (int i : t.rows) {
           DrawExtraRow(i);
         }
@@ -7453,6 +7876,10 @@ void App::DrawModsPage() {
           },
           this, window_, kZip, 2, nullptr, false);
     }
+    if (!texPackBusy_ && !game_.textureGameId.empty()) {
+      SAMELINE_FIT(Tr("Add a texture pack (.zip)..."));
+      if (ImGui::Button(Lbl(Tr("Add a texture pack (.zip)..."), "Add a texture pack (mods)").c_str())) PickTexturePack();
+    }
   } else
 #endif
   if (ImGui::Button(Lbl(Tr("Open the mods folder"), "Open the mods folder").c_str())) {
@@ -7467,6 +7894,22 @@ void App::DrawModsPage() {
 #if defined(__ANDROID__)
   if (!modImportMessage_.empty()) {
     ImGui::TextColored(modImportOk_ ? kGood : kBad, "%s", modImportMessage_.c_str());
+  }
+  if (touch_ && (texPackBusy_ || !texPackMessage_.empty() || !texPackWarning_.empty())) {
+    if (texPackBusy_) {
+      DrawTexturePackAdd();
+    } else {
+      if (!texPackMessage_.empty()) {
+        ImGui::PushStyleColor(ImGuiCol_Text, texPackOk_ ? kGood : kBad);
+        ImGui::TextWrapped("%s", texPackMessage_.c_str());
+        ImGui::PopStyleColor();
+      }
+      if (!texPackWarning_.empty()) {
+        ImGui::PushStyleColor(ImGuiCol_Text, kWarn);
+        ImGui::TextWrapped("%s", texPackWarning_.c_str());
+        ImGui::PopStyleColor();
+      }
+    }
   }
 #endif
   if (ImGui::Button(Lbl(Tr("Check for mod updates"), "Check for mod updates").c_str())) {
@@ -7521,6 +7964,28 @@ void App::DrawModsPage() {
       discGame = em::MakeTarget(bg_.verdict.gameId, Lower(bg_.verdict.edition));
     }
   }
+#if defined(__ANDROID__)
+  if (!packRemoveAsk_.empty() && !ImGui::IsPopupOpen("###removepack")) ImGui::OpenPopup("###removepack");
+  if (ImGui::BeginPopupModal(Lbl(Tr("Remove this pack?"), "removepack").c_str(), nullptr, ImGuiWindowFlags_AlwaysAutoResize)) {
+    ImGui::Text(Tr("Remove the texture pack \"%s\"?"), Utf8(PathOf(packRemoveAsk_).filename()).c_str());
+    Dim(Tr("Its pictures are deleted from this phone. You can add it again from its zip."));
+    if (ImGui::Button(Lbl(Tr("Remove it"), "Remove it (pack)").c_str())) {
+      std::string error;
+      const bool ok = RemoveTexturePack(PathOf(packRemoveAsk_), error);
+      packRemoveMessage_ = ok ? Fmt(Tr("Removed the texture pack \"%s\"."), Utf8(PathOf(packRemoveAsk_).filename()).c_str()) : error;
+      Log("texture pack: remove " + packRemoveAsk_ + ": " + (ok ? "removed" : error));
+      packRemoveAsk_.clear();
+      ImGui::CloseCurrentPopup();
+    }
+    ImGui::SameLine();
+    if (ImGui::Button(Lbl(Tr("Keep it"), "Keep it (pack)").c_str()) || BackPressed()) {
+      packRemoveAsk_.clear();
+      ImGui::CloseCurrentPopup();
+    }
+    ImGui::EndPopup();
+  }
+  if (!packRemoveMessage_.empty()) Dim(packRemoveMessage_);
+#endif
   auto& list = mods_.Active().mods;
   if (list.empty()) {
     ImGui::BeginChild("##none", ImVec2(0, 0), ImGuiChildFlags_Borders | ImGuiChildFlags_AutoResizeY | ImGuiChildFlags_NavFlattened);
@@ -7629,6 +8094,11 @@ void App::DrawModsPage() {
             for (const std::string& w : row.suggestions) Dim(w);
           }
         }
+#if defined(__ANDROID__)
+        if (mod->texturePack && touch_ && !mod->looseFiles) {
+          if (ImGui::SmallButton(Lbl(Tr("Remove this pack..."), "Remove this pack...").c_str())) packRemoveAsk_ = Utf8(mod->folder);
+        }
+#endif
         if (!mod->texturePack) {
           const bool busy = modTools_.Busy();
           if (busy) ImGui::BeginDisabled();
@@ -7953,10 +8423,6 @@ void App::LookAtSlots(bool now) {
   if (!SlotsOn()) {
     return;
   }
-  const uint64_t tick = SDL_GetTicks();
-  if (!now && slotsLookedAt_ != 0 && tick - slotsLookedAt_ < 2000) {
-    return;
-  }
   {
     std::string edition;
     {
@@ -7971,6 +8437,10 @@ void App::LookAtSlots(bool now) {
       openSlot_.clear();
       now = true;
     }
+  }
+  const uint64_t tick = SDL_GetTicks();
+  if (!now && slotsLookedAt_ != 0 && tick - slotsLookedAt_ < 2000) {
+    return;
   }
   const bool first = slots_.slots.empty();
   slotsLookedAt_ = tick == 0 ? 1 : tick;
@@ -11045,8 +11515,19 @@ int App::Run() {
 #else
   SDL_SetWindowMinimumSize(window_, static_cast<int>(820 * baseScale_), static_cast<int>(560 * baseScale_));
 #endif
-  renderer_ = SDL_CreateRenderer(window_, nullptr);
-  if (renderer_ == nullptr) {
+  sys::Start();
+  IMGUI_CHECKVERSION();
+  ImGui::CreateContext();
+  ImGuiIO& io = ImGui::GetIO();
+  io.IniFilename = nullptr;
+  io.ConfigFlags |= ImGuiConfigFlags_NavEnableKeyboard | ImGuiConfigFlags_NavEnableGamepad;
+  ApplyStyle(scale_);
+#if defined(__ANDROID__)
+  if (touch_) TouchStyle(scale_);
+#endif
+  textTest_ = textcheck::TestSwitches::FromEnv();
+  if (textTest_.any) Log(std::string("text test switches: ") + std::getenv("XD_LAUNCHER_TEXT_TEST"));
+  if (!MakeRenderer()) {
     Log("no renderer: " + std::string(SDL_GetError()));
     return 1;
   }
@@ -11076,7 +11557,6 @@ int App::Run() {
       }
     }
   }
-  sys::Start();
   if (game_.offscreen) {
     SDL_SetWindowPosition(window_, -20000, -20000);
   } else {
@@ -11084,24 +11564,12 @@ int App::Run() {
   }
   SDL_ShowWindow(window_);
 
-  IMGUI_CHECKVERSION();
-  ImGui::CreateContext();
-  ImGuiIO& io = ImGui::GetIO();
-  io.IniFilename = nullptr;
-  io.ConfigFlags |= ImGuiConfigFlags_NavEnableKeyboard | ImGuiConfigFlags_NavEnableGamepad;
-  ApplyStyle(scale_);
-#if defined(__ANDROID__)
-  if (touch_) TouchStyle(scale_);
-#endif
-  fonts_ = LoadFonts(scale_);
-  options_.headingFont = fonts_.heading;
   options_.textInput = [](const char* label, std::string* text) { return pad::InputText(label, text); };
   options_.afterRowUser = this;
   options_.afterRow = [](void* user, const std::string& id) {
     if (id == "system.stream_overlay_look") static_cast<App*>(user)->DrawOverlayHelpRow();
   };
   ImGui_ImplSDL3_InitForSDLRenderer(window_, renderer_);
-  ImGui_ImplSDLRenderer3_Init(renderer_);
   ImGui_ImplSDL3_SetGamepadMode(ImGui_ImplSDL3_GamepadMode_Manual, nullptr, 0);
 
   if (!DiscPath().empty()) {
@@ -11171,6 +11639,10 @@ int App::Run() {
         bool toImGui = true;
         switch (e.type) {
         case SDL_EVENT_QUIT: quit_ = true; break;
+        case SDL_EVENT_RENDER_DEVICE_RESET:
+          Log("renderer: device reset, the fonts are made again");
+          rescale_ = true;
+          break;
         case SDL_EVENT_WINDOW_CLOSE_REQUESTED:
           if (e.window.windowID == SDL_GetWindowID(window_)) {
             quit_ = true;
@@ -11279,6 +11751,7 @@ int App::Run() {
     if (rescale_) {
       ApplyScale();
     }
+    LateFontCheck();
     PresenceFrame();
     padIn_.Update(PadInfos(), (SDL_GetWindowFlags(window_) & SDL_WINDOW_INPUT_FOCUS) != 0 && !gameRunning_);
     if (padIn_.Activity() && !controllerFixed_) {
@@ -11326,6 +11799,10 @@ int App::Run() {
         modImportWork_ = modImportPicked_;
       }
 #endif
+      if (texPackPickedReady_) {
+        texPackPickedReady_ = false;
+        texPackWork_ = texPackPicked_;
+      }
       if (modPickedReady_) {
         modPickedReady_ = false;
         auto done = std::move(modPickDone_);
@@ -11385,6 +11862,14 @@ int App::Run() {
         ImportModZip(zip);
       }
 #endif
+      if (!texPackWork_.empty()) {
+        const std::string zip = std::move(texPackWork_);
+        texPackWork_.clear();
+        ImportTexturePack(zip);
+      }
+      if (texPackDone_.exchange(false)) {
+        TexturePackFinished();
+      }
       {
         std::string dataFolder;
         {

@@ -70,9 +70,12 @@ else ()
 endif ()
 add_library(platform_video STATIC video/presentation.cpp video/photo_mode.cpp video/freeze_frame.cpp
   video/port_menu.cpp video/focus_pause.cpp ${XD_WINDOW_SHOT_SOURCE} video/gx_texture_decode.cpp video/button_art.cpp
-  video/frame_capture.cpp video/fps_counter.cpp video/speedrun_overlay.cpp video/frame_rate.cpp)
+  video/frame_capture.cpp video/fps_counter.cpp video/speedrun_overlay.cpp video/frame_rate.cpp video/port_imgui.cpp)
 if (CMAKE_SYSTEM_NAME STREQUAL "Linux" OR ANDROID OR APPLE)
   target_link_libraries(platform_video PRIVATE PNG::PNG)
+endif ()
+if (ANDROID)
+  target_sources(platform_video PRIVATE video/android_display.cpp)
 endif ()
 target_include_directories(platform_video PUBLIC video/include)
 target_link_libraries(platform_video PUBLIC aurora::core engine_controls PRIVATE aurora::gx aurora::vi aurora::pad engine_settings platform_os

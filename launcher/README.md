@@ -415,7 +415,7 @@ Controller: every list is a `NavFlattened` child, number / text fields are `pad:
 closes the windows, then the page (a question first when changes are waiting).
 
 Script steps: `editopen:<n|name>` (the save's row), `editset:<row id>=<value>`, `edittab:<n>`, `editsave` (the window), `editconfirm` (writes),
-`editrevert`, `editclose`. Test: `python tools/test_save_editor.py --build <bin>`.
+`editrevert`, `editclose`, `editdump:<file>` (every row of the view as text: tab, section, row id, label, value, choices). Test: `python tools/test_save_editor.py --build <bin>`.
 
 ## The pictures on the Save page
 
@@ -842,6 +842,11 @@ systems' launcher programs are the ones they were (checked object by object, doc
   the document the player chose when it is complete (`AndroidFlush`).
 - **Mods**: "Add a mod (.zip)..." runs the downloaded-mod safety scan and the mod checker on the zip (`engine/modcheck`), then puts the mod's folder in
   the mods list, switched off. There is no "Open the mods folder".
+- **HD texture packs** (0.8.11): "Add a texture pack (.zip)..." (Extra assets HD card; on a phone also on the Mods page) unpacks a pack's zip into
+  `textures/GXXE01/<name>`: the picked document is read where it is (`pickKeepUri_`, never copied), streamed file by file with a progress bar and
+  Cancel, ZIP64 too, free space checked, pictures only; the pack is then ON in the list. Each pack row has "Remove this pack..." on a phone. The
+  "Make HD textures" card is a plain "make it on a PC" card there (docs/HD_TEXTURES.md step 6). Script steps: `texpack:<zip>`, `wait:texpack`,
+  `texpackcancel`, `packremove:<folder name>`.
 - **Saves**: the Save page's list, Export... / Import..., backups and Restore work as on a PC; "Open folder" buttons, desktop shortcuts, window icons,
   "Where your data is kept" (user or portable), "Keep this window open", shader preparation and the picture-drawing run are left out.
 - **Controls**: a "Touch buttons" card (layout, show, size, see-through, stick, fast-forward button); moving the buttons is in the game's pause menu.
@@ -862,7 +867,18 @@ systems' launcher programs are the ones they were (checked object by object, doc
   and the pages (Dear ImGui, the same version Aurora uses). The look (colours, spacing, the header, the page
   list's line-drawn glyphs, the Play button) is `ApplyStyle`, `DrawHeader`, `DrawNav`, `PlayButton` in
   launcher_app.cpp; the font is Inter (third_party/fonts, copied as `fonts\` next to the program), sized by the
-  display's scale. The game fills in a `launcher::GameInfo`
+  display's scale. **The letters are checked before they are shown** (`launcher_text_check.cpp`, `App::MakeRenderer` /
+  `App::FontCheck`; docs/ANDROID.md 35): every letter is drawn from one texture (ImGui's font atlas); a driver that cannot
+  make it (too big: a phone's GPU takes 8192 px a side, the atlas was 4096 x 16384 at a phone's 2.75x density) or samples
+  it wrongly draws every letter as a block. So: SDL's renderer draws a test texture into a render target and reads it back
+  (else the next renderer SDL has; not on Android, where a window can't change renderer in one run); then the fonts are made at the first "font level" whose atlas fits the driver (and, on
+  Android, 16 M pixels), is made, and draws a letter-less spot dark and a solid spot white (on Android again 5 frames
+  after the window shows: the check can not draw before). Levels: 0 normal; 1 Japanese
+  letters only while the language is Japanese (same look otherwise); 2 letters' pictures at half size
+  (`RasterizerDensity`: same layout, softer); 3 ImGui's built-in font. Each step is in the launcher log ("renderer:",
+  "fonts:" lines). Test switches: `XD_LAUNCHER_TEXT_TEST=maxtexture:<px>,notexture:<n>,noatlas:<n>,nosample:<renderer>`,
+  `XD_LAUNCHER_RENDERER=<SDL renderer name>`; unit test `launcher_text_check_test` (every renderer of the PC, a texture
+  that draws blocks on purpose). The game fills in a `launcher::GameInfo`
   (`include/launcher.h`): names, folders, its settings, its disc check and save reader.
 - `engine/settings_ui/` draws presets, settings and controls from the settings registry
   (engine/settings). It only needs Dear ImGui, so the in-game overlay can reuse it.

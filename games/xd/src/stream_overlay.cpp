@@ -78,6 +78,8 @@ bool PortMenu_Pending(void);
 bool PortXD_DevMenuOn(void);
 bool GSfloorIsFloorPushed(void);
 uint32_t PortXD_UnownCaughtMask(void);
+void PortXD_UnownSetScale(int tenths);
+int PortXD_UnownScaleTenths(void);
 struct PortXD_WalkHit {
   float height;
   uint16_t attrHi, attrLo;
@@ -2284,6 +2286,11 @@ void KitTick(int tick, bool quiet) {
       char letter = 0;
       if (!PortXD_UnownSpot(static_cast<int>(std::strtol(a, nullptr, 10)), &room, &entrance, &letter)) msg = "No such Unown spot.";
       else send("warp " + std::to_string(room) + " " + std::to_string(entrance)), msg = ok ? std::string("Warped to Unown ") + letter + "'s room: it should stand a few steps ahead." : msg;
+    } else if (v == "usize") {
+      PortXD_UnownSetScale(static_cast<int>(std::strtol(a, nullptr, 10)));
+      const int t = PortXD_UnownScaleTenths();
+      ok = true, msg = "Unown size ×" + std::to_string(t / 10) + (t % 10 ? "." + std::to_string(t % 10) : "") + " (until the game closes).";
+      std::fprintf(stderr, "[unown] size x%.1f\n", t / 10.0);
     } else if (v == "ureset") {
       PortXD_UnownSetCaughtMask(0);
       ok = true, msg = "Every Unown is back (save the game to keep that).";
@@ -2369,7 +2376,7 @@ void KitTick(int tick, bool quiet) {
     t += ",\"story\":" + JNum(static_cast<int>(story)) + ",\"icons\":{\"state\":" + JNum(sIcons.state) + ",\"made\":" + JNum(sIcons.made + sIcons.have) +
          ",\"failed\":" + JNum(sIcons.failed) + ",\"note\":" + JsonString(sIcons.note) + "},\"items\":[" + items + "],\"gift\":" + JNum(sKitGift) +
          ",\"rumor\":" + JsonString(sKitRumor >= 0 ? kRumors[sKitRumor].id : "") + ",\"last\":" + JsonString(last ? last : "") +
-         ",\"res\":" + (sKitResult.empty() ? "null" : sKitResult) + ",\"unown\":" + JNum(static_cast<int>(PortXD_UnownCaughtMask())) + ",\"uletters\":\"" +
+         ",\"res\":" + (sKitResult.empty() ? "null" : sKitResult) + ",\"unown\":" + JNum(static_cast<int>(PortXD_UnownCaughtMask())) + ",\"usize\":" + JNum(PortXD_UnownScaleTenths()) + ",\"uletters\":\"" +
          [] { std::string l; int room = 0, ent = 0; char c = 0; for (int i = 0; PortXD_UnownSpot(i, &room, &ent, &c); i++) l += c; return l; }() + "\"";
   }
   t += "});\n";

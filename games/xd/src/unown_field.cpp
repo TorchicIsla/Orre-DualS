@@ -15,6 +15,7 @@
 #include <dolphin/pad.h>
 #include <settings.h>
 
+#include <algorithm>
 #include <cmath>
 #include <cstdint>
 #include <cstdio>
@@ -57,7 +58,11 @@ int PortXD_IsXG(void);
 namespace {
 
 constexpr uint16_t kUnownRow = 201;
-constexpr float kScale = 4.f, kSolid = 5.f, kTalk = 11.f;
+/* size: the test kit can change it while playing (SIZE buttons), to settle on one; solid and talk reach follow it
+   (×4 was the field test's pick: solid 5, talk 11) */
+float sScale = 2.f;
+float Solid() { return std::max(2.f, sScale * 1.25f); }
+float Talk() { return std::max(8.f, sScale * 1.25f + 6.f); }
 
 struct Spot {
   char letter;    // A..Z
@@ -132,7 +137,7 @@ int32_t SpawnThread() {
   if (mine != S.gen) return 1;  // left the room while the model loaded: it went with that room
   void* m = seq != nullptr ? Sequence_GetGSmodel(seq) : nullptr;
   if (m != nullptr) {
-    UfVec scale{kScale, kScale, kScale};
+    UfVec scale{sScale, sScale, sScale};
     GSmodelSetRenderCamera(m, nullptr);
     GSmodelSetBoundCheck(m, 0);
     GSmodelSetPosition(m, &S.at);
@@ -155,6 +160,16 @@ int32_t HideThread() {
   S.loading = false;
   return 1;
 }
+
+int32_t ScaleThread() {
+  if (S.startGen != S.gen) return 1;
+  void* m = S.seq != nullptr ? Sequence_GetGSmodel(S.seq) : nullptr;
+  UfVec scale{sScale, sScale, sScale};
+  if (m != nullptr) GSmodelSetScale(m, &scale);
+  S.loading = false;
+  return 1;
+}
+bool sRescale = false;
 
 int32_t BattleThread() {
   if (S.startGen != S.gen || S.battleSpot < 0) return 1;
@@ -197,6 +212,7 @@ extern "C" void PortXD_UnownFieldFrame(void) {
   const int32_t room = GSfloorGetCurrent();
   const bool fight = fightIsFight() != 0;
   if (fight) return;
+  if (sRescale && !S.loading && S.seq != nullptr && room == S.room) sRescale = !Start(&ScaleThread);
   if (S.inBattle) {  // back from the battle
     S.inBattle = false;
     if (S.battleSpot >= 0 && ((sCaught >> S.battleSpot) & 1) && !S.loading) Start(&HideThread);
@@ -223,9 +239,9 @@ extern "C" void PortXD_UnownFieldFrame(void) {
   UfVec hero{};
   peopleGetPos(0, 0x64, &hero);
   const float dx = hero.x - S.at.x, dz = hero.z - S.at.z, d = std::sqrt(dx * dx + dz * dz);
-  if (d < kSolid && d > 0.01f) {  // solid: back to the edge of the circle
-    hero.x = S.at.x + dx / d * kSolid;
-    hero.z = S.at.z + dz / d * kSolid;
+  if (d < Solid() && d > 0.01f) {  // solid: back to the edge of the circle
+    hero.x = S.at.x + dx / d * Solid();
+    hero.z = S.at.z + dz / d * Solid();
     peopleSetPos(0, 0x64, &hero);
   }
   if (S.wantBattle) {
@@ -246,7 +262,7 @@ extern "C" void PortXD_UnownPadFilter(PADStatus* status) {
   UfVec hero{};
   peopleGetPos(0, 0x64, &hero);
   const float dx = hero.x - S.at.x, dz = hero.z - S.at.z;
-  if (dx * dx + dz * dz > kTalk * kTalk) return;
+  if (dx * dx + dz * dz > Talk() * Talk()) return;
   status[0].button &= static_cast<uint16_t>(~PAD_BUTTON_A);
   S.wantBattle = true;
 }
@@ -260,6 +276,12 @@ extern "C" void PortXD_UnownOnCaught(void* pokemon) {
 
 /* for the companion and the test kit */
 extern "C" uint32_t PortXD_UnownCaughtMask(void) { return sCaught; }
+/* the test kit's SIZE buttons: tenths (10 = ×1); the Unown in this room changes at once */
+extern "C" void PortXD_UnownSetScale(int tenths) {
+  sScale = std::clamp(tenths, 5, 60) / 10.f;
+  sRescale = true;
+}
+extern "C" int PortXD_UnownScaleTenths(void) { return static_cast<int>(std::lround(sScale * 10.f)); }
 extern "C" int PortXD_UnownOn(void) { return On() ? 1 : 0; }
 /* the letter (0 A .. 25 Z, 26 !, 27 ?) a personality value gives */
 extern "C" int PortXD_UnownLetterOf(uint32_t rnd) {

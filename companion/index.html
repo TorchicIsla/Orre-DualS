@@ -587,7 +587,7 @@ body.bounce .bx .bi img{animation-name:bif4;animation-duration:.88s}
 <script src="sample.js" onerror="0"></script>
 <script>
 {
-const VER='0.5.7.1',BLD='';
+const VER='0.5.7.2',BLD='';
 /* Pokémon XD or Pokémon XG (the game says which): each keeps its own achievements, places, trades and made faces */
 const ED=(()=>{try{return localStorage.getItem('xded')==='xg'?'xg':'xd'}catch(e){return 'xd'}})(),K=k=>ED==='xg'?k+'_xg':k,FD=ED==='xg'?'faces_xg/':'faces/',KEEPN=ED==='xg'?'achxg':'ach';
 function edition(ed){if(ed!=='xg'&&ed!=='xd'||ed===ED)return false;try{localStorage.setItem('xded',ed);if(localStorage.getItem('xded')!==ed)return false}catch(e){return false}location.reload();return true}
@@ -1068,6 +1068,8 @@ function kitSheet(keep){const st=$('stage');const old=st.querySelector('.sheet')
  <div class="kb" style="margin-top:8px">${[5,10,20,40].map(z=>B(`data-kfz="${z}"`,'Size ×'+(z/10),'',KITFZ===z)).join('')}</div>
  <div class="kh">UNOWN AROUND ORRE · ${(KIT.uletters||'').length?[...(KIT.uletters||'')].filter((c,i)=>(KIT.unown>>i)&1).length:0} of ${(KIT.uletters||'').length} caught</div><div class="kd" style="margin-bottom:8px">Warps to an Unown's room (needs SETTINGS ▸ Unown around Orre on). Caught letters are lit.</div>
  <div class="kb">${[...(KIT.uletters||'')].map((c,i)=>B(`data-kv="uwarp ${i}"`,c,'',(KIT.unown>>i)&1)).join('')}${B('data-kv="ureset"','All back','this save')}</div>
+ <div class="kd" style="margin:8px 0 4px">Size: which looks right next to Michael? It changes the Unown in front of you at once (back to ×2 when the game closes); tell me the one you like.</div>
+ <div class="kb">${[10,15,20,25,30,40].map(t=>B(`data-kv="usize ${t}"`,'×'+t/10,'',(KIT.usize||20)===t)).join('')}</div>
  <div class="kh">MAP UNOWN ROOMS · walls for new spots</div><div class="kd" style="margin-bottom:8px">Warps to each room an Unown stands in and records where you can walk (the game's own floors and walls), about 20 rooms. Don't touch the controls; the screen may stay black. If it stops, restart the game and press it again: it goes on with the rooms left. Then SAVE A REPORT and send it.${MAPS?`<br><b>${MAPS.on?`Room ${MAPS.at} of ${MAPS.n}${MAPS.pct>=0?` · mapping ${MAPS.pct}%`:''}…`:`${MAPS.done} rooms mapped.`}</b>`:''}</div>
  <div class="kb">${B('data-kv="maps go"','Map Unown rooms')}${B('data-kv="maps stop"','Stop')}${B('data-kv="maps forget"','Forget earlier maps','start over')}</div>
  <div class="kh">ROOM SURVEY · overworld Unown spots</div><div class="kd" style="margin-bottom:8px">Warps through the rooms of the Unown areas and notes their entrances. Takes a few minutes; don't touch the controls; the screen may stay black. If it stops, restart the game and start it again: it goes on where it stopped. Then SAVE A REPORT and send it.${SURVEY?`<br><b>${SURVEY.on?`Visiting room ${SURVEY.at} of ${SURVEY.n}${SURVEY.secs>1?` · waiting ${SURVEY.secs} s (skips at 6 s)`:''}…`:`Done: ${SURVEY.n} rooms noted.`}</b>`:''}</div>

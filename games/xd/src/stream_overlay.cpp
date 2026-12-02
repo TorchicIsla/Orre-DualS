@@ -2291,7 +2291,8 @@ void CompanionLive(int tick) {
     std::string t = "window.XDOpts&&XDOpts({\"shadows\":" + JNum(storyTotal) + ",\"base\":" + JNum(base) + ",\"more\":" + (more ? "1" : "0") +
                     ",\"mt\":" + JNum(mt) + ",\"mts\":" + JNum(mtSnag) + ",\"mtp\":" + JNum(mtPur) + ",\"cap\":" + JNum(cap ? static_cast<int>(xdExpLevelLimit) : 0) +
                     ",\"split\":" + (xg || (split.Valid() && split.Get()) ? "1" : "0") + ",\"fairy\":" + (xg || xd::challenges::Active("modern_types") ? "1" : "0") +
-                    ",\"dex\":" + JNum(highest) + ",\"rando\":" + (xd::pt::LoadedRandomizer().empty() ? "0" : "1") + ",\"xg\":" + (xg ? "1" : "0") + ",\"ed\":\"" + (xg ? "xg" : "xd") + "\",\"chart\":" + chart + "});\n";
+                    ",\"dex\":" + JNum(highest) + ",\"rando\":" + (xd::pt::LoadedRandomizer().empty() ? "0" : "1") + ",\"xg\":" + (xg ? "1" : "0") + ",\"ed\":\"" + (xg ? "xg" : "xd") + "\",\"bounce\":" +
+                    (engine::settings::Global().Bool("video.icon_bounce").Get() ? "1" : "0") + ",\"chart\":" + chart + "});\n";
     static std::string last;
     if (t != last && WriteWhole(sFolder / "opts.js", t)) last = t;
   }

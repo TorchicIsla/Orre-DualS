@@ -5,6 +5,7 @@ The version is in `DS_VERSION`. Each push to `dual-screen` builds that version; 
 ## v0.5.2
 ### New
 - **Cries on the summary** (SETTINGS ▸ Audio, on in Enhanced): a Pokémon's cry when its summary opens and when you switch to another with left/right. The original game plays none there; Original keeps it that way.
+- **Smooth box icons** (SETTINGS, right under the cries; on in Enhanced): the companion's box icons play their three frames 1-2-3-2, so they rock back and forth instead of jumping back to the first frame.
 
 ### Fixed
 - **Box icons flashing:** when the Strategy Memo or the party redrew, the face pictures flashed in for a moment before the icons came back.

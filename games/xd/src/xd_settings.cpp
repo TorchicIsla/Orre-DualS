@@ -81,6 +81,12 @@ void Register(es::Registry& registry) {
                        false, true)
                    .ForGames({kGameId})
                    .Implemented());
+  registry.Add(D::Bool("video.icon_bounce", C::Video, "Smooth box icons (companion)",
+                       "The companion's animated PC-box icons: their three frames play 1-2-3-2 and around, so they rock back and forth. "
+                       "Off: 1-2-3, then straight back to 1.",
+                       false, true)
+                   .ForGames({kGameId})
+                   .Implemented());
   registry.Add(D::Bool("gameplay.replay_bar", C::Gameplay, "Replay bar",
                        "While you watch a battle replay: the bar with the turn slider, the speed and the pause state, at the battle menu's place. "
                        "On: shown (the Replay bar button, H or Y by default, hides it and shows it again). Off: only a small tab with the turn "

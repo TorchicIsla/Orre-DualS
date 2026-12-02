@@ -483,6 +483,9 @@ div.bc.off{opacity:.38}
 .bi{position:absolute;inset:0;margin:auto;width:var(--bs,100%);height:var(--bs,100%);overflow:hidden;display:none}.bx.ok .bi{display:block}
 .bx .bi img{display:block;position:absolute;left:0;top:0;width:100%;height:300%;max-width:none;max-height:none;object-fit:fill;image-rendering:pixelated;animation:bif .66s steps(1) infinite}
 @keyframes bif{0%{transform:translateY(0)}33.3%{transform:translateY(-33.333%)}66.6%{transform:translateY(-66.666%)}}
+/* "Smooth box icons" (the game's setting, opts.js bounce): 1-2-3-2 and around */
+body.bounce .bx .bi img{animation-name:bif4;animation-duration:.88s}
+@keyframes bif4{0%{transform:translateY(0)}25%{transform:translateY(-33.333%)}50%{transform:translateY(-66.666%)}75%{transform:translateY(-33.333%)}}
 .ent .ic .bx{--bs:84px}.ent.unk .bx .bi img{animation:none}
 /* the party as six cards; tap one for its summary */
 .ptgrid{display:grid;grid-template-columns:1fr 1fr 1fr;gap:16px}
@@ -603,12 +606,12 @@ const pic=m=>`<span class="lt">${esc((m.name||'?')[0])}</span>`+(m.pic?`<img src
 const ICOK=new Set();
 function icok(img){ICOK.add(img.getAttribute('src'));img.closest('.bx').classList.add('ok')}
 const bicon=(row,sh,fb)=>{if(!row)return '';const u=`${FD}${row}_icon${sh?'_shiny':''}.png`,ok=ICOK.has(u);
- return `<span class="bx${ok?' ok':''}">${fb&&!ok?`<img class="fb" src="${esc(fb)}" alt="" onerror="this.remove()">`:''}<span class="bi"><img src="${u}" alt="" style="animation-delay:-${Date.now()%660}ms" onload="icok(this)" onerror="this.parentNode.remove()"></span></span>`};
+ return `<span class="bx${ok?' ok':''}">${fb&&!ok?`<img class="fb" src="${esc(fb)}" alt="" onerror="this.remove()">`:''}<span class="bi"><img src="${u}" alt="" style="animation-delay:-${Date.now()%(document.body.classList.contains('bounce')?880:660)}ms" onload="icok(this)" onerror="this.parentNode.remove()"></span></span>`};
 const row=(t,v)=>`<div class="r"><div class="tag">${t}</div><div class="val tx">${v}</div></div>`;
 const memo=(t,body,cls='')=>`<div class="memo ${cls}"><div class="tab tx">${t}</div><div class="box">${body}</div></div>`;
 /* opts.js: the engine's options (More Shadow Pokémon, level cap, split, Fairy, Pokédex size, randomizer, XG). Off: nothing changes on the page. */
 let OPTS={shadows:83,base:83,more:0,mt:0,cap:0,split:0,fairy:0,dex:386,rando:0,xg:0};
-window.XDOpts=o=>{if(!o)return;if(o.ed&&edition(o.ed))return;const k=JSON.stringify(o);if(k===JSON.stringify(OPTS))return;OPTS=Object.assign({},OPTS,o);if(!(OPTS.shadows>0))OPTS.shadows=83;
+window.XDOpts=o=>{if(!o)return;if(o.ed&&edition(o.ed))return;const k=JSON.stringify(o);if(k===JSON.stringify(OPTS))return;OPTS=Object.assign({},OPTS,o);document.body.classList.toggle('bounce',!!OPTS.bounce);if(!(OPTS.shadows>0))OPTS.shadows=83;
  if(OPTS.fairy&&!TY.Fairy)TY.Fairy='#e48bd0';const p=PAGES[cur];party();if(p==='ph')home();if(p==='p8')tipsPage();if(p==='p3')dex();if(p==='p7')achv();if(p==='p6'&&!BASK)battle()};
 let ptab=SUB.pt||'moves';
 const catTag=c=>OPTS.split&&c!=null?`<span class="ty cat c${c}">${['STATUS','PHYS','SPEC'][c]||''}</span>`:'';

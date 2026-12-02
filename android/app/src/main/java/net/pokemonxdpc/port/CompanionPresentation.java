@@ -204,6 +204,19 @@ final class CompanionPresentation extends Presentation {
     }
 
     /** A controller shortcut for the page (Select held + B, L or R): "b", "l" or "r". */
+    /** The app went to the background or the screen went to sleep: take the page off the bottom screen and pause it (kept
+     *  in memory, so it comes back where it was). */
+    void sleep() {
+        if (web != null) web.onPause();
+        try { hide(); } catch (Exception ignored) { }
+    }
+
+    /** Back in front: the page shows again and carries on. */
+    void wake() {
+        try { show(); } catch (Exception ignored) { }
+        if (web != null) web.onResume();
+    }
+
     void key(String k) {
         if (web != null && k != null && k.matches("b|l|r|a|up|dn|lt|rt"))
             web.evaluateJavascript("window.XDKey&&XDKey('" + k + "')", null);

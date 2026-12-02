@@ -35,6 +35,7 @@ public final class XdActivity extends BorealisActivity implements DisplayManager
     private DisplayManager displays;
     private CompanionPresentation companion;
     private boolean pageCopied;
+    private boolean inFront = true; // between onStart and onStop: the bottom screen only shows then
     private static final int PICK_GBA = 0x5801, EXPORT_GBA = 0x5802, PICK_ROM = 0x5803, EXPORT_REPORT = 0x5804, EXPORT_BACKUP = 0x5805, PICK_BACKUP = 0x5806;
 
     private final Runnable poll = new Runnable() {
@@ -119,6 +120,23 @@ public final class XdActivity extends BorealisActivity implements DisplayManager
         handler.post(poll);
     }
 
+    /* The bottom screen is a separate window: Android leaves it up when the app goes to the background or the device sleeps,
+       so it is hidden here and shown again on return (the page is kept, so it comes back on the same screen). */
+    @Override
+    protected void onStart() {
+        super.onStart();
+        inFront = true;
+        if (companion != null) companion.wake();
+        update();
+    }
+
+    @Override
+    protected void onStop() {
+        inFront = false;
+        if (companion != null) companion.sleep();
+        super.onStop();
+    }
+
     @Override
     protected void onDestroy() {
         handler.removeCallbacks(poll);
@@ -143,7 +161,7 @@ public final class XdActivity extends BorealisActivity implements DisplayManager
         if (dir == null || d == null || isFinishing()) { if (d == null) hide(); return; }
         if (!pageCopied) pageCopied = copyPage(new File(dir, "companion.html"));
         if (companion != null && companion.getDisplay().getDisplayId() != d.getDisplayId()) hide();
-        if (companion == null && pageCopied) {
+        if (companion == null && pageCopied && inFront) {
             try {
                 companion = new CompanionPresentation(this, d, "file://" + new File(dir, "companion.html").getAbsolutePath(), new File(dir));
                 companion.show();

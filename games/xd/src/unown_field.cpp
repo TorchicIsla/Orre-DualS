@@ -68,13 +68,41 @@ constexpr uint16_t kUnownRow = 201;
 /* size: the test kit can change it while playing (SIZE buttons), to settle on one; solid and talk reach follow it
    (×4 was the field test's pick: solid 5, talk 11) */
 float sScale = 1.5f;
-/* the rumor legendaries (0.5.8): instead of coming to the snack tray, the live rumor's legendary stands at its Poké Spot
-   (stream_overlay.cpp tells which: PortXD_LegendSet). Spot index kLegend; its own size (test kit: LEGEND SIZE). */
+/* the rumor legendaries (0.5.8): each has a home, a room and a place picked by the player with the test kit's PLACE A
+   LEGENDARY HERE (2026-12-02). stream_overlay.cpp works out which are unlocked (the chains) and hands that over
+   (PortXD_LegendHomes); the one unlocked and not yet caught in this room stands there. Latias and Latios share a home: Latios
+   comes once Latias is caught. Spot index kLegend; the test kit's LEGEND SIZE multiplies the home's own size. */
 constexpr int kLegend = 100;
+struct Home {
+  int nat;
+  uint16_t room;
+  float x, y, z, face, size;
+  uint8_t level;
+};
+const Home kHomes[] = {
+    {377, 0x5A, 1.74f, 0.00f, -32.05f, 6.2479f, 1.0f, 45},      // Regirock: Rock Poké Spot
+    {378, 0x5C, 0.43f, 0.00f, 6.11f, 6.2322f, 1.0f, 45},        // Regice: Cave Poké Spot
+    {379, 0x40, 92.33f, 0.00f, -180.26f, 0.0004f, 1.0f, 45},    // Registeel: Cipher Key Lair
+    {380, 0x64, 0.86f, 66.05f, -203.08f, 0.0005f, 1.0f, 50},    // Latias: Phenac City
+    {381, 0x64, 0.86f, 66.05f, -203.08f, 0.0005f, 1.0f, 50},    // Latios: the same place, after Latias
+    {383, 0xAD, 68.77f, -0.35f, -230.54f, 5.9054f, 1.0f, 70},   // Groudon: by Kaminko's house
+    {382, 0x99, -13.50f, -12.00f, 39.58f, 1.5806f, 1.0f, 70},   // Kyogre: Gateon Port
+    {384, 0x3A, 0.17f, -14.50f, 101.83f, 6.2525f, 1.6f, 70},    // Rayquaza: Realgam Tower
+    {250, 0x84, 296.24f, 160.00f, -120.62f, 5.5704f, 1.0f, 70}, // Ho-Oh: Agate Village
+    {244, 0x77, 7.38f, 0.00f, 216.29f, 6.2601f, 1.0f, 50},      // Entei: Pyrite Town
+    {243, 0xA3, 63.01f, 0.00f, -15.63f, 0.1588f, 1.0f, 50},     // Raikou: Outskirt Stand
+    {245, 0x5B, 1.38f, 0.12f, -34.97f, 6.2258f, 1.0f, 50},      // Suicune: Oasis Poké Spot
+    {150, 0x0A, 150.19f, 0.00f, 76.56f, 4.7124f, 1.0f, 70},     // Mewtwo: Cipher Lab
+    {386, 0x53, -3.17f, 0.00f, 81.82f, 3.5304f, 1.0f, 70},      // Deoxys: Citadark Isle
+};
+constexpr int kHomeCount = static_cast<int>(sizeof kHomes / sizeof kHomes[0]);
+uint16_t sHomeRow[kHomeCount] = {};  // the game's row of each (stream_overlay.cpp)
+uint32_t sHomeLive = 0;              // unlocked now (stream_overlay.cpp)
+uint32_t sHomeCaught = 0;            // caught in its own battle, saved (only these count for the chains)
 struct Legend {
   uint16_t row = 0, room = 0;
   uint8_t level = 0;
-  int pokeSpot = 0;  // 1 Rock, 2 Oasis, 3 Cave: the battle's setup
+  int home = -1;
   bool caught = false;
 } sLegend;
 float sLegendScale = 1.f;
@@ -84,10 +112,12 @@ struct Preview {
   uint16_t row = 0, room = 0;
   float x = 0, y = 0, z = 0, face = 0;
 } sPreview;
+float LegendK() { return sPreview.row == 0 && sLegend.home >= 0 ? kHomes[sLegend.home].size * sLegendScale : sLegendScale; }
 int ShownSpot();
-float ScaleOf(int spot) { return spot == kLegend ? sLegendScale : sScale; }
+float LegendK();
+float ScaleOf(int spot) { return spot == kLegend ? LegendK() : sScale; }
 /* solid: the Pokémon's own width plus the player's (at ×1.5 the old 2 units let the player walk into an Unown) */
-float Solid() { return ShownSpot() == kLegend ? 5.f + 7.f * sLegendScale : 3.5f + sScale * 0.4f; }
+float Solid() { return ShownSpot() == kLegend ? 5.f + 7.f * LegendK() : 3.5f + sScale * 0.4f; }
 float Talk() { return Solid() + 6.f; }
 
 struct Spot {
@@ -119,7 +149,7 @@ bool sRespawn = false;  // a letter or a legendary preview was placed in this ro
 /* a spot by index: the 26 letters, or the legendary (from its Poké Spot's first entrance, further in than the Unown there) */
 Spot SpotAt(int i) {
   if (i == kLegend && sPreview.row != 0) return Spot{'*', sPreview.room, 0, 0.f, 0.f, 50};
-  if (i == kLegend) return Spot{'*', sLegend.room, 0, 32.f, 0.f, sLegend.level};
+  if (i == kLegend) return Spot{'*', sLegend.room, 0, 0.f, 0.f, sLegend.level};
   return kSpots[i];
 }
 
@@ -155,6 +185,32 @@ struct SaveExt {
     xd::saveext::Register(h);
   }
 } sSaveExt;
+struct HomesExt {
+  HomesExt() {
+    xd::saveext::Handler h;
+    h.name = "legend_homes";
+    h.version = 1;
+    h.required = false;
+    h.save = [] { return std::vector<uint8_t>{static_cast<uint8_t>(sHomeCaught), static_cast<uint8_t>(sHomeCaught >> 8), static_cast<uint8_t>(sHomeCaught >> 16), static_cast<uint8_t>(sHomeCaught >> 24)}; };
+    h.load = [](const uint8_t* d, size_t n, uint16_t v) {
+      if (v != 1 || n < 4) return false;
+      sHomeCaught = d[0] | (d[1] << 8) | (d[2] << 16) | (static_cast<uint32_t>(d[3]) << 24);
+      return true;
+    };
+    h.reset = [] { sHomeCaught = 0; };
+    xd::saveext::Register(h);
+  }
+} sHomesExt;
+/* this room's legendary: unlocked, not caught, in kHomes order (so Latias before Latios) */
+void LegendForRoom(int32_t room) {
+  for (int i = 0; i < kHomeCount; i++) {
+    if (!((sHomeLive >> i) & 1) || ((sHomeCaught >> i) & 1) || sHomeRow[i] == 0 || kHomes[i].room != static_cast<uint16_t>(room)) continue;
+    if (sLegend.home != i) sLegend.caught = false;
+    sLegend.row = sHomeRow[i], sLegend.room = kHomes[i].room, sLegend.level = kHomes[i].level, sLegend.home = i;
+    return;
+  }
+  sLegend.row = 0, sLegend.room = 0, sLegend.home = -1, sLegend.caught = false;
+}
 
 struct State {
   int32_t room = 0;
@@ -239,8 +295,9 @@ int32_t BattleThread() {
   if (S.startGen != S.gen || S.battleSpot < 0) return 1;
   const Spot sp = SpotAt(S.battleSpot);
   const bool legend = S.battleSpot == kLegend;
-  /* an Unown battles with the Cave Poké Spot's setup; a legendary with its own Poké Spot's */
-  const uint32_t row = PortXD_WildRowOfSpot(legend ? sLegend.pokeSpot : 3);
+  /* an Unown battles with the Cave Poké Spot's setup; a legendary with the Rock Poké Spot's (the setup only: species, level
+     and the room's own look come from us and the field) */
+  const uint32_t row = PortXD_WildRowOfSpot(legend ? 1 : 3);
   const bool armed = row != 0 && (legend ? PortXD_WildArm(sLegend.row, sp.level) : PortXD_WildArmRnd(kUnownRow, sp.level, RndOfLetter(sp.letter - 'A'))) != 0;
   if (legend) std::fprintf(stderr, "[legend] battle with row %u (Lv %u): %s\n", static_cast<unsigned>(sLegend.row), sp.level, armed ? "started" : "no battle row");
   else std::fprintf(stderr, "[unown] battle with %c (Lv %u): %s\n", sp.letter, sp.level, armed ? "started" : "no battle row");
@@ -268,6 +325,12 @@ bool PlaceFor(int i) {
     S.at = UfVec{sPreview.x, sPreview.y, sPreview.z}, S.face = UfVec{0.f, sPreview.face, 0.f};
     return true;
   }
+  if (i == kLegend) {
+    if (sLegend.home < 0) return false;
+    const Home& h = kHomes[sLegend.home];
+    S.at = UfVec{h.x, h.y, h.z}, S.face = UfVec{0.f, h.face, 0.f};
+    return true;
+  }
   if (i >= 0 && i < kSpotCount && sPlaced[i].set) {  // the test kit's PLACE HERE
     S.at = sPlaced[i].at, S.face = sPlaced[i].face;
     return true;
@@ -286,7 +349,7 @@ bool PlaceFor(int i) {
 
 /* each frame (boot.c, through the developer menu's frame): show this room's Unown, keep it solid, start its battle */
 extern "C" void PortXD_UnownFieldFrame(void) {
-  if ((!On() && sLegend.row == 0 && sPreview.row == 0 && S.seq == nullptr) || floordata == nullptr || PortXD_IsXG()) return;  // nothing before the rooms are loaded
+  if ((!On() && sHomeLive == 0 && sPreview.row == 0 && S.seq == nullptr) || floordata == nullptr || PortXD_IsXG()) return;  // nothing before the rooms are loaded
   const int32_t room = GSfloorGetCurrent();
   const bool fight = fightIsFight() != 0;
   if (fight) return;
@@ -320,6 +383,7 @@ extern "C" void PortXD_UnownFieldFrame(void) {
     S.spot = -1, S.steady = 44;
   }
   if (S.loading || room == 0) return;
+  LegendForRoom(room);
   /* the rumor became live after this room's Unown appeared (the rewards are read every few seconds, the room's Pokémon
      after 0.75 s): the Unown makes way for the legendary (0.5.7.3 showed Unown X and Q at the Rock and Oasis instead) */
   if (sLegend.row != 0 && !sLegend.caught && sLegend.room == static_cast<uint16_t>(room) && S.spot >= 0 && S.spot != kLegend &&
@@ -391,7 +455,8 @@ extern "C" void PortXD_UnownPadFilter(PADStatus* status) {
 extern "C" void PortXD_UnownOnCaught(void* pokemon) {
   if (S.battleSpot == kLegend && pokemon != nullptr && pokemonBiosGetPokemonDataId(pokemon) == sLegend.row) {
     sLegend.caught = true;
-    std::fprintf(stderr, "[legend] row %u caught\n", static_cast<unsigned>(sLegend.row));
+    if (sLegend.home >= 0) sHomeCaught |= 1u << sLegend.home;
+    std::fprintf(stderr, "[legend] row %u caught (home %d)\n", static_cast<unsigned>(sLegend.row), sLegend.home);
     return;
   }
   if (S.battleSpot < 0 || S.battleSpot == kLegend || pokemon == nullptr || pokemonBiosGetPokemonDataId(pokemon) != kUnownRow) return;
@@ -399,44 +464,17 @@ extern "C" void PortXD_UnownOnCaught(void* pokemon) {
   std::fprintf(stderr, "[unown] %c caught (%d of %d)\n", kSpots[S.battleSpot].letter, __builtin_popcount(sCaught), kSpotCount);
 }
 
-/* the live rumor's legendary (stream_overlay.cpp, each time it reads the rewards): its row, level and Poké Spot (0 Rock,
-   1 Oasis, 2 Cave); row 0 when no rumor is live */
-extern "C" void PortXD_LegendSet(int row, int level, int pokeSpot) {
-  const uint16_t r = static_cast<uint16_t>(row > 0 ? row : 0);
-  if (r != sLegend.row) std::fprintf(stderr, "[legend] live: row %u at Poke Spot %d (Lv %d)\n", static_cast<unsigned>(r), pokeSpot, level);
-  if (r != sLegend.row) sLegend.caught = false;
-  sLegend.row = r;
-  sLegend.level = static_cast<uint8_t>(std::clamp(level, 1, 100));
-  sLegend.pokeSpot = std::clamp(pokeSpot, 0, 2) + 1;
-  sLegend.room = static_cast<uint16_t>(r != 0 ? 0x5A + std::clamp(pokeSpot, 0, 2) : 0);  // Rock, Oasis, Cave Poké Spots
+/* the homes (stream_overlay.cpp, each time it reads the rewards): the game's row of each home's species and which are unlocked */
+extern "C" int PortXD_LegendHomeCount(void) { return kHomeCount; }
+extern "C" int PortXD_LegendHomeNat(int i) { return i >= 0 && i < kHomeCount ? kHomes[i].nat : 0; }
+extern "C" int PortXD_LegendHomeRoom(int i) { return i >= 0 && i < kHomeCount ? kHomes[i].room : 0; }
+extern "C" void PortXD_LegendHomes(const uint16_t* rows, uint32_t live) {
+  if (live != sHomeLive) std::fprintf(stderr, "[legend] unlocked: 0x%X (caught 0x%X)\n", static_cast<unsigned>(live), static_cast<unsigned>(sHomeCaught));
+  for (int i = 0; i < kHomeCount; i++) sHomeRow[i] = rows[i];
+  sHomeLive = live;
 }
-/* PLACE LEGENDARY HERE (row 0: take it away) */
-extern "C" int PortXD_LegendPreviewHere(int row, int* room, float* x, float* y, float* z, float* face) {
-  if (floordata == nullptr) return 0;
-  if (row <= 0) {
-    sPreview = Preview{};
-    sRespawn = true;
-    return 1;
-  }
-  UfVec pos{}, rot{};
-  peopleGetPos(0, 0x64, &pos);
-  void* hero = peopleSearchID(reinterpret_cast<void*>(static_cast<uintptr_t>(peopleGetHumanID(0, 0x64))));
-  if (hero != nullptr) peopleBiosGetRot(hero, &rot);
-  const float ahead = 6.f + 6.f * sLegendScale;  // far enough to see a big one whole
-  sPreview = Preview{static_cast<uint16_t>(row), static_cast<uint16_t>(GSfloorGetCurrent()), pos.x + ahead * std::sin(rot.y), pos.y,
-                     pos.z + ahead * std::cos(rot.y), rot.y + 3.14159265f};
-  sRespawn = true;
-  *room = sPreview.room, *x = sPreview.x, *y = sPreview.y, *z = sPreview.z, *face = sPreview.face;
-  std::fprintf(stderr, "[legend] preview row %d in room 0x%X at %.1f %.1f %.1f facing %.3f, size x%.1f\n", row, static_cast<unsigned>(sPreview.room),
-               sPreview.x, sPreview.y, sPreview.z, sPreview.face, sLegendScale);
-  return 1;
-}
-
-extern "C" void PortXD_LegendSetScale(int tenths) {
-  sLegendScale = std::clamp(tenths, 3, 40) / 10.f;
-  sRescale = true;
-}
-extern "C" int PortXD_LegendScaleTenths(void) { return static_cast<int>(std::lround(sLegendScale * 10.f)); }
+extern "C" uint32_t PortXD_LegendHomesCaught(void) { return sHomeCaught; }
+extern "C" void PortXD_LegendHomesSetCaught(uint32_t mask) { sHomeCaught = mask, sRespawn = true; }  // the test kit
 
 /* for the companion and the test kit */
 extern "C" uint32_t PortXD_UnownCaughtMask(void) { return sCaught; }

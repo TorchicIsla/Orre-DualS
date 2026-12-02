@@ -66,6 +66,9 @@ extern char** environ;
 #include <vector>
 
 bool PortXD_PcTradeBusy(void); // pc_trade.cpp (C++ linkage)
+struct Hero {  // the game's own (hero.hpp); only its trainer ID is read here
+  u32 getHeroRnd() const;
+};
 extern "C" {
 int32_t PortXD_MoveCategory(uint16_t waza);
 int PortXD_IsXG(void);
@@ -79,7 +82,13 @@ bool PortXD_DevMenuOn(void);
 bool GSfloorIsFloorPushed(void);
 uint32_t PortXD_UnownCaughtMask(void);
 void PortXD_UnownSetScale(int tenths);
-void PortXD_LegendSet(int row, int level, int pokeSpot);
+int PortXD_LegendHomeCount(void);
+int PortXD_LegendHomeNat(int i);
+void PortXD_LegendHomes(const uint16_t* rows, uint32_t live);
+uint32_t PortXD_LegendHomesCaught(void);
+void PortXD_LegendHomesSetCaught(uint32_t mask);
+void* savedataGetStatus(void* save, int32_t kind);
+uint32_t pokemonBiosGetCatchTrainerRnd(void* pokemon);
 void PortXD_LegendSetScale(int tenths);
 int PortXD_LegendScaleTenths(void);
 int PortXD_UnownScaleTenths(void);
@@ -1344,6 +1353,12 @@ struct RumorDef {
   int game, nat, spot, level, step;
   bool birds; // the three legendary birds purified first
 };
+/* the legendary homes, in unown_field.cpp's kHomes order (the test kit's ids, names and places) */
+const char* const kHomeIds[] = {"regirock", "regice", "registeel", "latias", "latios", "groudon", "kyogre", "rayquaza", "hooh", "entei", "raikou", "suicune", "mewtwo", "deoxys"};
+const char* const kHomeNames[] = {"Regirock", "Regice", "Registeel", "Latias", "Latios", "Groudon", "Kyogre", "Rayquaza", "Ho-Oh", "Entei", "Raikou", "Suicune", "Mewtwo", "Deoxys"};
+const char* const kHomePlaces[] = {"Rock Poké Spot", "Cave Poké Spot", "Cipher Key Lair", "Phenac City", "Phenac City, after Latias", "by Kaminko's house", "Gateon Port",
+                                   "Realgam Tower", "Agate Village", "Pyrite Town", "Outskirt Stand", "Oasis Poké Spot", "Cipher Lab", "Citadark Isle"};
+constexpr int kHomeIdCount = 14;
 const RumorDef kRumors[4] = {
     {"groudon", 0, 383, 0, 40, 9, false},
     {"kyogre", 1, 382, 1, 45, 10, false},
@@ -1354,7 +1369,9 @@ struct GiftDef {
   const char* id;
   int nat, level;
 };
-const GiftDef kGifts[3] = {{"jirachi", 385, 10}, {"mew", 151, 10}, {"celebi", 251, 10}};
+/* wailmer (0.5.8): the first key for the Regis, given at Gateon Port once the Cipher Key Lair is cleared (level it to Wailord) */
+constexpr int kGiftCount = 4;
+const GiftDef kGifts[kGiftCount] = {{"jirachi", 385, 10}, {"mew", 151, 10}, {"celebi", 251, 10}, {"wailmer", 320, 25}};
 
 /* which gifts this save has received (a section of the save's companion file, kept with the save) */
 uint8_t sGiftsGot = 0;
@@ -1382,6 +1399,8 @@ struct RewardWorld {
   std::map<int, u16> rowOf; // Pokedex number -> species row
   int rumor = -1;            // kRumors index of the live rumor (one game at a time: at most one)
   bool force = false;        // the test kit forced that rumor (no game in the slot or story needed)
+  bool legends = true;       // the legendaries at their homes (companion setting legends=0 turns them off)
+  bool relicanth = false;    // Relicanth visits the Oasis Poké Spot (the player has a Wailord of their own, no Relicanth of their own yet)
 };
 RewardWorld sWorld;
 
@@ -1544,6 +1563,7 @@ void RewardsTick(int tick, bool quiet) {
     std::string line;
     while (f && std::getline(f, line))
       if (line.rfind("slot=1", 0) == 0) w.setting = true;
+      else if (line.rfind("legends=0", 0) == 0) w.legends = false;
   }
   const std::string gameName = SlotGameOfEntries();
   for (int g = 0; g < 5; g++)
@@ -1571,25 +1591,72 @@ void RewardsTick(int tick, bool quiet) {
       done = darkPokemonList[i] == it->second && darkPokemonBiosGetReliveFlag(static_cast<u16>(i));
     birds += done ? 1 : 0;
   }
-  /* rumors */
+  /* 0.5.8: the legendary homes (unown_field.cpp) and their chains. Not tied to the GBA game in the slot: only XD's story,
+     the chain and the keys. Only a catch in the legendary's own battle counts (unown_field's "legend_homes" marks), so one
+     traded in skips nothing. Order (kHomeIds): 0-2 Regis, 3 Latias, 4 Latios, 5 Groudon, 6 Kyogre, 7 Rayquaza, 8 Ho-Oh,
+     9-11 Entei / Raikou / Suicune, 12 Mewtwo, 13 Deoxys. */
+  const int homeCount = std::min(PortXD_LegendHomeCount(), 32);
+  uint16_t homeRow[32] = {};
+  for (int i = 0; i < homeCount; i++) {
+    const auto it = w.rowOf.find(PortXD_LegendHomeNat(i));
+    homeRow[i] = it != w.rowOf.end() ? static_cast<uint16_t>(it->second) : 0;
+  }
+  const uint32_t here = PortXD_LegendHomesCaught();
+  const auto got = [&](int i) { return ((here >> i) & 1) != 0; };
+  /* the keys for the Regis: a Wailord and a Relicanth in the party, both the player's own (their trainer ID) */
+  bool wailord = false, relicanth = false, wailordAny = false, relicanthAny = false;  // in the party; anywhere (party or PC)
+  if (const Hero* hero = static_cast<const Hero*>(savedataGetStatus(nullptr, 2))) {
+    const u32 me = hero->getHeroRnd();
+    const auto rowOfNat = [&](int nat) { const auto it = w.rowOf.find(nat); return it != w.rowOf.end() ? it->second : -1; };
+    const int wRow = rowOfNat(321), rRow = rowOfNat(369);
+    const auto own = [&](void* rec, bool party) {
+      if (rec == nullptr || !(pokemonCheckValid(rec) & 0xFF) || pokemonBiosGetCatchTrainerRnd(rec) != me) return;
+      const int sp = pokemonBiosGetPokemonDataId(rec);
+      if (sp == wRow) wailordAny = true, wailord |= party;
+      if (sp == rRow) relicanthAny = true, relicanth |= party;
+    };
+    for (int slot = 0; slot < 6; slot++) own(reinterpret_cast<void*>(heroGetStatus(nullptr, 3, static_cast<u16>(slot))), true);
+    constexpr size_t kBoxBytes = 20 + 30 * 0xC4;  // the PC: 8 boxes of 30 (as pokedex_data.cpp reads them)
+    if (uint8_t* base = static_cast<uint8_t*>(savedataGetStatus(nullptr, 3)))
+      for (int box = 0; box < 8; box++)
+        for (int i = 0; i < 30; i++) own(base + static_cast<size_t>(box) * kBoxBytes + 20 + static_cast<size_t>(i) * 0xC4, false);
+  }
+  bool lugia = false;
+  if (const auto it = w.rowOf.find(249); it != w.rowOf.end())
+    for (uint32_t i = 1; i < darkPokemonList_number && i < 512 && !lugia; i++)
+      lugia = darkPokemonList[i] == it->second && darkPokemonBiosGetReliveFlag(static_cast<u16>(i));
+  const bool afterKeyLair = PortXD_StoryStep(10, nullptr, nullptr) == 1, afterStory = PortXD_StoryStep(13, nullptr, nullptr) == 1;
+  w.relicanth = !w.xg && w.legends && wailordAny && !relicanthAny && w.rowOf.count(369) != 0;
+  uint32_t live = 0;
+  const auto unlock = [&](int i, bool yes) { if (yes) live |= 1u << i; };
+  if (!w.xg && w.legends) {
+    for (int i : {0, 1, 2}) unlock(i, afterKeyLair && wailord && relicanth);
+    for (int i : {3, 4}) unlock(i, afterStory && got(0) && got(1) && got(2));
+    unlock(5, got(3));
+    unlock(6, got(4));
+    unlock(7, got(5) && got(6));
+    unlock(8, afterStory && birds >= 3);
+    for (int i : {9, 10, 11}) unlock(i, got(8));
+    unlock(12, got(9) && got(10) && got(11) && lugia);
+    bool all = true;
+    for (int i = 0; i < 13; i++) all &= got(i);
+    unlock(13, all);
+  }
+  if (sKitRumor >= 0 && sKitRumor < homeCount && !w.xg) live |= 1u << sKitRumor;  // the test kit: even if caught already
+  PortXD_LegendHomes(homeRow, live & ~(sKitRumor >= 0 ? here & ~(1u << sKitRumor) : here));
+  if (sKitRumor >= 0 && got(sKitRumor)) PortXD_LegendHomesSetCaught(here & ~(1u << sKitRumor));  // forced: back for another test
+  /* rumors (the companion's Rewards page): the four old ids, now read from the homes */
   std::string rumors;
   for (int k = 0; k < 4; k++) {
     const RumorDef& r = kRumors[k];
-    const bool story = PortXD_StoryStep(r.step, nullptr, nullptr) == 1 && (!r.birds || birds >= 3);
-    const bool got = hasCaught(r.nat);
-    const bool forced = sKitRumor == k && !w.xg && w.rowOf.count(r.nat) != 0;  // the test kit: even if one is caught already
-    const bool live = forced || (!w.xg && w.setting && w.boss && w.game == r.game && story && !got && w.rowOf.count(r.nat) != 0);
-    if (live && (forced || !w.force)) w.rumor = k, w.force = forced;  // a forced rumor wins over one live in the save (0.5.7.5: Rayquaza's kept Groudon and Kyogre away)
+    int h = -1;
+    for (int i = 0; i < homeCount; i++)
+      if (PortXD_LegendHomeNat(i) == r.nat) h = i;
+    const bool isLive = h >= 0 && ((live >> h) & 1) && !got(h);
+    if (isLive && w.rumor < 0) w.rumor = k, w.force = sKitRumor == h;
     rumors += std::string(k ? "," : "") + "{\"id\":\"" + r.id + "\",\"nat\":" + JNum(r.nat) + ",\"row\":" + JNum(w.rowOf.count(r.nat) ? w.rowOf[r.nat] : 0) +
-              ",\"game\":\"" + kSlotGames[r.game].name + "\",\"spot\":" + JNum(r.spot) + ",\"level\":" + JNum(r.level) + ",\"story\":" + (story ? "1" : "0") +
-              ",\"birds\":" + JNum(r.birds ? birds : -1) + ",\"live\":" + (live ? "1" : "0") + ",\"caught\":" + (got ? "1" : "0") + "}";
-  }
-  /* 0.5.8: the live rumor's legendary stands at its Poké Spot (unown_field.cpp), instead of visiting the snack tray */
-  if (w.rumor >= 0) {
-    const RumorDef& r = kRumors[w.rumor];
-    PortXD_LegendSet(static_cast<int>(w.rowOf[r.nat]), r.level, r.spot);
-  } else {
-    PortXD_LegendSet(0, 0, 0);
+              ",\"game\":\"" + kSlotGames[r.game].name + "\",\"spot\":" + JNum(r.spot) + ",\"level\":" + JNum(r.level) + ",\"story\":" + (afterStory ? "1" : "0") +
+              ",\"birds\":" + JNum(r.birds ? birds : -1) + ",\"live\":" + (isLive ? "1" : "0") + ",\"caught\":" + (h >= 0 && got(h) ? "1" : "0") + "}";
   }
   /* gifts: Jirachi (Mt. Battle's 100 in one run), Mew (every Pokemon XD itself gives, caught), Celebi (every Shadow Pokemon purified) */
   std::set<u16> gives;
@@ -1604,9 +1671,9 @@ void RewardsTick(int tick, bool quiet) {
   /* Celebi: every story Shadow Pokemon purified, the count XD's own extra ending reads (More Shadow Pokemon's Mt. Battle extras
      have achievements of their own and are left out) */
   const int shadowAll = v[2] > 0 ? v[2] : 0, shadowPur = v[3] > 0 ? v[3] : 0;
-  const int have[3] = {v[12] == 1 ? 1 : 0, mewHave, shadowPur}, need[3] = {1, mewNeed, shadowAll};
-  bool ready[3];
-  for (int k = 0; k < 3; k++) ready[k] = !w.xg && ((need[k] > 0 && have[k] >= need[k]) || ((sKitGift >> k) & 1));
+  const int have[kGiftCount] = {v[12] == 1 ? 1 : 0, mewHave, shadowPur, afterKeyLair ? 1 : 0}, need[kGiftCount] = {1, mewNeed, shadowAll, 1};
+  bool ready[kGiftCount];
+  for (int k = 0; k < kGiftCount; k++) ready[k] = !w.xg && ((need[k] > 0 && have[k] >= need[k]) || ((sKitGift >> k) & 1));
   /* a gift the page asked for: given only in the field (no battle, menu or message box) */
   std::string wait;
   if (asked) {
@@ -1621,14 +1688,16 @@ void RewardsTick(int tick, bool quiet) {
     const int32_t win = windowGetActiveID();
     const bool safe = quiet && win == 0 && !PortMenu_Active() && !PortMenu_Pending() && !PortXD_PcTradeBusy();
     int k = -1;
-    for (int i = 0; i < 3 && parsed; i++)
+    for (int i = 0; i < kGiftCount && parsed; i++)
       if (std::strcmp(id, kGifts[i].id) == 0) k = i;
+    const int32_t floorNow = GSfloorGetCurrent();
     std::string msg;
     bool ok = false, done = true;
     if (k < 0) msg = "That gift request could not be read.";
     else if (w.xg) msg = "Mystery Gifts are off on Pokémon XG.";
     else if (sGiftsGot & (1u << k)) msg = "This save already received it.";
     else if (!ready[k]) msg = "Not unlocked yet.";
+    else if (k == 3 && !(floorNow >= 0x90 && floorNow <= 0xA2)) msg = "Go to Gateon Port to receive it.";
     else if (!safe) done = false, wait = "Waiting for you to stand still in the field…";
     else {
       const auto it = w.rowOf.find(kGifts[k].nat);
@@ -1712,7 +1781,7 @@ void RewardsTick(int tick, bool quiet) {
   const std::string guests = "{\"all\":" + JNum(guestAll) + ",\"rare\":" + JNum(guestRare) + ",\"games\":" + JNum(gamesWith) + ",\"best\":[" + JNum(bestHave) + "," +
                              JNum(bestNeed) + "," + JsonString(bestGame >= 0 ? kSlotGames[bestGame].name : "") + "],\"rumors\":" + JNum(rumorsCaught) + "}";
   std::string gifts;
-  for (int k = 0; k < 3; k++)
+  for (int k = 0; k < kGiftCount; k++)
     gifts += std::string(k ? "," : "") + "{\"id\":\"" + kGifts[k].id + "\",\"nat\":" + JNum(kGifts[k].nat) +
              ",\"row\":" + JNum(w.rowOf.count(kGifts[k].nat) ? w.rowOf[kGifts[k].nat] : 0) + ",\"level\":" + JNum(kGifts[k].level) +
              ",\"have\":" + JNum(have[k]) + ",\"need\":" + JNum(need[k]) + ",\"ready\":" + (ready[k] ? "1" : "0") +
@@ -1786,7 +1855,9 @@ void SlotTick(int tick) {
         pick[0] = rare[h % rare.size()];
       }
     }
-    const bool rumorHere = false;  // 0.5.8: the rumor's legendary stands at the spot (PortXD_LegendSet), not at the snack tray
+    /* 0.5.8: Relicanth, the second key for the Regis, comes to the Oasis's snacks every time once the player has a Wailord
+       of their own, until they catch a Relicanth of their own (in place of the old rumor's takeover of the snack tray) */
+    const bool rumorHere = sp == 1 && w.relicanth;
     const bool live = on && pick[0] != 0;
     u32 total = 0;
     for (u32 p : original[sp]) total += p;
@@ -1810,11 +1881,10 @@ void SlotTick(int tick) {
       row.minLevel = guestLv[sp][g][0], row.maxLevel = guestLv[sp][g][1];
       if (rumorHere) {
         if (g == 0) {
-          const RumorDef& r = kRumors[w.rumor];
-          row.id = w.rowOf.at(r.nat);
-          row.minLevel = row.maxLevel = static_cast<u8>(r.level);
+          row.id = static_cast<u16>(w.rowOf.at(369));
+          row.minLevel = 30, row.maxLevel = 35;
           row.prob = 100;
-          rumorSpot = sp, rumorNat = r.nat;
+          rumorSpot = sp, rumorNat = 369;
         } else {
           row.prob = 0;
         }
@@ -2452,15 +2522,15 @@ void KitTick(int tick, bool quiet) {
              msg = ok ? (row ? "Sent: the Pokémon should stand in front of you. Tell me what you see." : "Removed.") : msg;
     } else if (v == "forcegift") {
       const std::string id = a;
-      sKitGift = id == "off" ? 0 : static_cast<uint8_t>(sKitGift | (id == "jirachi" ? 1 : id == "mew" ? 2 : id == "celebi" ? 4 : 0));
+      sKitGift = id == "off" ? 0 : static_cast<uint8_t>(sKitGift | (id == "jirachi" ? 1 : id == "mew" ? 2 : id == "celebi" ? 4 : id == "wailmer" ? 8 : 0));
       ok = true, msg = id == "off" ? "Gift overrides off." : "That gift counts as unlocked this session.";
       sRewardsNow = true;
     } else if (v == "forcerumor") {
       const std::string id = a;
       sKitRumor = -1;
-      for (int k = 0; k < 4; k++)
-        if (id == kRumors[k].id) sKitRumor = k;
-      ok = true, msg = sKitRumor >= 0 ? std::string("The ") + kRumors[sKitRumor].id + " rumor is live at its Poké Spot this session." : "Rumor override off.";
+      for (int k = 0; k < kHomeIdCount; k++)
+        if (id == kHomeIds[k]) sKitRumor = k;
+      ok = true, msg = sKitRumor >= 0 ? std::string(kHomeNames[sKitRumor]) + " is unlocked at its home this session (" + kHomePlaces[sKitRumor] + ")." : "Legendary override off.";
       sRewardsNow = sSlotNow = true;
     } else if (v == "reset") {
       sGiftsGot = 0;
@@ -2509,7 +2579,7 @@ void KitTick(int tick, bool quiet) {
     const char* last = PortXD_DevMenuLastStatus();
     t += ",\"story\":" + JNum(static_cast<int>(story)) + ",\"icons\":{\"state\":" + JNum(sIcons.state) + ",\"made\":" + JNum(sIcons.made + sIcons.have) +
          ",\"failed\":" + JNum(sIcons.failed) + ",\"note\":" + JsonString(sIcons.note) + "},\"items\":[" + items + "],\"gift\":" + JNum(sKitGift) +
-         ",\"rumor\":" + JsonString(sKitRumor >= 0 ? kRumors[sKitRumor].id : "") + ",\"last\":" + JsonString(last ? last : "") +
+         ",\"rumor\":" + JsonString(sKitRumor >= 0 ? kHomeIds[sKitRumor] : "") + ",\"last\":" + JsonString(last ? last : "") +
          ",\"res\":" + (sKitResult.empty() ? "null" : sKitResult) + ",\"unown\":" + JNum(static_cast<int>(PortXD_UnownCaughtMask())) + ",\"usize\":" + JNum(PortXD_UnownScaleTenths()) + ",\"uplaced\":" + JNum([] {
            int m = 0, room = 0;
            float x, y, z, f;

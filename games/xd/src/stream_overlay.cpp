@@ -1483,8 +1483,6 @@ void RewardsTick(int tick, bool quiet) {
   int v[14];
   for (int& x : v) x = -1;
   PortXD_GameProgress(v, 14);
-  int mtSnag = 0, mtPur = 0;
-  const int mtAll = PortXD_MtShadows(&mtSnag, &mtPur);
   /* the three legendary birds (Articuno, Zapdos, Moltres): purified Shadow rows of their species */
   int birds = 0;
   for (int nat : {144, 145, 146}) {
@@ -1517,7 +1515,9 @@ void RewardsTick(int tick, bool quiet) {
   for (u16 row : starters) starter = starter || caught.count(row) != 0;
   const int mewNeed = static_cast<int>(gives.size()) + (starters.empty() ? 0 : 1);
   mewHave += starter ? 1 : 0;
-  const int shadowAll = (v[2] > 0 ? v[2] : 0) + (mtAll > 0 ? mtAll : 0), shadowPur = (v[3] > 0 ? v[3] : 0) + (mtAll > 0 ? mtPur : 0);
+  /* Celebi: every story Shadow Pokemon purified, the count XD's own extra ending reads (More Shadow Pokemon's Mt. Battle extras
+     have achievements of their own and are left out) */
+  const int shadowAll = v[2] > 0 ? v[2] : 0, shadowPur = v[3] > 0 ? v[3] : 0;
   const int have[3] = {v[12] == 1 ? 1 : 0, mewHave, shadowPur}, need[3] = {1, mewNeed, shadowAll};
   bool ready[3];
   for (int k = 0; k < 3; k++) ready[k] = !w.xg && ((need[k] > 0 && have[k] >= need[k]) || ((sKitGift >> k) & 1));

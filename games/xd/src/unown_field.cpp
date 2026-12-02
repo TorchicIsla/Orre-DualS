@@ -60,7 +60,7 @@ namespace {
 constexpr uint16_t kUnownRow = 201;
 /* size: the test kit can change it while playing (SIZE buttons), to settle on one; solid and talk reach follow it
    (×4 was the field test's pick: solid 5, talk 11) */
-float sScale = 2.f;
+float sScale = 1.5f;
 float Solid() { return std::max(2.f, sScale * 1.25f); }
 float Talk() { return std::max(8.f, sScale * 1.25f + 6.f); }
 

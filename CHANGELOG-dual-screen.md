@@ -4,11 +4,11 @@ The version is in `DS_VERSION`. Each push to `dual-screen` builds that version; 
 
 ## v0.5.7.2
 ### Changed
-- **Unown around Orre:** the Unown are half the size they were (×2 instead of ×4); how close you can stand and press A follows the size.
+- **Unown around Orre:** the Unown are much smaller (×1.5 instead of ×4); how close you can stand and press A follows the size.
 
 ### New
 - **Test kit:** MAP UNOWN ROOMS now also records walls, buildings and objects (0.5.7.1 only had the ground), so press it again on this version. The S.S. Libra goes before Mt. Battle.
-- **Test kit:** SIZE buttons (×1 to ×4) under UNOWN AROUND ORRE change the Unown in front of you at once, to settle on a size.
+- **Test kit:** SIZE buttons (×1 to ×4) under UNOWN AROUND ORRE change the Unown in front of you at once; back to ×1.5 when the game closes.
 
 ## v0.5.7.1
 ### New

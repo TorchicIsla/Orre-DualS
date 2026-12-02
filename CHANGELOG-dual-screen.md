@@ -4,6 +4,7 @@ The version is in `DS_VERSION`. Each push to `dual-screen` builds that version; 
 
 ## v0.5.7.4
 ### Fixed
+- **Running from an Unown or legendary:** the game's menu showed RUN but still did CALL; RUN now gets you away.
 - **Legendaries at the Poké Spots:** the spot's Unown (X at the Rock, Q at the Oasis) showed up instead of the legendary. The rumor is read every few seconds and the Unown appeared first; now the Unown makes way as soon as the legendary's rumor is live.
 - **Test kit:** a forced rumor shows its legendary even if this save has already caught one.
 

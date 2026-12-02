@@ -383,6 +383,12 @@ extern "C" uint8_t __wrap_fightFloor_GetFightKindNigeruFlag(void* floor) {
   if (S.inBattle) return 1;
   return __real_fightFloor_GetFightKindNigeruFlag(floor);
 }
+/* the menu's RUN itself asks through fightFloorGetStatus(…, 0x22): with only the flag above it showed RUN but did CALL */
+extern "C" uintptr_t __real_fightFloorGetStatus(void* floor, int dataId, int status, int arg);
+extern "C" uintptr_t __wrap_fightFloorGetStatus(void* floor, int dataId, int status, int arg) {
+  if (S.inBattle && (status & 0xFFFF) == 0x22) return 1;
+  return __real_fightFloorGetStatus(floor, dataId, status, arg);
+}
 #endif
 extern "C" int PortXD_UnownOn(void) { return On() ? 1 : 0; }
 /* the letter (0 A .. 25 Z, 26 !, 27 ?) a personality value gives */

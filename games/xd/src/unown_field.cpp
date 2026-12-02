@@ -29,6 +29,7 @@ struct GSthread;
 GSthread* GSthreadCreate(uint8_t affinity, uint32_t group, uint32_t stackSize, uint8_t usesFPU, uint8_t autoStart, void* entry);
 int32_t GSfloorGetCurrentFloorGroupID(void);
 int32_t GSfloorGetCurrent(void);
+extern void* floordata;
 bool GSfloorIsFloorPushed(void);
 uint8_t fightIsFight(void);
 int32_t windowGetActiveID(void);
@@ -116,7 +117,7 @@ bool On() {
   if (!checked) {
     const auto& reg = engine::settings::Global();
     on = reg.Find("gameplay.overworld_unown") != engine::settings::kNoSetting && reg.Bool("gameplay.overworld_unown").Get();
-    checked = true;
+    checked = floordata != nullptr;  // kept once the game is running (the settings file is read by then)
   }
   return on && !PortXD_IsXG();
 }
@@ -185,7 +186,7 @@ bool PlaceFor(int i) {
 
 /* each frame (boot.c, through the developer menu's frame): show this room's Unown, keep it solid, start its battle */
 extern "C" void PortXD_UnownFieldFrame(void) {
-  if (!On()) return;
+  if (!On() || floordata == nullptr) return;  // nothing to ask before the game has loaded its rooms (boot, title screen)
   const int32_t room = GSfloorGetCurrent();
   const bool fight = fightIsFight() != 0;
   if (fight) return;
@@ -232,7 +233,7 @@ extern "C" void PortXD_UnownPadFilter(PADStatus* status) {
   if (status[0].err == PAD_ERR_NONE) buttons = status[0].button;
   const uint16_t pressed = buttons & ~S.prevButtons;
   S.prevButtons = buttons;
-  if (!(pressed & PAD_BUTTON_A) || !On() || S.seq == nullptr || S.spot < 0 || S.loading || fightIsFight() != 0 || windowGetActiveID() != 0 || PortMenu_Active())
+  if (!(pressed & PAD_BUTTON_A) || !On() || floordata == nullptr || S.seq == nullptr || S.spot < 0 || S.loading || fightIsFight() != 0 || windowGetActiveID() != 0 || PortMenu_Active())
     return;
   UfVec hero{};
   peopleGetPos(0, 0x64, &hero);

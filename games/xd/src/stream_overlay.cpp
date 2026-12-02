@@ -1038,6 +1038,7 @@ bool ReadParty(std::vector<Member>& out, bool& battle, bool& any) {
    place name of its room, the same name where.js gives, so the page can tell "somewhere in this area") */
 std::string UnownText() {
   if (!PortXD_UnownOn()) return ",\"unown\":null";
+  if (floordata == nullptr) return ",\"unown\":{\"on\":1,\"mask\":" + std::to_string(PortXD_UnownCaughtMask()) + ",\"spots\":[]}";
   static std::string spots;
   if (spots.empty()) {
     std::string t;

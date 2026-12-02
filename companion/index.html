@@ -587,7 +587,7 @@ body.bounce .bx .bi img{animation-name:bif4;animation-duration:.88s}
 <script src="sample.js" onerror="0"></script>
 <script>
 {
-const VER='0.5.7',BLD='';
+const VER='0.5.7.1',BLD='';
 /* Pokémon XD or Pokémon XG (the game says which): each keeps its own achievements, places, trades and made faces */
 const ED=(()=>{try{return localStorage.getItem('xded')==='xg'?'xg':'xd'}catch(e){return 'xd'}})(),K=k=>ED==='xg'?k+'_xg':k,FD=ED==='xg'?'faces_xg/':'faces/',KEEPN=ED==='xg'?'achxg':'ach';
 function edition(ed){if(ed!=='xg'&&ed!=='xd'||ed===ED)return false;try{localStorage.setItem('xded',ed);if(localStorage.getItem('xded')!==ed)return false}catch(e){return false}location.reload();return true}

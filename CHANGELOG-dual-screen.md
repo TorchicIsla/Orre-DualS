@@ -2,6 +2,11 @@
 
 The version is in `DS_VERSION`. Each push to `dual-screen` builds that version; its section below becomes the release notes on GitHub. Raise the version for a new release; a rebuild of the same version replaces that release's APK.
 
+## v0.5.7.1
+### Fixed
+- **The game didn't start on 0.5.7:** Unown around Orre looked for its room before the game had loaded any, right at startup. It now waits until you're in the game.
+- **Bottom screen:** it now hides when the app goes to the background or the device sleeps, and comes back on the same page when you return.
+
 ## v0.5.7
 ### New
 - **Unown around Orre** (SETTINGS, on in Enhanced; first test): 26 Unown stand in places around Orre, one letter each, from Outskirt Stand to Citadark Isle. Walk up and press A for a wild battle with that letter (levels follow the story, 12 to 55); catch it and it's gone from that save. They're solid: you can't walk through them.

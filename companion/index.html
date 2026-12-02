@@ -598,7 +598,12 @@ const hc=p=>p<=20?'r':p<=50?'y':'';
 const gen=g=>g==='m'?'<span class="bl">♂</span>':g==='f'?'<span class="pk">♀</span>':'';
 const pic=m=>`<span class="lt">${esc((m.name||'?')[0])}</span>`+(m.pic?`<img src="${esc(m.pic)}" alt="" onerror="this.remove()">`:'');
 /* XD's box icon of a species row (three frames, animated); fb: the picture shown until the icon file is there */
-const bicon=(row,sh,fb)=>row?`<span class="bx">${fb?`<img class="fb" src="${esc(fb)}" alt="" onerror="this.remove()">`:''}<span class="bi"><img src="${FD}${row}_icon${sh?'_shiny':''}.png" alt="" onload="this.closest('.bx').classList.add('ok')" onerror="this.parentNode.remove()"></span></span>`:'';
+/* ICOK: icons already shown once. A redrawn grid shows them straight away, without the face picture flashing in while the
+   new <img> loads (that flash was the glitch when the Memo redrew). */
+const ICOK=new Set();
+function icok(img){ICOK.add(img.getAttribute('src'));img.closest('.bx').classList.add('ok')}
+const bicon=(row,sh,fb)=>{if(!row)return '';const u=`${FD}${row}_icon${sh?'_shiny':''}.png`,ok=ICOK.has(u);
+ return `<span class="bx${ok?' ok':''}">${fb&&!ok?`<img class="fb" src="${esc(fb)}" alt="" onerror="this.remove()">`:''}<span class="bi"><img src="${u}" alt="" style="animation-delay:-${Date.now()%660}ms" onload="icok(this)" onerror="this.parentNode.remove()"></span></span>`};
 const row=(t,v)=>`<div class="r"><div class="tag">${t}</div><div class="val tx">${v}</div></div>`;
 const memo=(t,body,cls='')=>`<div class="memo ${cls}"><div class="tab tx">${t}</div><div class="box">${body}</div></div>`;
 /* opts.js: the engine's options (More Shadow Pokémon, level cap, split, Fairy, Pokédex size, randomizer, XG). Off: nothing changes on the page. */

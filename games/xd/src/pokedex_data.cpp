@@ -489,10 +489,30 @@ bool SettingOn(const char* id) {
 
 bool Enabled() { return SettingOn("gameplay.pokedex"); }
 
+/* XD text in memory: native 16-bit characters (GSmsg swaps them at load), but a control code is 0xFFFF, one byte for the
+   code and 0-4 bytes of arguments (GSmsg.cpp _msgCtrlArgBytes), so the characters after one sit at odd addresses. Reading
+   the text as an array of 16-bit values lost step after the first line break (move descriptions turned into Chinese-looking
+   characters on the companion); this walks it byte by byte like the game. A line break (code 0) becomes a space. */
 std::string Utf8(const uint16_t* chars) {
   std::string out;
-  for (int i = 0; chars != nullptr && i < 400 && chars[i] != 0; i++) {
-    const uint32_t c = chars[i];
+  if (chars == nullptr) return out;
+  const auto* b = reinterpret_cast<const uint8_t*>(chars);
+  for (int i = 0; i < 400; i++) {
+    uint16_t c16;
+    std::memcpy(&c16, b, 2);
+    b += 2;
+    if (c16 == 0) break;
+    if (c16 == 0xFFFF) {
+      const uint8_t ctrl = *b++;
+      switch (ctrl) {
+        case 7: case 9: case 56: case 82: case 83: case 84: case 91: case 92: b += 1; break;
+        case 8: b += 4; break;
+        default: break;
+      }
+      if (ctrl == 0 && !out.empty() && out.back() != ' ') out += ' ';
+      continue;
+    }
+    const uint32_t c = c16;
     if (c == 0x201C || c == 0x201D) out += '"';
     else if (c == 0x2019 || c == 0x2018) out += '\'';
     else if (c < 0x20) out += ' ';

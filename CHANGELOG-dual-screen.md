@@ -5,6 +5,7 @@ The version is in `DS_VERSION`. Each push to `dual-screen` builds that version; 
 ## v0.5.7
 ### New
 - **Unown around Orre** (SETTINGS, on in Enhanced; first test): 26 Unown stand in places around Orre, one letter each, from Outskirt Stand to Citadark Isle. Walk up and press A for a wild battle with that letter (levels follow the story, 12 to 55); catch it and it's gone from that save. They're solid: you can't walk through them.
+- **Unown Report:** an Unown's summary gets a LETTERS tab: the letters you've found, this Unown's letter, the ones somewhere in the area you're in, and a hint for any letter you tap. ! and ? come once you have all 26.
 - **Test kit:** UNOWN AROUND ORRE warps to each Unown's room and shows which letters are caught; ALL BACK puts them back for testing.
 
 ## v0.5.6

@@ -251,6 +251,11 @@ extern "C" void PortXD_UnownOnCaught(void* pokemon) {
 
 /* for the companion and the test kit */
 extern "C" uint32_t PortXD_UnownCaughtMask(void) { return sCaught; }
+extern "C" int PortXD_UnownOn(void) { return On() ? 1 : 0; }
+/* the letter (0 A .. 25 Z, 26 !, 27 ?) a personality value gives */
+extern "C" int PortXD_UnownLetterOf(uint32_t rnd) {
+  return static_cast<int>((((rnd >> 24) & 3) << 6 | ((rnd >> 16) & 3) << 4 | ((rnd >> 8) & 3) << 2 | (rnd & 3)) % 28);
+}
 extern "C" void PortXD_UnownSetCaughtMask(uint32_t mask) { sCaught = mask; }
 extern "C" int PortXD_UnownSpot(int i, int* room, int* entrance, char* letter) {
   if (i < 0 || i >= kSpotCount) return 0;

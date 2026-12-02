@@ -75,6 +75,9 @@ bool PortMenu_Pending(void);
 bool PortXD_DevMenuOn(void);
 bool GSfloorIsFloorPushed(void);
 uint32_t PortXD_UnownCaughtMask(void);
+int PortXD_UnownOn(void);
+int PortXD_UnownLetterOf(uint32_t rnd);
+uint32_t pokemonBiosGetRnd(void*);
 void PortXD_UnownSetCaughtMask(uint32_t mask);
 int PortXD_UnownSpot(int i, int* room, int* entrance, char* letter);
 void* floorDataBiosGetPtr(uint32_t key);
@@ -213,6 +216,7 @@ struct Member {
   std::string name, nickname, item, status = "none";
   int level = 0, hp = 0, maxHp = 0, heart = 0, heartMax = 0;
   bool shiny = false, shadow = false, egg = false, onField = false;
+  int letter = -1; // Unown: 0 A .. 27 ?
   std::string face;
   std::string still, small;
   int stillW = 0, stillH = 0;
@@ -962,6 +966,7 @@ bool ReadParty(std::vector<Member>& out, bool& battle, bool& any) {
     m.hp = static_cast<int>(pokemon_GetHp(static_cast<Pokemon*>(live)));
     m.maxHp = static_cast<int>(pokemon_GetMaxHp(static_cast<Pokemon*>(live)));
     m.shiny = (pokemonCheckRare(static_cast<Pokemon*>(rec)) & 0xFF) != 0;
+    if (row == 201) m.letter = PortXD_UnownLetterOf(pokemonBiosGetRnd(rec));
     m.egg = pokemonBiosGetTamagoFlag(rec) != 0;
     const uint16_t item = pokemonBiosGetItemDataId(rec);
     if (item != 0) {
@@ -1029,6 +1034,28 @@ bool ReadParty(std::vector<Member>& out, bool& battle, bool& any) {
   return true;
 }
 
+/* Unown around Orre for the LETTERS tab: on, the caught mask (bit per spot) and each spot's letter and place (the game's own
+   place name of its room, the same name where.js gives, so the page can tell "somewhere in this area") */
+std::string UnownText() {
+  if (!PortXD_UnownOn()) return ",\"unown\":null";
+  static std::string spots;
+  if (spots.empty()) {
+    std::string t;
+    bool named = true;
+    int room = 0, ent = 0;
+    char c = 0;
+    for (int i = 0; PortXD_UnownSpot(i, &room, &ent, &c); i++) {
+      const u32 key = floorGetPlaceName(static_cast<uint32_t>(room));
+      const std::string place = key != 0 ? Utf8Of(GSmsgGetGSchar(key)) : std::string();
+      named = named && !place.empty();
+      t += std::string(i ? "," : "") + "[\"" + c + "\"," + JsonString(place) + "]";
+    }
+    if (!named) return ",\"unown\":{\"on\":1,\"mask\":" + std::to_string(PortXD_UnownCaughtMask()) + ",\"spots\":[" + t + "]}";
+    spots = t;
+  }
+  return ",\"unown\":{\"on\":1,\"mask\":" + std::to_string(PortXD_UnownCaughtMask()) + ",\"spots\":[" + spots + "]}";
+}
+
 std::string BuildText(const std::vector<Member>& party, bool battle) {
   std::string t = "\"party\":[";
   for (size_t i = 0; i < party.size(); i++) {
@@ -1048,6 +1075,7 @@ std::string BuildText(const std::vector<Member>& party, bool battle) {
     t += ",\"heart\":" + std::to_string(m.heart);
     t += ",\"heart_max\":" + std::to_string(m.heartMax);
     t += std::string(",\"egg\":") + (m.egg ? "true" : "false");
+    if (m.letter >= 0) t += ",\"letter\":" + std::to_string(m.letter);
     t += ",\"item\":" + JsonString(m.item);
     if (!m.moves.empty() || !m.types.empty()) {
       t += ",\"types\":[";
@@ -1090,6 +1118,7 @@ std::string BuildText(const std::vector<Member>& party, bool battle) {
   t += "],\"in_battle\":";
   t += battle ? "true" : "false";
   t += std::string(",\"ed\":\"") + (PortXD_IsXG() ? "xg" : "xd") + "\"";
+  t += UnownText();
   return t;
 }
 

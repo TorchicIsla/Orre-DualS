@@ -195,6 +195,15 @@ body{display:grid;place-items:center;font-family:var(--f);color:var(--ink);-webk
 .mtabs{position:absolute;left:0;top:0;display:flex;gap:6px;z-index:2;height:48px;align-items:flex-end}
 .mtabs button{height:46px;padding:0 20px;border-radius:12px 12px 0 0;border:3px solid #6a6a70;border-bottom:0;background:linear-gradient(180deg,#3a3a40,#232327);font:800 20px var(--f);color:#bbb}
 .mtabs button.on{background:linear-gradient(180deg,#5a5a60,#36363b);color:#fff;text-shadow:1px 1px 0 #000}.mtabbed>.tab{display:none}
+.urh{display:flex;align-items:baseline;justify-content:space-between}.urh b{font:italic 800 26px var(--f)}.urh span{font:700 17px var(--f);color:var(--dim)}
+.ubar{height:10px;border-radius:5px;background:#000;box-shadow:inset 0 0 0 2px #333;margin:6px 0 10px;overflow:hidden}.ubar i{display:block;height:100%;background:#ffd84a}
+.ugrid{display:grid;grid-template-columns:repeat(14,1fr);gap:8px}
+.ul{height:46px;border-radius:8px;border:3px solid #2a2a2e;background:#111114;color:#45454c;font:800 26px var(--f);position:relative;padding:0}
+.ul.f{border-color:#ffd84a;color:#ffd84a;background:linear-gradient(180deg,#3a3216,#1d190b)}.ul.h{border-color:#3d8fd6;color:#7fd0ff;background:#0c1626}
+.ul.me{box-shadow:0 0 0 3px #fff}.ul.sel{outline:3px solid var(--red);outline-offset:2px}.ul.lk{color:#34343a}
+.ulook{display:flex;align-items:center;gap:16px;margin-top:10px}.ubig{flex:none;width:64px;height:64px;border-radius:10px;display:grid;place-items:center;font:800 36px var(--f);color:#7fd0ff;border:3px solid #3d8fd6;background:#0c1626}
+.ubig.f{color:#ffd84a;border-color:#ffd84a;background:#1d190b}.ulook small{display:block;font:800 15px var(--f);color:#ffd84a;letter-spacing:1px}.ulook b{display:block;font:italic 800 24px/1.2 var(--f)}.ulook>div>span{font:600 18px var(--f);color:#ccc}
+.uleg{margin-left:auto;display:flex;flex-direction:column;gap:2px;font:700 15px var(--f);color:var(--dim)}.uleg i{display:inline-block;width:12px;height:12px;border-radius:3px;margin-right:6px;background:#3d8fd6}.uleg i.f{background:#ffd84a}.uleg i.me{background:#fff}
 .ent.unk{background:#141417}.ent.unk b{color:#666;letter-spacing:2px}.ent.unk .ic{box-shadow:inset 0 0 0 3px #333}
 .ent.unk .ic img{filter:var(--sil)}.ent.unk .lt{color:#222}
 :root{--sil:grayscale(1) brightness(.55) contrast(.9)}
@@ -617,6 +626,22 @@ let ptab=SUB.pt||'moves';
 const catTag=c=>OPTS.split&&c!=null?`<span class="ty cat c${c}">${['STATUS','PHYS','SPEC'][c]||''}</span>`:'';
 const capped=m=>OPTS.cap>0&&m.level>=OPTS.cap;
 /* STATS tab: the stat, its bar, IV and EV; the nature's raised stat in red ▲, lowered in blue ▼ (game order HP Atk Def SpA SpD Spe) */
+/* LETTERS tab (0.5.7, Unown around Orre): the 26 letters caught around Orre, this Unown's letter, the ones somewhere in the
+   area you are in (the game's own place names, as where.js gives them), and a hint for the letter you tap; ! and ? come at 26 */
+const UL='ABCDEFGHIJKLMNOPQRSTUVWXYZ!?';let uSel='';
+function lettersTab(m){const u=data.unown||{},sp=u.spots||[],mask=u.mask|0,got={},at={};
+ sp.forEach((x,i)=>{at[x[0]]=x[1];if((mask>>i)&1)got[x[0]]=1});
+ const n=Object.keys(got).length,here=l=>!got[l]&&at[l]&&PLACE&&pn(at[l])===pn(PLACE),me=UL[m.letter]||'';
+ if(!uSel||!UL.includes(uSel))uSel=[...UL].find(here)||[...UL].find(l=>at[l]&&!got[l])||me||'A';
+ const tile=l=>{const lk=(l==='!'||l==='?')&&n<26,cls=[got[l]?'f':here(l)?'h':'',lk?'lk':'',l===me?'me':'',l===uSel?'sel':''].join(' ');
+  return `<button class="ul ${cls}" data-ul="${l==='?'?'q':l==='!'?'x':l}">${l}</button>`};
+ const L=uSel,lk=(L==='!'||L==='?');
+ const hint=lk?(n<26?['Not yet','Comes as a Mystery Gift once you have all 26 letters.']:['Mystery Gift','Look for it on the companion’s Mystery Gift.']):
+  got[L]?['Caught',`Found in ${at[L]||'Orre'}.`]:at[L]?[`Somewhere in ${at[L]}`,here(L)?'You’re in this area now: look around!':'Go there and look around.']:['—',''];
+ return `<div class="urh"><b>UNOWN REPORT</b><span>${n} / 26 found${n<26?' · ! and ? at 26':''}</span></div><div class="ubar"><i style="width:${n/26*100}%"></i></div>
+ <div class="ugrid">${[...UL].map(tile).join('')}</div>
+ <div class="ulook"><span class="ubig ${got[L]?'f':''}">${L}</span><div><small>WHERE TO LOOK</small><b>${esc(hint[0])}</b><span>${esc(hint[1])}</span></div>
+ <div class="uleg"><span><i class="f"></i>Found</span><span><i class="me"></i>This Unown</span><span><i class="h"></i>In this area</span></div></div>`}
 function statsTab(m){const N=['HP','ATTACK','DEFENSE','SP. ATK','SP. DEF','SPEED'];
  return `<div class="sth tx"><span></span><span></span><span>STAT</span><span>IV</span><span>EV</span></div>`+N.map((n,i)=>{const c=i===m.nu?'up':i===m.nd?'dn':'';
   return `<div class="mv tx stl ${c}"><span>${n}${c==='up'?' ▲':c==='dn'?' ▼':''}</span><span class="sb"><i style="width:${Math.min(100,(m.stats[i]||0)/2.55)}%"></i></span><span>${m.stats[i]??'--'}</span><span>${m.iv?m.iv[i]:'--'}</span><span>${m.ev?m.ev[i]:'--'}</span></div>`}).join('');}
@@ -650,7 +675,7 @@ function partyOne(){
  ${m.ab?row('ABILITY',esc(m.ab.toUpperCase())+(m.hid?'<span class="hidc">HIDDEN</span>':'')):''}
  ${row('ITEM',m.item?esc(m.item.toUpperCase()):'<span style="color:#888">NONE</span>')}
  ${gauge}</div></div>
- ${m.stats&&!m.shadow?`<div class="ptw"><div class="mtabs">${[['moves','MOVES'],['stats','STATS']].map(t=>`<button class="${ptab===t[0]?'on':''}" data-ptab="${t[0]}">${t[1]}</button>`).join('')}</div>${memo('',ptab==='stats'?statsTab(m):mv+line,'moves mtabbed')}</div>`:memo(m.shadow?'SHADOW MOVES':'MOVES',mv+line,'moves')}`;
+ ${m.stats&&!m.shadow?(()=>{const lt=m.row===201&&data.unown?[['letters','LETTERS']]:[];const pt=ptab==='letters'&&!lt.length?'moves':ptab;return `<div class="ptw"><div class="mtabs">${[['moves','MOVES'],['stats','STATS'],...lt].map(t=>`<button class="${pt===t[0]?'on':''}" data-ptab="${t[0]}">${t[1]}</button>`).join('')}</div>${memo('',pt==='stats'?statsTab(m):pt==='letters'?lettersTab(m):mv+line,'moves mtabbed')}</div>`})():memo(m.shadow?'SHADOW MOVES':'MOVES',mv+line,'moves')}`;
  $('p0').querySelector('.memo').style.height='360px';$('p0').querySelector('.memo').style.marginTop='22px';
 }
 /* ---- Map: the room you are in (where.js), Shadow Pokemon of that place from the Pokedex data ---- */
@@ -1378,7 +1403,7 @@ function show(i){closeDex();kset(null);cur=(i+PAGES.length)%PAGES.length;bview(P
  try{localStorage.setItem('xdpage',cur)}catch(e){}}
 document.querySelectorAll('.pg').forEach(b=>b.onclick=()=>show(+b.dataset.p));
 $('pl').onclick=()=>show(cur-1);$('pr').onclick=()=>show(cur+1);$('hb').onclick=()=>show(0);$('gear').onclick=()=>show(6);$('troph').onclick=()=>show(8);$('mailb').onclick=()=>mailSheet();
-$('p0').onclick=e=>{const c=e.target.closest('[data-pcard]');if(c){sel=+c.dataset.pcard;PVIEW='one';party();return}if(e.target.closest('[data-pback]')){PVIEW='grid';party();return}const t=e.target.closest('[data-ptab]');if(t){ptab=SUB.pt=t.dataset.ptab;subSave();party();return}const s=e.target.closest('.slot');if(s){sel=+s.dataset.i;party()}};
+$('p0').onclick=e=>{const c=e.target.closest('[data-pcard]');if(c){sel=+c.dataset.pcard;PVIEW='one';party();return}if(e.target.closest('[data-pback]')){PVIEW='grid';party();return}const ul=e.target.closest('[data-ul]');if(ul){const v=ul.dataset.ul;uSel=v==='q'?'?':v==='x'?'!':v;party();return}const t=e.target.closest('[data-ptab]');if(t){ptab=SUB.pt=t.dataset.ptab;subSave();party();return}const s=e.target.closest('.slot');if(s){sel=+s.dataset.i;party()}};
 /* controller shortcuts from the app (Select held + B / L / R; XdActivity.java) */
 window.XDKey=k=>{if(k==='up'||k==='dn'||k==='lt'||k==='rt'){kmove(k);return}
  if(k==='a'){if(KF&&document.contains(KF)){const x=KF;x.click();setTimeout(()=>{if(!document.contains(x))KF=null},0)}else kmove('dn');return}
@@ -1397,7 +1422,8 @@ window.XDParty=d=>{if(!d||!d.party)return;if(d.ed&&edition(d.ed))return;$('stage
  data.party=d.party.map(m=>{const ex=(typeof m.exp==='number'&&m.exp_next>m.exp_level_start)?Math.max(0,Math.min(1,(m.exp-m.exp_level_start)/(m.exp_next-m.exp_level_start))):-1;
   return {name:m.egg?'EGG':(m.nickname||m.name||'?'),g:m.gender==='male'?'m':m.gender==='female'?'f':'',level:m.level,hp:m.hp,max_hp:m.max_hp,
    status:m.hp<=0&&!m.egg?'fnt':(LONG[m.status]||''),shadow:!!m.shadow,heart:m.heart_max>0?m.heart/m.heart_max*5:0,exp:ex,item:m.item||'',
-   row:m.species_id||0,slot:(m.slot||1)-1,on_field:!!m.on_field,pic:m.still||m.small||m.face||(m.species_id?`${FD}${m.species_id}_small.png`:''),types:m.types||null,moves:m.moves||null,nature:m.nature||'',met:m.met||'',shiny:!!m.shiny,ab:m.ability||'',hid:!!m.hidden_ability,iv:m.ivs||null,ev:m.evs||null,stats:m.stats||null,nu:m.nat_up??-1,nd:m.nat_down??-1}});
+   row:m.species_id||0,slot:(m.slot||1)-1,on_field:!!m.on_field,pic:m.still||m.small||m.face||(m.species_id?`${FD}${m.species_id}_small.png`:''),types:m.types||null,moves:m.moves||null,nature:m.nature||'',met:m.met||'',shiny:!!m.shiny,ab:m.ability||'',hid:!!m.hidden_ability,iv:m.ivs||null,ev:m.evs||null,stats:m.stats||null,nu:m.nat_up??-1,nd:m.nat_down??-1,letter:m.letter??-1}});
+ data.unown=d.unown||null;
  party();if(PAGES[cur]==='ph')home();if(PAGES[cur]==='p2')purify();if(PAGES[cur]==='p6'&&!BASK)battle()};
 /* dex.js (every species, once), memo.js (your Strategy Memo), status.js: written by the game for the companion */
 window.XDDex=d=>{if(!d||!d.species||d.species.length<50)return;DEX={};for(const sp of d.species)DEX[sp.i]=sp;dexLoaded=true;for(const e of data.memo)if(DEX[e.id])e.name=DEX[e.id].name;dex();map();if($('dexs').classList.contains('on'))closeDex()};

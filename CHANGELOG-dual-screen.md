@@ -3,6 +3,9 @@
 The version is in `DS_VERSION`. Each push to `dual-screen` builds that version; its section below becomes the release notes on GitHub. Raise the version for a new release; a rebuild of the same version replaces that release's APK.
 
 ## v0.5.2
+### New
+- **Cries on the summary** (SETTINGS ▸ Audio, on in Enhanced): a Pokémon's cry when its summary opens and when you switch to another with left/right. The original game plays none there; Original keeps it that way.
+
 ### Fixed
 - **A crash when picking from a list on the companion** (the Strategy Memo's TYPE filter, and the test kit's Pokémon and level): Android can't open its pop-up lists on the second screen and closed the game. They are lists in the page now.
 

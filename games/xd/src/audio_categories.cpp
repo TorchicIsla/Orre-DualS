@@ -189,6 +189,13 @@ void PortXD_AudioCategoriesInit(void) {
   }
 }
 
+/* the cry of a species row (its sound number in snd_data), 0 if none: the summary's optional cry (forms_summary.cpp) */
+uint32_t PortXD_CrySoundOf(uint32_t row) {
+  if (pokemon_data == nullptr || pokemon_data_number == nullptr || row == 0 || row >= *pokemon_data_number) return 0;
+  const uint32_t v = pokemon_data[row].voice;
+  return snd_data_number != nullptr && v < *snd_data_number ? v : 0;
+}
+
 int PortXD_AudioCategoryVolumeChanged(const char* id, int percent) {
   for (const VolumeSetting& v : kVolumes) {
     if (std::strcmp(v.id, id) == 0) {

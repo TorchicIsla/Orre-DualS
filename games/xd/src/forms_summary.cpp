@@ -4,6 +4,8 @@
 #include <i18n.h>
 #include "ui_kit2.h"
 
+#include <settings.h>
+
 #include <algorithm>
 #include <atomic>
 #include <cstdint>
@@ -11,6 +13,9 @@
 extern "C" {
 void menuModelLoadPokemon(void* model, void* pokemon);
 void menuModelTerm(void* model);
+uint8_t menuModelComparePokemon(void* model, void* pokemon);
+uint8_t GSsndPlayNow(uint32_t id);
+uint32_t PortXD_CrySoundOf(uint32_t row);
 uint16_t pokemonBiosGetPokemonDataId(void* pokemon);
 void PortVideo_SetFrameDrawer(void (*draw)());
 void PortMenu_PictureRect(float* x, float* y, float* scale);
@@ -20,6 +25,18 @@ void PortXD_GameText(float x, float y, const char* text, uint8_t r, uint8_t g, u
 
 namespace {
 std::atomic<bool> sAlolan{false};
+
+/* "Cries on the summary" (audio.summary_cry, Enhanced): the original summary plays no cry. One cry for each Pokemon shown:
+   when the summary opens and when left/right brings another Pokemon (also one of the same species, whose model the game
+   keeps, so the compare below says so). The game's own call plays it, so the Cries volume applies. */
+void* sCried = nullptr;
+void CryFor(void* pokemon) {
+  if (pokemon == nullptr || pokemon == sCried) return;
+  sCried = pokemon;
+  if (!engine::settings::Global().Bool("audio.summary_cry").Get()) return;
+  const uint32_t snd = PortXD_CrySoundOf(pokemonBiosGetPokemonDataId(pokemon));
+  if (snd != 0) GSsndPlayNow(snd);
+}
 
 void Draw() {
   if (!sAlolan) return;
@@ -49,9 +66,19 @@ extern "C" void PortXD_SummaryModelLoad(void* model, void* pokemon) {
   }
   sAlolan = alolan;
   menuModelLoadPokemon(model, pokemon);
+  CryFor(pokemon);
+}
+
+/* the game asks this when left/right brings another Pokemon (true: the same model, nothing to load) and while it draws the
+   model (with the Pokemon already shown: no second cry) */
+extern "C" uint8_t PortXD_SummaryModelCompare(void* model, void* pokemon) {
+  const uint8_t same = menuModelComparePokemon(model, pokemon);
+  if (same) CryFor(pokemon);
+  return same;
 }
 
 extern "C" void PortXD_SummaryModelTerm(void* model) {
   sAlolan = false;
+  sCried = nullptr;
   menuModelTerm(model);
 }

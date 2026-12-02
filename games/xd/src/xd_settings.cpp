@@ -75,6 +75,12 @@ void Register(es::Registry& registry) {
                        false, false)
                    .ForGames({kGameId})
                    .Implemented());
+  registry.Add(D::Bool("audio.summary_cry", C::Audio, "Cries on the summary",
+                       "A Pokemon's cry when its summary opens and when left/right shows another Pokemon. The original game plays none "
+                       "there. Uses the Cries volume.",
+                       false, true)
+                   .ForGames({kGameId})
+                   .Implemented());
   registry.Add(D::Bool("gameplay.replay_bar", C::Gameplay, "Replay bar",
                        "While you watch a battle replay: the bar with the turn slider, the speed and the pause state, at the battle menu's place. "
                        "On: shown (the Replay bar button, H or Y by default, hides it and shows it again). Off: only a small tab with the turn "

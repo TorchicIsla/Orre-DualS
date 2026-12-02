@@ -1022,6 +1022,7 @@ const Row kRows[] = {
     {"audio.music_volume", [] { return Tr("Music"); }, 10, false, "%"},
     {"audio.sfx_volume", [] { return Tr("Sound effects"); }, 10, false, "%"},
     {"audio.cry_volume", [] { return Tr("Cries"); }, 10, false, "%"},
+    {"audio.summary_cry", [] { return Tr("Cries on the summary"); }, 0, false, ""},
     {"audio.menu_music", [] { return Tr("Music in menus"); }, 0, false, ""},
     {"controls.button_icons", [] { return Tr("Button pictures"); }, 0, false, ""},
     {"touch.layout", [] { return Tr("Touch layout"); }, 0, false, ""},

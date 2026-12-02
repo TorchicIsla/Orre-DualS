@@ -4,7 +4,7 @@ The version is in `DS_VERSION`. Each push to `dual-screen` builds that version; 
 
 ## v0.5.4
 ### Changed
-- **Test kit: ROOM SURVEY** visits only the rooms you walk in (story-scene rooms left out), skips a room after 6 seconds, and shows which room it waits for.
+- **Test kit: ROOM SURVEY** visits only the rooms you walk in (story-scene rooms left out), skips a room after 6 seconds, shows which room it waits for, and stops with a note when a story scene takes over (run it on a post-game save).
 
 ## v0.5.3
 ### New

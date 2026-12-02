@@ -73,6 +73,7 @@ int32_t windowGetActiveID(void);
 bool PortMenu_Active(void);
 bool PortMenu_Pending(void);
 bool PortXD_DevMenuOn(void);
+bool GSfloorIsFloorPushed(void);
 void* floorDataBiosGetPtr(uint32_t key);
 int32_t floorDataBiosGetPosListData(uint32_t idx, float* pos, float* angle);
 bool PortXD_DevKitAction(const char* action);
@@ -1920,6 +1921,12 @@ void SurveyTick(int tick) {
     }
     SurveyNote(line);
     sv.waiting = 0;
+  } else if (sv.wait > 360 && GSfloorIsFloorPushed()) {
+    /* a story scene took over (a room put on top of the room, like the Hexagon Brothers' scenes): every warp is refused
+       until it ends, so stop here */
+    SurveyNote("stopped: a story scene started (in 0x" + [&] { char b[12]; std::snprintf(b, sizeof b, "%X", static_cast<unsigned>(cur)); return std::string(b); }() +
+               "). Finish the scene, or run the survey on a post-game save.");
+    sv.on = false;
   } else if (sv.wait > 360) {
     SurveyNote("0x" + [&] { char b[12]; std::snprintf(b, sizeof b, "%X", static_cast<unsigned>(sv.waiting)); return std::string(b); }() + " skipped (no warp in 6 s; now in 0x" +
                [&] { char b[12]; std::snprintf(b, sizeof b, "%X", static_cast<unsigned>(cur)); return std::string(b); }() + ")");

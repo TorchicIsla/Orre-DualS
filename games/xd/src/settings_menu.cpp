@@ -100,6 +100,7 @@ void* GSresGetResourceAllGroup(u32 id);
 uint32_t PortVI_GetFlipCount(void);
 uint8_t* PortXD_GetDolTable(const char* name);
 void PortInput_SetPadFilter(void (*filter)(PADStatus* status));
+void PortXD_UnownPadFilter(PADStatus* status); // unown_field.cpp
 void PortInput_LatchHeld(void);
 s16 menuTitleGetSelect(s32 index);
 void* menuItemBiosGetPtr(s32 menuID, u32 index);
@@ -1024,6 +1025,7 @@ const Row kRows[] = {
     {"audio.cry_volume", [] { return Tr("Cries"); }, 10, false, "%"},
     {"audio.summary_cry", [] { return Tr("Cries on the summary"); }, 0, false, ""},
     {"video.icon_bounce", [] { return Tr("Smooth box icons"); }, 0, false, ""},
+    {"gameplay.overworld_unown", [] { return Tr("Unown around Orre"); }, 0, false, ""},
     {"audio.menu_music", [] { return Tr("Music in menus"); }, 0, false, ""},
     {"controls.button_icons", [] { return Tr("Button pictures"); }, 0, false, ""},
     {"touch.layout", [] { return Tr("Touch layout"); }, 0, false, ""},
@@ -4822,6 +4824,7 @@ void Filter(PADStatus* status) {
   const DropPressGuard dropPress{status};
   ls::CoverMute(status);
   xd::pt::PadPoll(status);
+  PortXD_UnownPadFilter(status);
   if (PortXD_PcTradeSwallowInput()) {
     for (int i = 0; i < PAD_MAX_CONTROLLERS; i++) {
       if (status[i].err == PAD_ERR_NONE) status[i].button = 0;

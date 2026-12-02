@@ -1,0 +1,259 @@
+/* Overworld Unown (0.6): 26 Unown standing in rooms around Orre, one letter each, once per save. Talk to one (A, close to it)
+   for a wild battle with that letter; catch it and it is gone from that save. Setting gameplay.overworld_unown (Enhanced on,
+   Original off; never on XG).
+
+   - The model: the Pokemon's own battle model from the player's disc (Sequence_LoadPokemon, variant = the letter), shown in
+     the room's scene, as tested with the test kit's field Pokemon test (v0.5.2).
+   - Where: each spot is "this room, a few steps into it from entrance N" (the room's own entrance list), picked from the
+     test kit's room survey (2026-12-02).
+   - Solid: the player is kept outside a small circle around it each frame.
+   - Battle: the Poke Spot wild battle row (Cave), armed with the species, the level and a personality value that makes that
+     letter (script_gifts.cpp).
+   - Caught: the catch hook (script_events.cpp) tells us; the save extension "unown_field" keeps the 26 letters caught. */
+#include "xd_save_ext.h"
+
+#include <dolphin/pad.h>
+#include <settings.h>
+
+#include <cmath>
+#include <cstdint>
+#include <cstdio>
+#include <string>
+#include <vector>
+
+extern "C" {
+struct UfVec {
+  float x, y, z;
+};
+struct GSthread;
+GSthread* GSthreadCreate(uint8_t affinity, uint32_t group, uint32_t stackSize, uint8_t usesFPU, uint8_t autoStart, void* entry);
+int32_t GSfloorGetCurrentFloorGroupID(void);
+int32_t GSfloorGetCurrent(void);
+bool GSfloorIsFloorPushed(void);
+uint8_t fightIsFight(void);
+int32_t windowGetActiveID(void);
+bool PortMenu_Active(void);
+void* Sequence_LoadPokemon(uint16_t id, uint32_t variant, bool rare);
+void* Sequence_GetGSmodel(void* seq);
+void Sequence_SetVisibility(void* seq, bool visible);
+void Sequence_DoAnimation(void* seq, int index);
+void GSmodelSetPosition(void* model, UfVec* position);
+void GSmodelSetScale(void* model, UfVec* scale);
+void GSmodelSetRotation(void* model, UfVec* rotation);
+void GSmodelSetBoundCheck(void* model, uint8_t enable);
+void GSmodelSetRenderCamera(void* model, void* camera);
+uintptr_t pokemonGetStatus(void* pokemon, uint16_t id, uint16_t kind, uint16_t index);
+uint16_t pokemonBiosGetPokemonDataId(void* pokemon);
+void peopleGetPos(uint32_t groupID, uint32_t peopleID, UfVec* out);
+void peopleSetPos(uint32_t groupID, uint32_t peopleID, UfVec* pos);
+int32_t floorDataBiosGetPosListData(uint32_t idx, float* pos, float* angle);
+uint32_t PortXD_WildRowOfSpot(int32_t spot);
+int PortXD_WildArmRnd(int32_t species, int32_t level, uint32_t rnd);
+uint32_t scriptEncount(uint16_t id, uint8_t fade, int32_t noFade);
+int PortXD_IsXG(void);
+}
+
+namespace {
+
+constexpr uint16_t kUnownRow = 201;
+constexpr float kScale = 4.f, kSolid = 5.f, kTalk = 11.f;
+
+struct Spot {
+  char letter;    // A..Z
+  uint16_t room;  // floor id
+  uint8_t entrance;
+  float ahead, side;  // steps into the room from that entrance, and to its right
+  uint8_t level;
+};
+/* the approved list (2026-12-01), rooms from the survey: the area's main room (most entrances) */
+const Spot kSpots[] = {
+    {'O', 0xA4, 0, 10, 0, 12},  {'H', 0x8C, 0, 10, -4, 12}, {'I', 0x8C, 0, 10, 4, 12},  {'G', 0x99, 4, 12, 0, 14}, {'W', 0x99, 7, 12, 0, 14},
+    {'A', 0x84, 0, 12, 0, 16},  {'E', 0x84, 1, 10, 0, 16},  {'C', 0x0A, 2, 12, 0, 20},  {'P', 0x77, 0, 14, 0, 22}, {'Y', 0x77, 3, 10, 0, 22},
+    {'X', 0x5A, 0, 20, 0, 24},  {'Q', 0x5B, 0, 20, 0, 24},  {'V', 0x5C, 0, 20, 0, 24},  {'M', 0x0D, 0, 10, -4, 28}, {'B', 0x0D, 0, 10, 4, 28},
+    {'F', 0x64, 0, 14, 0, 30},  {'N', 0x64, 4, 10, 0, 30},  {'D', 0x65, 0, 10, 0, 30},  {'L', 0x24, 0, 12, 0, 34}, {'K', 0xA9, 0, 10, 0, 36},
+    {'S', 0xA5, 0, 10, 0, 40},  {'R', 0x2E, 0, 8, -4, 42},  {'T', 0x2E, 0, 8, 4, 42},   {'U', 0x2E, 2, 8, 0, 42},  {'J', 0x40, 0, 12, 0, 45},
+    {'Z', 0x53, 0, 14, 0, 55},
+};
+constexpr int kSpotCount = static_cast<int>(sizeof kSpots / sizeof kSpots[0]);
+
+/* the personality value that gives a letter (Gen 3: the low two bits of each byte, read as a number, mod 28) */
+uint32_t RndOfLetter(int letter) {
+  return (static_cast<uint32_t>((letter >> 6) & 3) << 24) | (static_cast<uint32_t>((letter >> 4) & 3) << 16) |
+         (static_cast<uint32_t>((letter >> 2) & 3) << 8) | static_cast<uint32_t>(letter & 3);
+}
+
+uint32_t sCaught = 0;  // bit per spot index, saved
+struct SaveExt {
+  SaveExt() {
+    xd::saveext::Handler h;
+    h.name = "unown_field";
+    h.version = 1;
+    h.required = false;
+    h.save = [] { return std::vector<uint8_t>{static_cast<uint8_t>(sCaught), static_cast<uint8_t>(sCaught >> 8), static_cast<uint8_t>(sCaught >> 16), static_cast<uint8_t>(sCaught >> 24)}; };
+    h.load = [](const uint8_t* d, size_t n, uint16_t v) {
+      if (v != 1 || n < 4) return false;
+      sCaught = d[0] | (d[1] << 8) | (d[2] << 16) | (static_cast<uint32_t>(d[3]) << 24);
+      return true;
+    };
+    h.reset = [] { sCaught = 0; };
+    xd::saveext::Register(h);
+  }
+} sSaveExt;
+
+struct State {
+  int32_t room = 0;
+  int steady = 0;
+  int spot = -1;  // index in kSpots shown in this room
+  void* seq = nullptr;
+  bool loading = false, wantBattle = false, inBattle = false;
+  int battleSpot = -1;
+  UfVec at{}, face{};
+  uint16_t prevButtons = 0;
+} S;
+
+bool On() {
+  static bool checked = false, on = false;
+  if (!checked) {
+    const auto& reg = engine::settings::Global();
+    on = reg.Find("gameplay.overworld_unown") != engine::settings::kNoSetting && reg.Bool("gameplay.overworld_unown").Get();
+    checked = true;
+  }
+  return on && !PortXD_IsXG();
+}
+
+int32_t SpawnThread() {
+  const Spot& sp = kSpots[S.spot];
+  const uint16_t model = static_cast<uint16_t>(static_cast<uint32_t>(pokemonGetStatus(nullptr, kUnownRow, 0x66, 0)));
+  void* seq = model != 0 ? Sequence_LoadPokemon(model, static_cast<uint32_t>(sp.letter - 'A'), false) : nullptr;
+  void* m = seq != nullptr ? Sequence_GetGSmodel(seq) : nullptr;
+  if (m != nullptr) {
+    UfVec scale{kScale, kScale, kScale};
+    GSmodelSetRenderCamera(m, nullptr);
+    GSmodelSetBoundCheck(m, 0);
+    GSmodelSetPosition(m, &S.at);
+    GSmodelSetRotation(m, &S.face);
+    GSmodelSetScale(m, &scale);
+    Sequence_SetVisibility(seq, true);
+    Sequence_DoAnimation(seq, 0);
+    S.seq = seq;
+  }
+  std::fprintf(stderr, "[unown] %c in room 0x%X at %.1f %.1f %.1f: %s\n", sp.letter, static_cast<unsigned>(sp.room), S.at.x, S.at.y, S.at.z,
+               m != nullptr ? "shown" : "the model did not load");
+  S.loading = false;
+  return 1;
+}
+
+int32_t HideThread() {
+  if (S.seq != nullptr) Sequence_SetVisibility(S.seq, false);
+  S.seq = nullptr;
+  S.loading = false;
+  return 1;
+}
+
+int32_t BattleThread() {
+  const Spot& sp = kSpots[S.battleSpot];
+  const uint32_t row = PortXD_WildRowOfSpot(3);
+  const bool armed = row != 0 && PortXD_WildArmRnd(kUnownRow, sp.level, RndOfLetter(sp.letter - 'A')) != 0;
+  std::fprintf(stderr, "[unown] battle with %c (Lv %u): %s\n", sp.letter, sp.level, armed ? "started" : "no battle row");
+  if (armed) {
+    S.inBattle = true;
+    scriptEncount(static_cast<uint16_t>(row), 1, 0);
+  }
+  S.loading = false;
+  return 1;
+}
+
+bool Start(int32_t (*fn)()) {
+  S.loading = true;
+  if (GSthreadCreate(1, static_cast<uint32_t>(GSfloorGetCurrentFloorGroupID()), 0x4000, 1, 1, reinterpret_cast<void*>(fn)) != nullptr) return true;
+  S.loading = false;
+  return false;
+}
+
+bool PlaceFor(int i) {
+  const Spot& sp = kSpots[i];
+  float pos[3] = {}, ang = 0.f;
+  if (!floorDataBiosGetPosListData(sp.entrance, pos, &ang)) return false;
+  /* the entrance faces into the room: forward is (sin, cos) of its angle, right is (cos, -sin) */
+  const float fx = std::sin(ang), fz = std::cos(ang);
+  S.at = UfVec{pos[0] + fx * sp.ahead + fz * sp.side, pos[1], pos[2] + fz * sp.ahead - fx * sp.side};
+  S.face = UfVec{0.f, ang + 3.14159265f, 0.f};  // looking back at the entrance
+  return true;
+}
+
+}  // namespace
+
+/* each frame (boot.c, through the developer menu's frame): show this room's Unown, keep it solid, start its battle */
+extern "C" void PortXD_UnownFieldFrame(void) {
+  if (!On()) return;
+  const int32_t room = GSfloorGetCurrent();
+  const bool fight = fightIsFight() != 0;
+  if (fight) return;
+  if (S.inBattle) {  // back from the battle
+    S.inBattle = false;
+    if (S.battleSpot >= 0 && ((sCaught >> S.battleSpot) & 1) && !S.loading) Start(&HideThread);
+    S.battleSpot = -1;
+  }
+  if (room != S.room) {  // a new room: its memory went with the old one, so the model is only forgotten
+    S.room = room, S.steady = 0, S.spot = -1, S.seq = nullptr, S.wantBattle = false;
+    return;
+  }
+  if (S.loading || room == 0) return;
+  if (S.spot < 0 && ++S.steady == 45 && !GSfloorIsFloorPushed()) {
+    for (int i = 0; i < kSpotCount; i++) {
+      if (kSpots[i].room != room || ((sCaught >> i) & 1)) continue;
+      if (PlaceFor(i)) {
+        S.spot = i;
+        Start(&SpawnThread);
+      }
+      break;  // one Unown shown per room at a time; the next appears after this one is caught
+    }
+    return;
+  }
+  if (S.seq == nullptr || S.spot < 0) return;
+  UfVec hero{};
+  peopleGetPos(0, 0x64, &hero);
+  const float dx = hero.x - S.at.x, dz = hero.z - S.at.z, d = std::sqrt(dx * dx + dz * dz);
+  if (d < kSolid && d > 0.01f) {  // solid: back to the edge of the circle
+    hero.x = S.at.x + dx / d * kSolid;
+    hero.z = S.at.z + dz / d * kSolid;
+    peopleSetPos(0, 0x64, &hero);
+  }
+  if (S.wantBattle) {
+    S.wantBattle = false;
+    S.battleSpot = S.spot;
+    Start(&BattleThread);
+  }
+}
+
+/* the pad filter (settings_menu.cpp Filter): A pressed next to the Unown, in the field with no window open, is ours */
+extern "C" void PortXD_UnownPadFilter(PADStatus* status) {
+  uint16_t buttons = 0;
+  if (status[0].err == PAD_ERR_NONE) buttons = status[0].button;
+  const uint16_t pressed = buttons & ~S.prevButtons;
+  S.prevButtons = buttons;
+  if (!(pressed & PAD_BUTTON_A) || !On() || S.seq == nullptr || S.spot < 0 || S.loading || fightIsFight() != 0 || windowGetActiveID() != 0 || PortMenu_Active())
+    return;
+  UfVec hero{};
+  peopleGetPos(0, 0x64, &hero);
+  const float dx = hero.x - S.at.x, dz = hero.z - S.at.z;
+  if (dx * dx + dz * dz > kTalk * kTalk) return;
+  status[0].button &= static_cast<uint16_t>(~PAD_BUTTON_A);
+  S.wantBattle = true;
+}
+
+/* the catch hook: an Unown caught in our battle takes its letter off this save's list */
+extern "C" void PortXD_UnownOnCaught(void* pokemon) {
+  if (S.battleSpot < 0 || pokemon == nullptr || pokemonBiosGetPokemonDataId(pokemon) != kUnownRow) return;
+  sCaught |= 1u << S.battleSpot;
+  std::fprintf(stderr, "[unown] %c caught (%d of %d)\n", kSpots[S.battleSpot].letter, __builtin_popcount(sCaught), kSpotCount);
+}
+
+/* for the companion and the test kit */
+extern "C" uint32_t PortXD_UnownCaughtMask(void) { return sCaught; }
+extern "C" void PortXD_UnownSetCaughtMask(uint32_t mask) { sCaught = mask; }
+extern "C" int PortXD_UnownSpot(int i, int* room, int* entrance, char* letter) {
+  if (i < 0 || i >= kSpotCount) return 0;
+  *room = kSpots[i].room, *entrance = kSpots[i].entrance, *letter = kSpots[i].letter;
+  return 1;
+}

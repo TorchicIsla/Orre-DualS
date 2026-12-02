@@ -76,6 +76,8 @@ struct Wild {
     bool armed = false;
     u16 species = 0;
     u8 level = 5;
+    bool useRnd = false; // overworld Unown: a personality value that makes its letter
+    u32 rnd = 0;
 } sWild;
 }
 
@@ -145,6 +147,13 @@ int PortXD_WildArm(s32 species, s32 level) {
     sWild.armed = true;
     sWild.species = static_cast<u16>(species);
     sWild.level = static_cast<u8>(level);
+    sWild.useRnd = false;
+    return 1;
+}
+int PortXD_WildArmRnd(s32 species, s32 level, u32 rnd) {
+    if (!PortXD_WildArm(species, level)) return 0;
+    sWild.useRnd = true;
+    sWild.rnd = rnd;
     return 1;
 }
 void PortXD_WildDisarm(void) { sWild.armed = false; }
@@ -156,7 +165,7 @@ u16 PortXD_WildEsabaSpecies(s32 index) {
 static bool sSpotNext = false;
 u32 PortXD_WildEsabaRnd(s32 index) {
     sSpotNext = true;
-    if (sWild.armed) return 0;
+    if (sWild.armed) return sWild.useRnd ? sWild.rnd : 0;
     return esabaGetPokemonRnd(index);
 }
 void PortXD_WildPokemonCreate(void* pokemon, u16 id, u8 level, u32 trainer) {

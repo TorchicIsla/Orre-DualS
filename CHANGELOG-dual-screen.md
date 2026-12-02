@@ -2,6 +2,11 @@
 
 The version is in `DS_VERSION`. Each push to `dual-screen` builds that version; its section below becomes the release notes on GitHub. Raise the version for a new release; a rebuild of the same version replaces that release's APK.
 
+## v0.5.7
+### New
+- **Unown around Orre** (SETTINGS, on in Enhanced; first test): 26 Unown stand in places around Orre, one letter each, from Outskirt Stand to Citadark Isle. Walk up and press A for a wild battle with that letter (levels follow the story, 12 to 55); catch it and it's gone from that save. They're solid: you can't walk through them.
+- **Test kit:** UNOWN AROUND ORRE warps to each Unown's room and shows which letters are caught; ALL BACK puts them back for testing.
+
 ## v0.5.6
 ### Changed
 - **Test kit: ROOM SURVEY** remembers the rooms it noted: after a stop, restart the game and start it again, and it goes on where it stopped, leaving out the place where warps stopped working. The S.S. Libra is left out too. FORGET EARLIER RUNS starts over.

@@ -52,8 +52,10 @@ void heroBiosSetPokedoru(void* hero, int32_t value) {
   }
 }
 
+void PortXD_UnownOnCaught(void* pokemon);
 int16_t PortXD_HeroCatchHook(void* hero, void* pokemon, uint32_t floorId, uint32_t ball, uint8_t allowPCBox) {
   const int16_t slot = heroCatchPokemon(hero, pokemon, floorId, ball, allowPCBox);
+  if (slot >= -1) PortXD_UnownOnCaught(pokemon);
   if (PortXD_ScriptOnCaught != nullptr && slot >= -1) PortXD_ScriptOnCaught(pokemon, slot);
   return slot;
 }

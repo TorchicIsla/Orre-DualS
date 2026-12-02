@@ -74,6 +74,9 @@ bool PortMenu_Active(void);
 bool PortMenu_Pending(void);
 bool PortXD_DevMenuOn(void);
 bool GSfloorIsFloorPushed(void);
+uint32_t PortXD_UnownCaughtMask(void);
+void PortXD_UnownSetCaughtMask(uint32_t mask);
+int PortXD_UnownSpot(int i, int* room, int* entrance, char* letter);
 void* floorDataBiosGetPtr(uint32_t key);
 int32_t floorDataBiosGetPosListData(uint32_t idx, float* pos, float* angle);
 bool PortXD_DevKitAction(const char* action);
@@ -1984,7 +1987,7 @@ void KitTick(int tick, bool quiet) {
     const bool safe = quiet && windowGetActiveID() == 0 && !PortMenu_Active() && !PortMenu_Pending() && !PortXD_PcTradeBusy() &&
                       floordata != nullptr && GSfloorGetCurrent() != 0;
     const std::string v = got >= 2 ? verb : "";
-    const bool field = v == "survey" || v == "story" || v == "mt100" || v == "caughtxd" || v == "give" || v == "guest" || v == "fieldmon" || v == "unown";
+    const bool field = v == "uwarp" || v == "survey" || v == "story" || v == "mt100" || v == "caughtxd" || v == "give" || v == "guest" || v == "fieldmon" || v == "unown";
     std::string msg;
     bool ok = false, done = true;
     const auto send = [&](const std::string& action) {
@@ -2034,6 +2037,14 @@ void KitTick(int tick, bool quiet) {
         if (ok) msg = "Sent to the game: to your party, or your PC if the party is full.";
       }
       sRewardsNow = true;
+    } else if (v == "uwarp") {
+      int room = 0, entrance = 0;
+      char letter = 0;
+      if (!PortXD_UnownSpot(static_cast<int>(std::strtol(a, nullptr, 10)), &room, &entrance, &letter)) msg = "No such Unown spot.";
+      else send("warp " + std::to_string(room) + " " + std::to_string(entrance)), msg = ok ? std::string("Warped to Unown ") + letter + "'s room: it should stand a few steps ahead." : msg;
+    } else if (v == "ureset") {
+      PortXD_UnownSetCaughtMask(0);
+      ok = true, msg = "Every Unown is back (save the game to keep that).";
     } else if (v == "survey") {
       if (std::strcmp(a, "stop") == 0) sSurvey.on = false, ok = true, msg = "Survey stopped.";
       else if (std::strcmp(a, "forget") == 0) fs::remove(sFolder / "survey_notes.txt", ec), ok = true, msg = "Earlier survey runs forgotten.";
@@ -2111,7 +2122,8 @@ void KitTick(int tick, bool quiet) {
     t += ",\"story\":" + JNum(static_cast<int>(story)) + ",\"icons\":{\"state\":" + JNum(sIcons.state) + ",\"made\":" + JNum(sIcons.made + sIcons.have) +
          ",\"failed\":" + JNum(sIcons.failed) + ",\"note\":" + JsonString(sIcons.note) + "},\"items\":[" + items + "],\"gift\":" + JNum(sKitGift) +
          ",\"rumor\":" + JsonString(sKitRumor >= 0 ? kRumors[sKitRumor].id : "") + ",\"last\":" + JsonString(last ? last : "") +
-         ",\"res\":" + (sKitResult.empty() ? "null" : sKitResult);
+         ",\"res\":" + (sKitResult.empty() ? "null" : sKitResult) + ",\"unown\":" + JNum(static_cast<int>(PortXD_UnownCaughtMask())) + ",\"uletters\":\"" +
+         [] { std::string l; int room = 0, ent = 0; char c = 0; for (int i = 0; PortXD_UnownSpot(i, &room, &ent, &c); i++) l += c; return l; }() + "\"";
   }
   t += "});\n";
   static std::string lastT;

@@ -81,6 +81,12 @@ void Register(es::Registry& registry) {
                        false, true)
                    .ForGames({kGameId})
                    .Implemented());
+  registry.Add(D::Bool("gameplay.overworld_unown", C::Gameplay, "Unown around Orre",
+                       "26 Unown stand in places around Orre, one letter each. Talk to one for a wild battle with that letter; once caught it "
+                       "is gone from that save. Not on Pokemon XG. Takes effect the next time the game starts.",
+                       false, true)
+                   .ForGames({kGameId})
+                   .Implemented());
   registry.Add(D::Bool("video.icon_bounce", C::Video, "Smooth box icons (companion)",
                        "The companion's animated PC-box icons: their three frames play 1-2-3-2 and around, so they rock back and forth. "
                        "Off: 1-2-3, then straight back to 1.",

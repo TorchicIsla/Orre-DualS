@@ -36,6 +36,7 @@ u16* GSmsgGetGSchar(u32 key);
 u8 fightIsFight(void);
 const char* PortXD_FieldMonTest(int row, int variant, int scaleTenths); // field_mon_test.cpp
 void PortXD_FieldMonFrame(void);
+void PortXD_UnownFieldFrame(void); // unown_field.cpp
 void PortXD_ScriptRunPending(void);
 s32 PortXD_ScriptLuaCall(const char* name, s32 a, s32 b, s32 c, s32* out);
 u32 PortXD_TakePendingBattle(void);
@@ -1431,6 +1432,7 @@ void PortXD_DevMenuToggle(void) {
 
 void PortXD_DevMenuFrame(void) {
   PortXD_FieldMonFrame();
+  PortXD_UnownFieldFrame();
   if (!sReplayChecked) {
     CheckReplay();
   }

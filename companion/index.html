@@ -578,7 +578,7 @@ body.bounce .bx .bi img{animation-name:bif4;animation-duration:.88s}
 <script src="sample.js" onerror="0"></script>
 <script>
 {
-const VER='0.5.6',BLD='';
+const VER='0.5.7',BLD='';
 /* Pokémon XD or Pokémon XG (the game says which): each keeps its own achievements, places, trades and made faces */
 const ED=(()=>{try{return localStorage.getItem('xded')==='xg'?'xg':'xd'}catch(e){return 'xd'}})(),K=k=>ED==='xg'?k+'_xg':k,FD=ED==='xg'?'faces_xg/':'faces/',KEEPN=ED==='xg'?'achxg':'ach';
 function edition(ed){if(ed!=='xg'&&ed!=='xd'||ed===ED)return false;try{localStorage.setItem('xded',ed);if(localStorage.getItem('xded')!==ed)return false}catch(e){return false}location.reload();return true}
@@ -1040,6 +1040,8 @@ function kitSheet(keep){const st=$('stage');const old=st.querySelector('.sheet')
  <div class="kh">FIELD POKéMON TEST · overworld Unown research</div><div class="kd" style="margin-bottom:8px">Puts a Pokémon's 3D model in this room, in front of you. Look at its size, lighting and animation, then take a photo or a report.</div>
  <div class="kb">${[['A',0],['B',1],['U',20],['!',26],['?',27]].map(u=>B(`data-kfm="unown ${u[1]}"`,'Unown '+u[0])).join('')}${B('data-kfm="picked"','The picked Pokémon','from the list above')}${B('data-kfm="fieldmon 0 10"','Remove')}</div>
  <div class="kb" style="margin-top:8px">${[5,10,20,40].map(z=>B(`data-kfz="${z}"`,'Size ×'+(z/10),'',KITFZ===z)).join('')}</div>
+ <div class="kh">UNOWN AROUND ORRE · ${(KIT.uletters||'').length?[...(KIT.uletters||'')].filter((c,i)=>(KIT.unown>>i)&1).length:0} of ${(KIT.uletters||'').length} caught</div><div class="kd" style="margin-bottom:8px">Warps to an Unown's room (needs SETTINGS ▸ Unown around Orre on). Caught letters are lit.</div>
+ <div class="kb">${[...(KIT.uletters||'')].map((c,i)=>B(`data-kv="uwarp ${i}"`,c,'',(KIT.unown>>i)&1)).join('')}${B('data-kv="ureset"','All back','this save')}</div>
  <div class="kh">ROOM SURVEY · overworld Unown spots</div><div class="kd" style="margin-bottom:8px">Warps through the rooms of the Unown areas and notes their entrances. Takes a few minutes; don't touch the controls; the screen may stay black. If it stops, restart the game and start it again: it goes on where it stopped. Then SAVE A REPORT and send it.${SURVEY?`<br><b>${SURVEY.on?`Visiting room ${SURVEY.at} of ${SURVEY.n}${SURVEY.secs>1?` · waiting ${SURVEY.secs} s (skips at 6 s)`:''}…`:`Done: ${SURVEY.n} rooms noted.`}</b>`:''}</div>
  <div class="kb">${B('data-kv="survey go"','Start the survey')}${B('data-kv="survey stop"','Stop')}${B('data-kv="survey forget"','Forget earlier runs','start over')}</div>
  <div class="kh">CHECKS</div><div class="kd">Box icons: <b>${ic.state===3?'done':ic.state===1?'reading…':ic.state===2?'archive not found':'not started'}</b> · ${ic.made|0} pictures, ${ic.failed|0} missing<br><small>${esc(ic.note||'')}</small><br>

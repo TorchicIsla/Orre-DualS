@@ -86,6 +86,7 @@ struct PortXD_WalkHit {
   uint8_t layer, subLayer;
 };
 int32_t GScolsys2WalkGetHeight(float* pos, PortXD_WalkHit* hits); /* GSvec* pos; up to 8 hits */
+bool GScolsys2HitCollision(float* start, float* end, float radius, float* hitOut); /* walls and objects (the room's hit models) */
 void peopleGetPos(uint32_t groupID, uint32_t peopleID, void* out);
 int PortXD_UnownOn(void);
 int PortXD_UnownLetterOf(uint32_t rnd);
@@ -2016,7 +2017,9 @@ void SurveyTick(int tick) {
    the game's own collision data (GScolsys2WalkGetHeight: the ground under a point), on a grid around the room's entrances.
    Each room becomes one line of unown_maps.txt in the companion folder, which SAVE A REPORT adds; rooms already there are
    left out (a run that had to stop goes on). Line: MAP 0x77 x0 z0 cell nx nz yref | entrances | base64(zlib(grid)), the grid
-   one byte per cell, row by row (z from z0 up): 0 no ground, else 128 + (ground height nearest yref - yref) / 2. */
+   one byte per cell, row by row (z from z0 up): 0 no ground, 1 ground with a wall or object on it, else 128 + (ground height
+   nearest yref - yref) / 2 (2..255). MAP2 (0.5.7.2): the walk mesh alone (MAP, 0.5.7.1) has no buildings, which are the
+   room's hit models, so each ground cell is also tested against them (GScolsys2HitCollision, a ball at waist height). */
 struct MapRun {
   bool on = false;
   std::vector<uint32_t> rooms;
@@ -2063,7 +2066,7 @@ std::set<uint32_t> MapsDone() {
   std::string line;
   unsigned id = 0;
   while (f && std::getline(f, line))
-    if (std::sscanf(line.c_str(), "MAP 0x%X", &id) == 1) done.insert(id);
+    if (std::sscanf(line.c_str(), "MAP2 0x%X", &id) == 1) done.insert(id);
   return done;
 }
 void MapStart() {
@@ -2079,6 +2082,7 @@ void MapStart() {
     if (done.count(id) || std::find(mr.rooms.begin(), mr.rooms.end(), id) != mr.rooms.end() || std::find(last.begin(), last.end(), id) != last.end()) continue;
     (id == 0x0D || id == 0x24 ? last : mr.rooms).push_back(id);
   }
+  std::sort(last.begin(), last.end(), [](uint32_t a, uint32_t b) { return a == 0x24 && b != 0x24; });  // the S.S. Libra, then Mt. Battle
   mr.rooms.insert(mr.rooms.end(), last.begin(), last.end());
   mr.mapped = static_cast<int>(done.size());
   mr.on = !mr.rooms.empty();
@@ -2115,7 +2119,8 @@ void MapBegin(uint32_t cur) {
 /* a few rows a frame; true when the room is done */
 bool MapRows() {
   MapRun& mr = sMaps;
-  int budget = 3000;
+  int budget = 2000;
+  const float r = std::max(1.5f, mr.cell * 0.75f);
   PortXD_WalkHit hits[8];
   while (mr.row < mr.nz && budget > 0) {
     const float z = mr.z0 + (mr.row + 0.5f) * mr.cell;
@@ -2127,7 +2132,9 @@ bool MapRows() {
       for (int k = 1; k < n && k < 8; k++)
         if (std::fabs(hits[k].height - mr.yref) < std::fabs(best - mr.yref)) best = hits[k].height;
       const int q = static_cast<int>(std::lround((best - mr.yref) / 2.f)) + 128;
-      mr.grid[static_cast<size_t>(mr.row) * mr.nx + x] = static_cast<uint8_t>(std::clamp(q, 1, 255));
+      float ball[3] = {p[0], best + r + 6.f, p[2]};
+      const bool wall = GScolsys2HitCollision(ball, ball, r, nullptr);
+      mr.grid[static_cast<size_t>(mr.row) * mr.nx + x] = wall ? 1 : static_cast<uint8_t>(std::clamp(q, 2, 255));
     }
     budget -= mr.nx;
     mr.row++;
@@ -2139,17 +2146,18 @@ void MapFinish(uint32_t cur) {
   uLongf len = compressBound(static_cast<uLong>(mr.grid.size()));
   std::vector<uint8_t> z(len);
   if (compress2(z.data(), &len, mr.grid.data(), static_cast<uLong>(mr.grid.size()), 9) != Z_OK) len = 0;
-  size_t ground = 0;
-  for (uint8_t b : mr.grid) ground += b != 0;
+  size_t ground = 0, walls = 0;
+  for (uint8_t b : mr.grid) ground += b != 0, walls += b == 1;
   char head[160];
-  std::snprintf(head, sizeof head, "MAP 0x%X %.1f %.1f %.1f %d %d %.1f | ", static_cast<unsigned>(cur), mr.x0, mr.z0, mr.cell, mr.nx, mr.nz, mr.yref);
+  std::snprintf(head, sizeof head, "MAP2 0x%X %.1f %.1f %.1f %d %d %.1f | ", static_cast<unsigned>(cur), mr.x0, mr.z0, mr.cell, mr.nx, mr.nz, mr.yref);
   {
     std::ofstream f(sFolder / "unown_maps.txt", std::ios::app);
     f << head << mr.entr << " | " << Base64(z.data(), len) << "\n";
   }
   const u32 key = floorGetPlaceName(cur);
   MapNote("0x" + Hex(cur) + " " + (key != 0 ? Utf8Of(GSmsgGetGSchar(key)) : std::string("-")) + ": " + std::to_string(mr.nx) + "×" + std::to_string(mr.nz) +
-          " cells of " + std::to_string(static_cast<int>(mr.cell)) + ", ground in " + std::to_string(ground * 100 / std::max<size_t>(1, mr.grid.size())) + "%");
+          " cells of " + std::to_string(static_cast<int>(mr.cell)) + ", ground in " + std::to_string(ground * 100 / std::max<size_t>(1, mr.grid.size())) + "%, walls on " +
+          std::to_string(walls * 100 / std::max<size_t>(1, ground)) + "% of it");
   mr.mapped++;
   mr.raster = false;
   mr.grid.clear();

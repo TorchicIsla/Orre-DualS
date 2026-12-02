@@ -49,6 +49,9 @@ uintptr_t pokemonGetStatus(void* pokemon, uint16_t id, uint16_t kind, uint16_t i
 uint16_t pokemonBiosGetPokemonDataId(void* pokemon);
 void peopleGetPos(uint32_t groupID, uint32_t peopleID, UfVec* out);
 void peopleSetPos(uint32_t groupID, uint32_t peopleID, UfVec* pos);
+uint32_t peopleGetHumanID(int32_t groupID, int32_t peopleID);
+void* peopleSearchID(void* searchID);
+void peopleBiosGetRot(void* work, UfVec* out);
 int32_t floorDataBiosGetPosListData(uint32_t idx, float* pos, float* angle);
 uint32_t PortXD_WildRowOfSpot(int32_t spot);
 int PortXD_WildArm(int32_t species, int32_t level);
@@ -98,6 +101,15 @@ const Spot kSpots[] = {
     {'Z', 0x53, 0, 14, 0, 55},
 };
 constexpr int kSpotCount = static_cast<int>(sizeof kSpots / sizeof kSpots[0]);
+/* the test kit's PLACE HERE (2026-12): a letter put where the player is standing, in any room; kept in the companion folder
+   (unown_places.txt, stream_overlay.cpp) and sent with reports, to become the real spots */
+struct Placed {
+  bool set = false;
+  uint16_t room = 0;
+  UfVec at{}, face{};
+} sPlaced[kSpotCount];
+uint16_t RoomOf(int i) { return i >= 0 && i < kSpotCount && sPlaced[i].set ? sPlaced[i].room : kSpots[i].room; }
+bool sRespawn = false;  // a letter was placed in this room: show it at its new place
 /* a spot by index: the 26 letters, or the legendary (from its Poké Spot's first entrance, further in than the Unown there) */
 Spot SpotAt(int i) {
   if (i == kLegend) return Spot{'*', sLegend.room, 0, 32.f, 0.f, sLegend.level};
@@ -245,6 +257,10 @@ bool Start(int32_t (*fn)()) {
 }
 
 bool PlaceFor(int i) {
+  if (i >= 0 && i < kSpotCount && sPlaced[i].set) {  // the test kit's PLACE HERE
+    S.at = sPlaced[i].at, S.face = sPlaced[i].face;
+    return true;
+  }
   const Spot sp = SpotAt(i);
   float pos[3] = {}, ang = 0.f;
   if (!floorDataBiosGetPosListData(sp.entrance, pos, &ang)) return false;
@@ -283,6 +299,14 @@ extern "C" void PortXD_UnownFieldFrame(void) {
     return;
   }
   if (++S.settled == 120 && room != S.beatenRoom) S.beatenRoom = 0, S.beatenSpot = -1;
+  if (sRespawn && !S.loading && !S.afterBattle) {
+    sRespawn = false;
+    if (S.seq != nullptr) {
+      Start(&HideThread), S.spot = -1, S.steady = 44;
+      return;
+    }
+    S.spot = -1, S.steady = 44;
+  }
   if (S.loading || room == 0) return;
   /* the rumor became live after this room's Unown appeared (the rewards are read every few seconds, the room's Pokémon
      after 0.75 s): the Unown makes way for the legendary (0.5.7.3 showed Unown X and Q at the Rock and Oasis instead) */
@@ -304,7 +328,7 @@ extern "C" void PortXD_UnownFieldFrame(void) {
       return;
     }
     for (int i = 0; i < kSpotCount && On(); i++) {
-      if (kSpots[i].room != room || ((sCaught >> i) & 1) || beaten(i)) continue;
+      if (RoomOf(i) != room || ((sCaught >> i) & 1) || beaten(i)) continue;
       if (PlaceFor(i)) {
         S.spot = i;
         Start(&SpawnThread);
@@ -406,6 +430,41 @@ extern "C" int PortXD_UnownLetterOf(uint32_t rnd) {
 extern "C" void PortXD_UnownSetCaughtMask(uint32_t mask) { sCaught = mask; }
 extern "C" int PortXD_UnownSpot(int i, int* room, int* entrance, char* letter) {
   if (i < 0 || i >= kSpotCount) return 0;
-  *room = kSpots[i].room, *entrance = kSpots[i].entrance, *letter = kSpots[i].letter;
+  *room = RoomOf(i), *entrance = sPlaced[i].set ? 0 : kSpots[i].entrance, *letter = kSpots[i].letter;
+  return 1;
+}
+/* PLACE HERE: letter i five steps in front of the player, facing them; returns where (for the file and the log) */
+extern "C" int PortXD_UnownPlaceHere(int i, int* room, float* x, float* y, float* z, float* face) {
+  if (i < 0 || i >= kSpotCount || floordata == nullptr) return 0;
+  UfVec pos{}, rot{};
+  peopleGetPos(0, 0x64, &pos);
+  void* hero = peopleSearchID(reinterpret_cast<void*>(static_cast<uintptr_t>(peopleGetHumanID(0, 0x64))));
+  if (hero != nullptr) peopleBiosGetRot(hero, &rot);
+  Placed& p = sPlaced[i];
+  p.set = true;
+  p.room = static_cast<uint16_t>(GSfloorGetCurrent());
+  p.at = UfVec{pos.x + 5.f * std::sin(rot.y), pos.y, pos.z + 5.f * std::cos(rot.y)};
+  p.face = UfVec{0.f, rot.y + 3.14159265f, 0.f};
+  sCaught &= ~(1u << i);  // show it even if this save caught that letter
+  sRespawn = true;
+  *room = p.room, *x = p.at.x, *y = p.at.y, *z = p.at.z, *face = p.face.y;
+  std::fprintf(stderr, "[unown] %c placed in room 0x%X at %.1f %.1f %.1f facing %.3f\n", kSpots[i].letter, static_cast<unsigned>(p.room), p.at.x, p.at.y,
+               p.at.z, p.face.y);
+  return 1;
+}
+/* from unown_places.txt at start; i < 0 forgets them all */
+extern "C" void PortXD_UnownSetPlaced(int i, int room, float x, float y, float z, float face) {
+  if (i < 0) {
+    for (Placed& p : sPlaced) p = Placed{};
+    sRespawn = true;
+    return;
+  }
+  if (i >= kSpotCount) return;
+  sPlaced[i] = Placed{true, static_cast<uint16_t>(room), UfVec{x, y, z}, UfVec{0.f, face, 0.f}};
+}
+extern "C" int PortXD_UnownPlaced(int i, int* room, float* x, float* y, float* z, float* face) {
+  if (i < 0 || i >= kSpotCount || !sPlaced[i].set) return 0;
+  const Placed& p = sPlaced[i];
+  *room = p.room, *x = p.at.x, *y = p.at.y, *z = p.at.z, *face = p.face.y;
   return 1;
 }

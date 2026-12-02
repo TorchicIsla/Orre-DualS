@@ -3,6 +3,9 @@
 The version is in `DS_VERSION`. Each push to `dual-screen` builds that version; its section below becomes the release notes on GitHub. Raise the version for a new release; a rebuild of the same version replaces that release's APK.
 
 ## v0.5.7.4
+### New
+- **Test kit: PLACE HERE** under UNOWN AROUND ORRE: walk to a hiding spot, face it, tap a letter, and that Unown stands five steps in front of you (any room). Places are kept between runs and sent with SAVE A REPORT, to become the real spots. "Undo all places" puts them back.
+
 ### Fixed
 - **A beaten Unown or legendary** came straight back after the battle (the battle reloads the room). It now stays away until you've been somewhere else.
 - **Move descriptions (and other game text) on the companion:** after the first line they turned into strings of Chinese-looking characters. The game's line breaks are now read the way the game reads them.

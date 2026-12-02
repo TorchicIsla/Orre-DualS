@@ -96,6 +96,9 @@ int PortXD_UnownLetterOf(uint32_t rnd);
 uint32_t pokemonBiosGetRnd(void*);
 void PortXD_UnownSetCaughtMask(uint32_t mask);
 int PortXD_UnownSpot(int i, int* room, int* entrance, char* letter);
+int PortXD_UnownPlaceHere(int i, int* room, float* x, float* y, float* z, float* face);
+void PortXD_UnownSetPlaced(int i, int room, float x, float y, float z, float face);
+int PortXD_UnownPlaced(int i, int* room, float* x, float* y, float* z, float* face);
 void* floorDataBiosGetPtr(uint32_t key);
 int32_t floorDataBiosGetPosListData(uint32_t idx, float* pos, float* angle);
 bool PortXD_DevKitAction(const char* action);
@@ -2256,8 +2259,37 @@ void MapTick(int tick) {
   }
 }
 
+/* the test kit's PLACE HERE: unown_places.txt in the companion folder, one line per placed letter (index room x y z face),
+   read once at the first tick and written after each change; SAVE A REPORT sends it */
+void PlacesSave() {
+  std::string t;
+  int room = 0;
+  float x = 0, y = 0, z = 0, f = 0;
+  for (int i = 0; i < 26; i++)
+    if (PortXD_UnownPlaced(i, &room, &x, &y, &z, &f)) {
+      char b[128];
+      std::snprintf(b, sizeof b, "%d 0x%X %.2f %.2f %.2f %.4f\n", i, static_cast<unsigned>(room), x, y, z, f);
+      t += b;
+    }
+  std::error_code ec;
+  if (t.empty()) fs::remove(sFolder / "unown_places.txt", ec);
+  else WriteWhole(sFolder / "unown_places.txt", t);
+}
+void PlacesLoad() {
+  std::ifstream f(sFolder / "unown_places.txt");
+  std::string line;
+  while (f && std::getline(f, line)) {
+    int i = -1;
+    unsigned room = 0;
+    float x = 0, y = 0, z = 0, a = 0;
+    if (std::sscanf(line.c_str(), "%d 0x%X %f %f %f %f", &i, &room, &x, &y, &z, &a) == 6) PortXD_UnownSetPlaced(i, static_cast<int>(room), x, y, z, a);
+  }
+}
+
 std::string sKitResult;
 void KitTick(int tick, bool quiet) {
+  static bool placesRead = false;
+  if (!placesRead) placesRead = true, PlacesLoad();
   SurveyTick(tick);
   MapTick(tick);
   std::error_code ec;
@@ -2275,7 +2307,7 @@ void KitTick(int tick, bool quiet) {
     const bool safe = quiet && windowGetActiveID() == 0 && !PortMenu_Active() && !PortMenu_Pending() && !PortXD_PcTradeBusy() &&
                       floordata != nullptr && GSfloorGetCurrent() != 0;
     const std::string v = got >= 2 ? verb : "";
-    const bool field = v == "uwarp" || v == "survey" || v == "maps" || v == "story" || v == "mt100" || v == "caughtxd" || v == "give" || v == "guest" || v == "fieldmon" || v == "unown";
+    const bool field = v == "uwarp" || v == "uplace" || v == "survey" || v == "maps" || v == "story" || v == "mt100" || v == "caughtxd" || v == "give" || v == "guest" || v == "fieldmon" || v == "unown";
     std::string msg;
     bool ok = false, done = true;
     const auto send = [&](const std::string& action) {
@@ -2330,6 +2362,18 @@ void KitTick(int tick, bool quiet) {
       char letter = 0;
       if (!PortXD_UnownSpot(static_cast<int>(std::strtol(a, nullptr, 10)), &room, &entrance, &letter)) msg = "No such Unown spot.";
       else send("warp " + std::to_string(room) + " " + std::to_string(entrance)), msg = ok ? std::string("Warped to Unown ") + letter + "'s room: it should stand a few steps ahead." : msg;
+    } else if (v == "uplace") {
+      if (std::strcmp(a, "clear") == 0) {
+        PortXD_UnownSetPlaced(-1, 0, 0, 0, 0, 0), PlacesSave();
+        ok = true, msg = "Every Unown is back at its first spot.";
+      } else {
+        int room = 0, entrance = 0;
+        float x = 0, y = 0, z = 0, f = 0;
+        char letter = 0;
+        const int i = static_cast<int>(std::strtol(a, nullptr, 10));
+        if (!PortXD_UnownSpot(i, &room, &entrance, &letter) || !PortXD_UnownPlaceHere(i, &room, &x, &y, &z, &f)) msg = "Couldn't place that Unown here.";
+        else PlacesSave(), ok = true, msg = std::string("Unown ") + letter + " now stands here (in front of you). It's saved for the next report.";
+      }
     } else if (v == "lsize") {
       PortXD_LegendSetScale(static_cast<int>(std::strtol(a, nullptr, 10)));
       const int t = PortXD_LegendScaleTenths();
@@ -2425,7 +2469,13 @@ void KitTick(int tick, bool quiet) {
     t += ",\"story\":" + JNum(static_cast<int>(story)) + ",\"icons\":{\"state\":" + JNum(sIcons.state) + ",\"made\":" + JNum(sIcons.made + sIcons.have) +
          ",\"failed\":" + JNum(sIcons.failed) + ",\"note\":" + JsonString(sIcons.note) + "},\"items\":[" + items + "],\"gift\":" + JNum(sKitGift) +
          ",\"rumor\":" + JsonString(sKitRumor >= 0 ? kRumors[sKitRumor].id : "") + ",\"last\":" + JsonString(last ? last : "") +
-         ",\"res\":" + (sKitResult.empty() ? "null" : sKitResult) + ",\"unown\":" + JNum(static_cast<int>(PortXD_UnownCaughtMask())) + ",\"usize\":" + JNum(PortXD_UnownScaleTenths()) + ",\"lsize\":" + JNum(PortXD_LegendScaleTenths()) + ",\"uletters\":\"" +
+         ",\"res\":" + (sKitResult.empty() ? "null" : sKitResult) + ",\"unown\":" + JNum(static_cast<int>(PortXD_UnownCaughtMask())) + ",\"usize\":" + JNum(PortXD_UnownScaleTenths()) + ",\"uplaced\":" + JNum([] {
+           int m = 0, room = 0;
+           float x, y, z, f;
+           for (int i = 0; i < 26; i++)
+             if (PortXD_UnownPlaced(i, &room, &x, &y, &z, &f)) m |= 1 << i;
+           return m;
+         }()) + ",\"lsize\":" + JNum(PortXD_LegendScaleTenths()) + ",\"uletters\":\"" +
          [] { std::string l; int room = 0, ent = 0; char c = 0; for (int i = 0; PortXD_UnownSpot(i, &room, &ent, &c); i++) l += c; return l; }() + "\"";
   }
   t += "});\n";

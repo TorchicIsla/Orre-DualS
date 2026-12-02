@@ -1058,7 +1058,7 @@ $('p5').addEventListener('click',e=>{const st=e.target.closest('[data-stab]');if
  const bk=e.target.closest('[data-bk]');if(bk){backup(bk.dataset.bk);return}const b=e.target.closest('[data-set]');if(!b)return;const k=b.dataset.set;SET[k]=!SET[k];sendSettings();settings();if(k==='tips')home()});
 sendSettings();
 /* ---- 0.5.0 test kit: only with the developer menu on (kit.js on); each button asks the game (companion_kit.txt) ---- */
-var SURVEY=null,MAPS=null,KITFZ=10,KITLIST=false,KIT=null,KITN=0,KITLV=+(SUB.klv||30),KITSH=false,KITROW=0; /* var: settings() above may run first */
+var SURVEY=null,MAPS=null,KITPLACE=false,KITFZ=10,KITLIST=false,KIT=null,KITN=0,KITLV=+(SUB.klv||30),KITSH=false,KITROW=0; /* var: settings() above may run first */
 const KSTORY=[['HQ Lab kidnapper',100],['Agate elder',270],['Cipher Lab',350],['Poké Spot dancer',480],['Pyrite agent',490],['Phenac Stadium',580],['The robot',680],['S.S. Libra',730],['Outskirt dancer',770],['Snagem Hideout','800','Groudon'],['Cipher Key Lair','860','Kyogre'],['Citadark admins',900],['Citadark trio',940],['The end',960,'Rayquaza, Ho-Oh']];
 const KLEVELS=[['Start',10],['HQ Lab',12],['Agate Village',15],['Cipher Lab',22],['Poké Spots',24],['Pyrite Town',26],['Phenac Stadium',30],['The robot',34],['S.S. Libra',36],['Outskirts',38],['Snagem Hideout',42],['Cipher Key Lair',46],['Citadark Isle',52],['The end',55],['Post-game',60],['Mt. Battle',70],['Max',100]];
 window.XDMaps=(text,on,done,at,n,pct)=>{MAPS={text:String(text||''),on:!!on,done:done|0,at:at|0,n:n|0,pct:pct|0};if(document.querySelector('.sheet.kit'))kitSheet(true)};
@@ -1087,7 +1087,9 @@ function kitSheet(keep){const st=$('stage');const old=st.querySelector('.sheet')
  <div class="kb">${[['A',0],['B',1],['U',20],['!',26],['?',27]].map(u=>B(`data-kfm="unown ${u[1]}"`,'Unown '+u[0])).join('')}${B('data-kfm="picked"','The picked Pokémon','from the list above')}${B('data-kfm="fieldmon 0 10"','Remove')}</div>
  <div class="kb" style="margin-top:8px">${[5,10,20,40].map(z=>B(`data-kfz="${z}"`,'Size ×'+(z/10),'',KITFZ===z)).join('')}</div>
  <div class="kh">UNOWN AROUND ORRE · ${(KIT.uletters||'').length?[...(KIT.uletters||'')].filter((c,i)=>(KIT.unown>>i)&1).length:0} of ${(KIT.uletters||'').length} caught</div><div class="kd" style="margin-bottom:8px">Warps to an Unown's room (needs SETTINGS ▸ Unown around Orre on). Caught letters are lit.</div>
- <div class="kb">${[...(KIT.uletters||'')].map((c,i)=>B(`data-kv="uwarp ${i}"`,c,'',(KIT.unown>>i)&1)).join('')}${B('data-kv="ureset"','All back','this save')}</div>
+ <div class="kb">${[...(KIT.uletters||'')].map((c,i)=>B(`data-kv="${KITPLACE?'uplace':'uwarp'} ${i}"`,c,KITPLACE&&(KIT.uplaced>>i)&1?'placed':'',KITPLACE?(KIT.uplaced>>i)&1:(KIT.unown>>i)&1)).join('')}${B('data-kv="ureset"','All back','this save')}</div>
+ <div class="kd" style="margin:8px 0 4px">${KITPLACE?'<b>PLACE HERE is on:</b> walk to a good hiding spot, face where it should stand, and tap its letter. It appears five steps in front of you, and it\'s kept for the report.':'Tap a letter to warp to it. To move one, turn on PLACE HERE.'}</div>
+ <div class="kb">${B('data-kplace="1"',KITPLACE?'Place here: ON':'Place here: off','tap letters to place')}${B('data-kv="uplace clear"','Undo all places','back to the first spots')}</div>
  <div class="kd" style="margin:8px 0 4px">Size: which looks right next to Michael? It changes the Unown in front of you at once (back to ×1.5 when the game closes); tell me the one you like.</div>
  <div class="kb">${[10,15,20,25,30,40].map(t=>B(`data-kv="usize ${t}"`,'×'+t/10,'',(KIT.usize||15)===t)).join('')}</div>
  <div class="kh">MAP UNOWN ROOMS · walls for new spots</div><div class="kd" style="margin-bottom:8px">Warps to each room an Unown stands in and records where you can walk and where the walls and buildings are (from the game's own collision), about 30 rooms, including the places planned for the legendaries. Maps from 0.5.7.1 had no buildings, so run it again on this version. Don't touch the controls; the screen may stay black. If it stops, restart the game and press it again: it goes on with the rooms left. Then SAVE A REPORT and send it.${MAPS?`<br><b>${MAPS.on?`Room ${MAPS.at} of ${MAPS.n}${MAPS.pct>=0?` · mapping ${MAPS.pct}%`:''}…`:`${MAPS.done} rooms mapped.`}</b>`:''}</div>
@@ -1107,7 +1109,7 @@ $('stage').addEventListener('click',e=>{if(!e.target.closest('.sheet.kit'))retur
  if(t.dataset.kpick){KITLIST=!KITLIST;kitSheet(true);return}if(t.dataset.kpk){KITROW=+t.dataset.kpk;KITLIST=false;kitSheet(true);return}if(t.dataset.klv){KITLV=+t.dataset.klv;SUB.klv=KITLV;subSave();kitSheet(true);return}
  if(t.dataset.kgive){const r=KITROW;if(r)kitAsk(`give ${r} ${KITLV}${KITSH?' shiny':''}`);return}
  if(t.dataset.kfz){KITFZ=+t.dataset.kfz;kitSheet(true);return}
- if(t.dataset.kfm){const f=t.dataset.kfm;if(f==='picked'){if(KITROW)kitAsk(`fieldmon ${KITROW} ${KITFZ}`)}else if(f.startsWith('unown'))kitAsk(`${f} ${KITFZ}`);else kitAsk(f);return}
+ if(t.dataset.kplace){KITPLACE=!KITPLACE;kitSheet(true);return}if(t.dataset.kfm){const f=t.dataset.kfm;if(f==='picked'){if(KITROW)kitAsk(`fieldmon ${KITROW} ${KITFZ}`)}else if(f.startsWith('unown'))kitAsk(`${f} ${KITFZ}`);else kitAsk(f);return}
  if(t.dataset.kg){kitAsk(`guest ${t.dataset.kg} ${KITLV}${t.dataset.kr?' rare':''}`);return}});
 /* ---- battle page (companion_battle.cpp): shows itself when a battle starts ---- */
 let BAT=null,BV='top',BPICK=null,BASK=null,BN=0,BMSG='',BCLS='',BEFORE=0;

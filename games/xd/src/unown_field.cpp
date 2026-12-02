@@ -147,7 +147,11 @@ struct State {
   UfVec at{}, face{};
   uint16_t prevButtons = 0;
   uint32_t gen = 0, startGen = 0;
-  bool afterBattle = false, won = false;  // gen: +1 per room change; a thread started in an older room does nothing
+  bool afterBattle = false, won = false;
+  /* beaten this visit: the battle reloads the room (same id), which looked like a new visit and brought it straight back */
+  int32_t beatenRoom = 0;
+  int beatenSpot = -1;
+  int settled = 0;  // frames in this room; a beaten one is forgotten after 2 s in another room (not the battle's reload)  // gen: +1 per room change; a thread started in an older room does nothing
 } S;
 int ShownSpot() { return S.spot; }
 
@@ -267,15 +271,18 @@ extern "C" void PortXD_UnownFieldFrame(void) {
     S.afterBattle = false;
     const bool caught = S.battleSpot == kLegend ? sLegend.caught : S.battleSpot >= 0 && ((sCaught >> S.battleSpot) & 1);
     std::fprintf(stderr, "[%s] after the battle: %s\n", S.battleSpot == kLegend ? "legend" : "unown", caught ? "caught" : S.won ? "beaten" : "still here");
+    if (S.won && !caught) S.beatenRoom = S.room, S.beatenSpot = S.battleSpot;
     if ((caught || S.won) && S.seq != nullptr) Start(&HideThread), S.spot = -1;
     S.battleSpot = -1;
     S.won = false;
   }
   if (room != S.room) {  // a new room: its memory went with the old one, so the model is only forgotten
+    S.settled = 0;
     S.room = room, S.steady = 0, S.spot = -1, S.seq = nullptr, S.wantBattle = false;
     S.gen++, S.loading = false;  // a load still running for the old room is dropped (it would otherwise block this room)
     return;
   }
+  if (++S.settled == 120 && room != S.beatenRoom) S.beatenRoom = 0, S.beatenSpot = -1;
   if (S.loading || room == 0) return;
   /* the rumor became live after this room's Unown appeared (the rewards are read every few seconds, the room's Pokémon
      after 0.75 s): the Unown makes way for the legendary (0.5.7.3 showed Unown X and Q at the Rock and Oasis instead) */
@@ -290,13 +297,14 @@ extern "C" void PortXD_UnownFieldFrame(void) {
     return;
   }
   if (S.spot < 0 && ++S.steady == 45 && !GSfloorIsFloorPushed()) {
-    if (sLegend.row != 0 && !sLegend.caught && sLegend.room == static_cast<uint16_t>(room) && PlaceFor(kLegend)) {  // the legendary first
+    const auto beaten = [&](int i) { return S.beatenRoom == room && S.beatenSpot == i; };
+    if (sLegend.row != 0 && !sLegend.caught && sLegend.room == static_cast<uint16_t>(room) && !beaten(kLegend) && PlaceFor(kLegend)) {  // the legendary first
       S.spot = kLegend;
       Start(&SpawnThread);
       return;
     }
     for (int i = 0; i < kSpotCount && On(); i++) {
-      if (kSpots[i].room != room || ((sCaught >> i) & 1)) continue;
+      if (kSpots[i].room != room || ((sCaught >> i) & 1) || beaten(i)) continue;
       if (PlaceFor(i)) {
         S.spot = i;
         Start(&SpawnThread);

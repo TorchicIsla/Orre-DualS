@@ -4,6 +4,7 @@ The version is in `DS_VERSION`. Each push to `dual-screen` builds that version; 
 
 ## v0.5.7.4
 ### Fixed
+- **A beaten Unown or legendary** came straight back after the battle (the battle reloads the room). It now stays away until you've been somewhere else.
 - **Move descriptions (and other game text) on the companion:** after the first line they turned into strings of Chinese-looking characters. The game's line breaks are now read the way the game reads them.
 - **Running from an Unown or legendary:** the game's menu showed RUN but still did CALL; RUN now gets you away.
 - **Legendaries at the Poké Spots:** the spot's Unown (X at the Rock, Q at the Oasis) showed up instead of the legendary. The rumor is read every few seconds and the Unown appeared first; now the Unown makes way as soon as the legendary's rumor is live.

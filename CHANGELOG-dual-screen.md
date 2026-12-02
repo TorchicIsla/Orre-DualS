@@ -17,9 +17,15 @@ The version is in `DS_VERSION`. Each push to `dual-screen` builds that version; 
   - **Groudon** (Ruby, after the Snagem Hideout), **Kyogre** (Sapphire, after the Cipher Key Lair), **Rayquaza** (Emerald, after the story), **Ho-Oh** (FireRed, after the story with the three legendary birds purified).
 - **REWARDS tab** in Achievements: every Mystery Gift with its progress; rumors stay ??? with a hint until caught.
 - **✉ Mail** on Home, a GIFT and a RUMOR line in the tip bar, and 🎁 on the achievements that give a gift.
+- **Item rewards:** 40 achievements now give items: Poké Balls, scents, Rare Candies, PP Ups, held items like Leftovers and Choice Band, and the six TMs Pokémon XD never gives. Tap **CLAIM**; the item goes to your Bag when you stand still in the field, once per save.
+- **7 new achievements:** Guest Star, Rare Visitor, Cartridge Complete and Five-Game Collector (the GBA guests), Rumor Has It and Legend Chaser (the rumors), and Lucky Star (a shiny in your party).
+- **XD's own box icons:** the party, the Strategy Memo and the Mystery Gifts show the animated PC-box icons, read from your disc (normal and shiny).
+- **Party:** all six at once as cards; tap one for its summary (moves, stats and the 3D model).
+- **Test kit** (with the developer menu on only): story points, unlocks, rumors and Pokémon at the right level for a story point, for testing on a spare save.
 
 ### Changed
 - **Emerald in the slot** is now **GBA game in the slot**, with a new list of guests for Emerald.
+- **Mystery Gift and P★DA mail screens:** bigger text, fitted to what they show, over a dimmed page.
 
 ### Notes
 - Mystery Gifts, rumors and slot guests are off on Pokémon XG (it has its own Poké Spots).

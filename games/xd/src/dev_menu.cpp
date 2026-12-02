@@ -340,6 +340,38 @@ void Perform(const std::string& action) {
       return;
     }
     dbgMenuFlagSetEtc(static_cast<s32>(Num(w, 1)));
+  } else if (k == "kstory") {
+    /* the companion's test kit: the first point of the developers' story list at or after a story value */
+    if (GSfloorIsFloorPushed()) {
+      sStatus = "can't change the story point from this place (floor pushed)";
+      return;
+    }
+    if (flag_etc == nullptr || flag_etc_number == nullptr) {
+      sStatus = "kstory: no story list";
+      return;
+    }
+    const u32 after = static_cast<u32>(Num(w, 1));
+    const FlagEtc* etc = static_cast<const FlagEtc*>(flag_etc);
+    s32 best = -1;
+    for (u32 i = 1; i < *flag_etc_number; i++)
+      if (etc[i].flagValue >= after && (best < 0 || etc[i].flagValue < etc[best].flagValue)) best = static_cast<s32>(i);
+    if (best < 0) {
+      sStatus = "kstory: no story point at or after " + std::to_string(after);
+      return;
+    }
+    dbgMenuFlagSetEtc(best);
+    sStatus = "kstory: story point " + std::to_string(best) + " (story " + std::to_string(etc[best].flagValue) + ")";
+  } else if (k == "caughtlist") {
+    int n = 0;
+    for (size_t i = 1; i < w.size(); i++) {
+      const long species = Num(w, i, 0);
+      if (species < 1 || species > 16383) continue;
+      pokemonDB_SetMitaFlag(static_cast<u16>(species), true);
+      pokemonDB_SetTukamaetaFlag(static_cast<u16>(species), true);
+      xd::pokedex::MarkCaught(static_cast<uint16_t>(species));
+      n++;
+    }
+    sStatus = "caughtlist: " + std::to_string(n) + " species marked caught";
   } else if (k == "flag") {
     GSflagSet(static_cast<u32>(Num(w, 1)), static_cast<u32>(Num(w, 2)));
   } else if (k == "flagget") {
@@ -1365,6 +1397,16 @@ bool PortXD_DevMenuInit(void) {
   }
   return sEnabled;
 }
+
+/* the companion's test kit (0.5.0): only with the developer menu on; marked as used like the menu's own actions */
+bool PortXD_DevMenuOn(void) { return sEnabled; }
+bool PortXD_DevKitAction(const char* action) {
+  if (!sEnabled || action == nullptr || action[0] == '\0') return false;
+  sQueue.push_back(action);
+  return true;
+}
+
+const char* PortXD_DevMenuLastStatus(void) { return sStatus.c_str(); }
 
 bool PortXD_DevCheatAction(const char* action) {
   if (action == nullptr || action[0] == '\0') return false;

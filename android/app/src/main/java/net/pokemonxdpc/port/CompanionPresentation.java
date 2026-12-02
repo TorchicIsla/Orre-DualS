@@ -127,6 +127,30 @@ final class CompanionPresentation extends Presentation {
             tmp.renameTo(new java.io.File(folder, "companion_gift.txt"));
         }
 
+        /** Achievement reward: "achievement id,nonce" (companion_claim.txt); the game puts the item in the Bag once the player stands in the field. */
+        @JavascriptInterface
+        public void claim(String line) {
+            if (line == null || !line.matches("[a-z0-9]{1,16},[0-9]{1,15}")) return;
+            writeRequest("companion_claim.txt", line);
+        }
+
+        /** Test kit (only acted on with the developer menu on): "nonce verb args" (companion_kit.txt). */
+        @JavascriptInterface
+        public void kit(String line) {
+            if (line == null || !line.matches("[0-9]{1,15} [a-z0-9]{1,12}( [a-z0-9]{1,12}){0,3}")) return;
+            writeRequest("companion_kit.txt", line);
+        }
+
+        private void writeRequest(String name, String line) {
+            java.io.File tmp = new java.io.File(folder, name + ".part");
+            try (java.io.FileOutputStream out = new java.io.FileOutputStream(tmp)) {
+                out.write(line.getBytes(java.nio.charset.StandardCharsets.US_ASCII));
+            } catch (Exception e) {
+                return;
+            }
+            tmp.renameTo(new java.io.File(folder, name));
+        }
+
         @JavascriptInterface
         public void trade(String line) {
             if (line == null || !line.matches("-?[0-9]{1,2},[0-9]{1,2},[0-9]{1,3},[0-9]{1,15}")) return;

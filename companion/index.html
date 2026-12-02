@@ -477,6 +477,62 @@ div.bc.off{opacity:.38}
 .rwc.done{opacity:.6}.rwc.done .f{color:#7cdb7c}
 .rwc .tag{display:inline-block;padding:2px 10px;border-radius:6px;font:900 14px var(--f);font-style:normal;margin-left:8px;vertical-align:middle;text-shadow:none}
 .tag.g{background:#ffd84a;color:#111}.tag.r{background:#7a3cff;color:#fff}.tag.k{background:#2e7d32;color:#fff}
+/* 0.5.0: XD's box icons (faces/<row>_icon.png from the player's disc, three frames); the face picture until the icon is there */
+.bx{position:relative;display:grid;place-items:center;width:100%;height:100%}
+.bx .fb{max-width:100%;max-height:100%;object-fit:contain}.bx.ok .fb{display:none}
+.bi{position:absolute;inset:0;margin:auto;width:var(--bs,100%);height:var(--bs,100%);overflow:hidden;display:none}.bx.ok .bi{display:block}
+.bx .bi img{display:block;position:absolute;left:0;top:0;width:100%;height:300%;max-width:none;max-height:none;object-fit:fill;image-rendering:pixelated;animation:bif .66s steps(1) infinite}
+@keyframes bif{0%{transform:translateY(0)}33.3%{transform:translateY(-33.333%)}66.6%{transform:translateY(-66.666%)}}
+.ent .ic .bx{--bs:84px}.ent.unk .bx .bi img{animation:none}
+/* the party as six cards; tap one for its summary */
+.ptgrid{display:grid;grid-template-columns:1fr 1fr 1fr;gap:16px}
+.ptc{border:0;text-align:left;border-radius:16px;padding:14px;background:linear-gradient(180deg,#2b2b31,#18181c);box-shadow:inset 0 0 0 3px #4a4a50;display:flex;flex-direction:column;gap:8px;color:#fff;cursor:pointer}
+.ptc.sh{background:linear-gradient(180deg,#4a2a7a,#22163a)}.ptc.ft{filter:saturate(.4)}.ptc.live{box-shadow:inset 0 0 0 4px #22dd33}
+.ptc[aria-selected="true"]{box-shadow:inset 0 0 0 4px var(--red),0 0 24px #d21d2255}
+.ptc .ptst{height:200px;border-radius:12px;display:grid;place-items:center;background:radial-gradient(ellipse 60% 18% at 50% 86%,#0009,transparent 70%),radial-gradient(circle at 50% 60%,#ffffff12,transparent 60%),#0005}
+.ptc .ptst .bx{--bs:176px}.ptc .ptst .fb{max-width:150px;max-height:150px}
+.ptc .ptr1{display:flex;gap:10px;justify-content:space-between;align-items:baseline}.ptc .ptr1 b{font:italic 900 30px var(--f);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.ptc .ptr1 small{font:800 24px var(--f);color:#ffd84a}
+.ptc .pthp{height:14px;border-radius:7px;background:#000;box-shadow:inset 0 0 0 2px #333;overflow:hidden}.ptc .pthp i{display:block;height:100%}
+.ptc .ptr2{display:flex;justify-content:space-between;align-items:center;font:800 18px var(--f);color:#bbb;gap:8px}
+.ptc .ptty{display:flex;gap:6px;flex-wrap:wrap}.ptc .ptty span{padding:2px 10px;border-radius:6px;font:900 15px var(--f);color:#fff}
+.ptc .ptsb{background:#7a3cff!important}.ptc .ptsy{color:#ffd84a;margin-left:6px}
+.ptempty{border-radius:16px;box-shadow:inset 0 0 0 3px #2a2a30;background:#101013;min-height:316px}
+.ptnote{font:800 20px var(--f);color:#aaa;margin:14px 2px 0}
+.ptback{border:0;border-radius:10px;padding:8px 16px;margin:0 0 12px;font:900 20px var(--f);color:#fff;background:#2b2b31;box-shadow:inset 0 0 0 2px #4a4a50}
+/* sheets fit their content over a dimmed page; bigger type (gift and mail) */
+.sheet.fit{top:120px;bottom:auto;max-height:900px}
+.sheet.fit,.sheet.fit.mg{box-shadow:inset 0 0 0 3px var(--acc,var(--red)),0 0 0 2000px #000c,0 20px 50px #000}
+.sheet.fit h2{font-size:44px}.sheet.fit .sub{font-size:22px}
+.sheet.fit .body{flex:none;font-size:27px;line-height:1.45;overflow:auto;max-height:640px}
+.sheet.fit .yn button{height:84px;font-size:30px}
+.sheet.fit .gift{gap:56px;padding:30px 34px}
+.sheet.fit .gift .face{width:270px;height:270px}.sheet.fit .gift .face .bx{--bs:210px}.sheet.fit .gift .face .fb{width:210px;height:210px}
+.sheet.fit .gift .no{font-size:26px}.sheet.fit .gift .nm{font-size:76px;line-height:1}
+.sheet.fit .gift .types{margin:16px 0}.sheet.fit .gift .types span{font-size:24px;padding:6px 18px}.sheet.fit .gift .lv{font-size:30px}
+.sheet.fit .unlock{font-size:30px;margin-top:24px}.sheet.fit .unlock b{font-size:21px;padding:6px 14px}
+.ginfo{display:grid;grid-template-columns:1fr 1fr 1fr;gap:12px;margin-top:22px}
+.ginfo div{padding:16px;border-radius:12px;background:#ffffff0d;box-shadow:inset 0 0 0 2px #ffffff1f;font:800 22px/1.3 var(--f);color:#ddd;text-align:center}
+.ginfo div b{display:block;font-size:34px;margin-bottom:6px;color:var(--acc)}
+.sheet.fit .mailhead .ic{width:84px;height:84px;font-size:44px}.sheet.fit .mailhead .who{font-size:34px}.sheet.fit .mailhead .when{font-size:22px}
+.sheet.fit .facts div{font-size:26px;padding:16px 20px}.sheet.fit .facts .k{font-size:21px}
+/* item rewards on the achievement rows */
+.ach .rw2{margin-left:auto;align-self:center;display:flex;flex-direction:column;align-items:flex-end;gap:6px;flex:none}
+.ach .rw2 .it{padding:4px 10px;border-radius:8px;background:#ffffff12;box-shadow:inset 0 0 0 2px #ffd84a66;color:#ffd84a;font:900 16px var(--f);text-shadow:none;white-space:nowrap}
+.ach .rw2 button{padding:8px 16px;border:0;border-radius:8px;font:900 18px var(--f);color:#111;background:linear-gradient(180deg,#ffe36b,#c99a1e)}
+.ach .rw2 .ok{color:#7cdb7c;font:800 15px var(--f)}
+.toast2{position:absolute;left:50%;top:150px;transform:translateX(-50%);z-index:80;max-width:900px;padding:18px 28px;border-radius:14px;background:#0b0a0e;box-shadow:inset 0 0 0 3px #ffd84a,0 20px 40px #000;font:800 26px var(--f);color:#fff;text-align:center}
+/* the test kit (developer menu on only) */
+.sheet.kit{--acc:#3cc8ff}
+.kit .kh{font:900 20px var(--f);color:#3cc8ff;letter-spacing:1px;margin:18px 0 10px}
+.kit .kw{padding:12px 16px;border-radius:10px;background:#2a1a08;box-shadow:inset 0 0 0 2px #ffb04a;font:800 20px var(--f);color:#ffd8a0}
+.kit .kb{display:flex;flex-wrap:wrap;gap:10px}
+.kit .kb button{padding:10px 14px;border:0;border-radius:10px;font:900 18px var(--f);color:#fff;background:#24303a;box-shadow:inset 0 0 0 2px #3cc8ff66}
+.kit .kb button.on{background:#3cc8ff;color:#111}.kit .kb button small{display:block;font:700 13px var(--f);color:#9bd}
+.kit .kb button.on small{color:#123}
+.kit select{font:800 20px var(--f);padding:10px;border-radius:10px;background:#141318;color:#fff;border:2px solid #3cc8ff66;max-width:100%}
+.kit .kr{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-bottom:10px}
+.kit .kd{font:700 18px/1.5 var(--f);color:#ccc}.kit .kd b{color:#fff}.kit .kd .y{color:#7cdb7c}.kit .kd .n{color:#ff7a7a}
+.kit .kres{margin-top:14px;padding:12px 16px;border-radius:10px;background:#0e1a20;box-shadow:inset 0 0 0 2px #3cc8ff;font:800 20px var(--f)}
 .ach .gt{margin-left:auto;align-self:center;padding:4px 10px;border-radius:8px;background:#ffd84a;color:#111;font:900 15px var(--f);text-shadow:none;flex:none}
 </style>
 </head>
@@ -539,6 +595,8 @@ const pct=(a,b)=>b?Math.max(0,Math.min(100,a/b*100)):0;
 const hc=p=>p<=20?'r':p<=50?'y':'';
 const gen=g=>g==='m'?'<span class="bl">♂</span>':g==='f'?'<span class="pk">♀</span>':'';
 const pic=m=>`<span class="lt">${esc((m.name||'?')[0])}</span>`+(m.pic?`<img src="${esc(m.pic)}" alt="" onerror="this.remove()">`:'');
+/* XD's box icon of a species row (three frames, animated); fb: the picture shown until the icon file is there */
+const bicon=(row,sh,fb)=>row?`<span class="bx">${fb?`<img class="fb" src="${esc(fb)}" alt="" onerror="this.remove()">`:''}<span class="bi"><img src="${FD}${row}_icon${sh?'_shiny':''}.png" alt="" onload="this.closest('.bx').classList.add('ok')" onerror="this.parentNode.remove()"></span></span>`:'';
 const row=(t,v)=>`<div class="r"><div class="tag">${t}</div><div class="val tx">${v}</div></div>`;
 const memo=(t,body,cls='')=>`<div class="memo ${cls}"><div class="tab tx">${t}</div><div class="box">${body}</div></div>`;
 /* opts.js: the engine's options (More Shadow Pokémon, level cap, split, Fairy, Pokédex size, randomizer, XG). Off: nothing changes on the page. */
@@ -552,7 +610,17 @@ const capped=m=>OPTS.cap>0&&m.level>=OPTS.cap;
 function statsTab(m){const N=['HP','ATTACK','DEFENSE','SP. ATK','SP. DEF','SPEED'];
  return `<div class="sth tx"><span></span><span></span><span>STAT</span><span>IV</span><span>EV</span></div>`+N.map((n,i)=>{const c=i===m.nu?'up':i===m.nd?'dn':'';
   return `<div class="mv tx stl ${c}"><span>${n}${c==='up'?' ▲':c==='dn'?' ▼':''}</span><span class="sb"><i style="width:${Math.min(100,(m.stats[i]||0)/2.55)}%"></i></span><span>${m.stats[i]??'--'}</span><span>${m.iv?m.iv[i]:'--'}</span><span>${m.ev?m.ev[i]:'--'}</span></div>`}).join('');}
-function party(){
+/* the party as six cards with XD's box icons (layout B); a card opens the summary below (moves, stats, the 3D model) */
+let PVIEW='grid';
+function party(){if(PVIEW==='grid')return partyGrid();partyOne()}
+function partyGrid(){const P=data.party||[];
+ const cards=P.map((x,i)=>{const p=pct(x.hp,x.max_hp),st=ST[x.status];
+  return `<button class="ptc ${x.shadow?'sh':''} ${x.hp<=0?'ft':''} ${data.in_battle&&x.on_field?'live':''}" data-pcard="${i}" aria-selected="${i===sel}"><div class="ptst">${bicon(x.row,x.shiny,x.pic)}</div>
+  <div class="ptr1"><b>${esc(x.name)}${x.shiny?'<span class="ptsy">★</span>':''}</b><small>Lv${x.level}</small></div><div class="pthp"><i class="fill ${hc(p)}" style="width:${p}%"></i></div>
+  <div class="ptr2"><div class="ptty">${(x.types||[]).map(t=>`<span style="background:${tyc(t)}">${esc(String(t).toUpperCase())}</span>`).join('')}${x.shadow?'<span class="ptsb">SHADOW</span>':''}</div><span>${x.hp<=0?'FAINTED':st?st[0]:'OK'}</span></div></button>`}).join('')
+  +Array.from({length:Math.max(0,6-P.length)},()=>'<div class="ptempty"></div>').join('');
+ $('p0').innerHTML=`<div class="ptgrid">${cards}</div><div class="ptnote tx">${P.length?'Tap a Pokémon for its summary: moves, stats and the 3D model.':'Waiting for the game…'}</div>`}
+function partyOne(){
  const P=data.party;if(sel>=P.length)sel=0;const m=P[sel]||{};
  const strip=P.map((x,i)=>{const p=pct(x.hp,x.max_hp);return `<button class="slot ${x.shadow?'sh':''} ${x.hp<=0?'ft':''} ${data.in_battle&&x.on_field?'live':''}" data-i="${i}" aria-selected="${i===sel}">
   <span class="fc">${pic(x)}</span><b class="tx">${esc(x.name)}</b><small>Lv${x.level}</small><span class="mini"><i class="fill ${hc(p)}" style="width:${p}%"></i></span></button>`}).join('')
@@ -564,7 +632,7 @@ function party(){
  const mv=m.moves?m.moves.concat(Array(4).fill(null)).slice(0,4).map(x=>x&&!Array.isArray(x)?[x.name,x.type,x.pp,x.max_pp,x.cat]:x).map(x=>x?`<div class="mv tx"><span>${esc(x[0])}</span><span class="tys"><span class="ty" style="background:${tyc(x[1])||'#555'}">${esc((x[1]||'').toUpperCase())}</span>${catTag(x[4])}</span><span class="pp">${x[2]==null?'--':x[2]+'/'+x[3]}</span></div>`:'<div class="mv" style="color:#555">-----</div>').join('')
   :'<div class="mv" style="color:#888">No move data from the game yet.</div>';
  const line=m.nature?`<div class="mv tx" style="border:0"><span><span class="hl">${esc(m.nature.toUpperCase())}</span> nature${m.met?`, <span class="hl">${esc(m.met.toUpperCase())}</span> (met)`:''}.</span></div>`:'';
- $('p0').innerHTML=`<div class="strip">${strip}</div>
+ $('p0').innerHTML=`<button class="ptback" data-pback="1">◀ ALL SIX</button><div class="strip">${strip}</div>
  <div class="mid"><div class="frame info"><div class="hd tx"><span class="lv">Lv${m.level??''}</span><span>${esc(m.name)}</span>${gen(m.g)}${m.shiny?'<span class="shy">★</span>':''}${capped(m)?`<span class="capc">CAP ${OPTS.cap}</span>`:''}</div><div class="pic">${modelBox(m.row,m)}</div></div>
  <div class="rows">${row('HP',`<div class="hpw"><div class="hpl">HP</div><div class="trk"><div class="fill ${hc(p)}" style="width:${p}%"></div></div><span class="nums">${m.hp}/${m.max_hp}</span></div>`)}
  ${row('TYPE',types)}
@@ -696,7 +764,7 @@ function home(){
  ${SET.tips?`<div class="tipbar tx">${tipHtml()}</div>`:''}`;
  $('ph').classList.toggle('notip',!SET.tips);
 }
-$('ph').onclick=e=>{if(e.target.closest('[data-next]')){show(9);return}if(e.target.closest('.tipbar')){const tb=e.target.closest('.tipbar');if(tb.querySelector('.giftt')){ACAT=SUB.ac='REWARDS';subSave();show(8)}else if(tb.querySelector('.rumor'))mailSheet();else if(tb.querySelector('.almost'))show(8);else show(9);return}const s=e.target.closest('[data-slot]');if(s){sel=+s.dataset.slot;show(1);return}
+$('ph').onclick=e=>{if(e.target.closest('[data-next]')){show(9);return}if(e.target.closest('.tipbar')){const tb=e.target.closest('.tipbar');if(tb.querySelector('.giftt')){ACAT=SUB.ac='REWARDS';subSave();show(8)}else if(tb.querySelector('.rumor'))mailSheet();else if(tb.querySelector('.almost'))show(8);else show(9);return}const s=e.target.closest('[data-slot]');if(s){sel=+s.dataset.slot;PVIEW='one';show(1);return}
  if(e.target.closest('#yah')){viewPlace=null;mapAll=false;show(2);return}
  const g=e.target.closest('[data-go]');if(g){if(g.dataset.all)mapAll=true;show(+g.dataset.go)}};
 /* the tip bar: tips, and every third turn the achievements you are close to */
@@ -730,7 +798,7 @@ function dexGrid(){const g=$('dgrid');if(!g)return;const q=memoQ.trim().toLowerC
   &&(!memoType||(e.s!=='unk'&&DEX&&DEX[e.id]&&(DEX[e.id].t||[]).some(t=>String(t).toUpperCase()===memoType)))
   &&(!memoEm||(ENTX&&ENTX.wild&&(ENTX.wild[natNo(e.id)]||[]).length))&&(!memoG4||e.n>386));
  const qn=$('dqn');if(qn)qn.textContent=q||memoType||memoEm?list.length+' found':memoG4&&list.length?`${list.length} · No.${list[0].n}–${list[list.length-1].n}`:'';
- g.innerHTML=`${list.length?`<div class="grid">${list.map(e=>`<div class="ent ${e.s} tx" data-n="${e.id}" role="button" tabindex="0"><span class="ic">${pic(e)}</span>${e.s==='unk'?'':'<span class="mark"></span>'}<small>No.${String(e.n).padStart(3,'0')}</small><b>${esc(e.name)}</b></div>`).join('')}</div>`:`<div class="tx" style="padding:30px;font:700 28px var(--f);color:#888">${memoMode==='nat'&&!DEX?"Waiting for the game's data…":q||memoType||memoEm||memoG4?'Nothing matches.':'Nothing here yet.'}</div>`}`;
+ g.innerHTML=`${list.length?`<div class="grid">${list.map(e=>`<div class="ent ${e.s} tx" data-n="${e.id}" role="button" tabindex="0"><span class="ic">${e.id?pic({name:e.name})+bicon(e.id,false,e.pic):pic(e)}</span>${e.s==='unk'?'':'<span class="mark"></span>'}<small>No.${String(e.n).padStart(3,'0')}</small><b>${esc(e.name)}</b></div>`).join('')}</div>`:`<div class="tx" style="padding:30px;font:700 28px var(--f);color:#888">${memoMode==='nat'&&!DEX?"Waiting for the game's data…":q||memoType||memoEm||memoG4?'Nothing matches.':'Nothing here yet.'}</div>`}`;
 }
 const SN=['HP','ATTACK','DEFENSE','SP. ATK','SP. DEF','SPEED'],SC=['#ff5959','#f5ac78','#fae078','#9db7f5','#a7db8d','#fa92b2'];
 function info(id){ /* sample entries, or the live species from dex.js */
@@ -914,7 +982,7 @@ function settings(){const row=(k,t,sub,extra='')=>`<div class="setr"><div>${t}<s
  const prog=PRE&&PRE.total?`<div class="prog"><i style="width:${Math.min(100,PRE.done/PRE.total*100)}%"></i></div><small>${PRE.done} of ${PRE.total} made${SET.premake&&PRE.done<PRE.total?(PRE.quiet?' · making now':' · waits until you stand still in the field'):''}</small>`:'';
  const gh=t=>`<div class="sgh">${t}</div>`;
  const slotWhy=!SET.slot?'':!SLOT?'Waiting for the game…':SLOT.on?'On today: '+(SLOT.spots||[]).map((p,k)=>p&&p[0]?`${SPOTN[k]} ${natName(p[0])}, ${natName(p[1])}`:'').filter(Boolean).join(' · '):SLOT.why==='xg'?'Off on Pokémon XG (it has its own Poké Spots).':SLOT.why==='rom'?'Needs your GBA ROM (above).':SLOT.why==='story'?'Starts once you have dealt with the trouble at the lab.':'Waiting for the game…';
- const T1=`${gh('HOME &amp; PAGES')}${row('tips','Tips on the home screen','The tip bar at the bottom of the home screen.')}
+ const T1=`${KIT&&KIT.on?`${gh('TESTING')}<div class="setr"><div>Test kit<small>The developer menu is on. Story points, unlocks and Pokémon for testing, on a spare save.</small></div><button class="g3btn" data-kit="1">OPEN</button></div>`:''}${gh('HOME &amp; PAGES')}${row('tips','Tips on the home screen','The tip bar at the bottom of the home screen.')}
  <div class="setr"><div>Text size<small>Larger text for descriptions, tips and lists.</small></div><div class="seg3"><button class="${SET.big?'':'on'}" data-big="0">NORMAL</button><button class="${SET.big?'on':''}" data-big="1">LARGE</button></div></div>
  ${row('lite','Lighter companion','Saves battery: the bottom screen checks the game less often and makes Pokémon pictures more slowly. No 3D models made in the background.')}
  ${gh('BATTLE')}${row('hidebm','Hide the battle menu on the top screen','While this page is open, the game’s FIGHT / POKéMON menu isn’t drawn. The controller still works.')}
@@ -933,9 +1001,42 @@ function settings(){const row=(k,t,sub,extra='')=>`<div class="setr"><div>${t}<s
 $('p5').addEventListener('click',e=>{const st=e.target.closest('[data-stab]');if(st){stab=SUB.st=st.dataset.stab;subSave();settings();return}if(e.target.closest('[data-rom]')){try{XDNative.gba('rom')}catch(_){}return}
  const ic=e.target.closest('[data-icon]');if(ic){SET.icon=ic.dataset.icon;sendSettings();try{window.XDNative&&XDNative.icon&&XDNative.icon(SET.icon)}catch(_){}settings();return}
  const bg=e.target.closest('[data-big]');if(bg){SET.big=bg.dataset.big==='1';sendSettings();settings();return}
- const sh=e.target.closest('[data-sheet]');if(sh){sheet(sh.dataset.sheet);return}
+ const sh=e.target.closest('[data-sheet]');if(sh){sheet(sh.dataset.sheet);return}if(e.target.closest('[data-kit]')){kitSheet();return}
  const bk=e.target.closest('[data-bk]');if(bk){backup(bk.dataset.bk);return}const b=e.target.closest('[data-set]');if(!b)return;const k=b.dataset.set;SET[k]=!SET[k];sendSettings();settings();if(k==='tips')home()});
 sendSettings();
+/* ---- 0.5.0 test kit: only with the developer menu on (kit.js on); each button asks the game (companion_kit.txt) ---- */
+var KIT=null,KITN=0,KITLV=+(SUB.klv||30),KITSH=false,KITROW=0; /* var: settings() above may run first */
+const KSTORY=[['HQ Lab kidnapper',100],['Agate elder',270],['Cipher Lab',350],['Poké Spot dancer',480],['Pyrite agent',490],['Phenac Stadium',580],['The robot',680],['S.S. Libra',730],['Outskirt dancer',770],['Snagem Hideout','800','Groudon'],['Cipher Key Lair','860','Kyogre'],['Citadark admins',900],['Citadark trio',940],['The end',960,'Rayquaza, Ho-Oh']];
+const KLEVELS=[['Start',10],['HQ Lab',12],['Agate Village',15],['Cipher Lab',22],['Poké Spots',24],['Pyrite Town',26],['Phenac Stadium',30],['The robot',34],['S.S. Libra',36],['Outskirts',38],['Snagem Hideout',42],['Cipher Key Lair',46],['Citadark Isle',52],['The end',55],['Post-game',60],['Mt. Battle',70],['Max',100]];
+window.XDKit=o=>{if(!o)return;const was=KIT&&KIT.on;KIT=o;if(PAGES[cur]==='p5'&&!!o.on!==!!was)settings();if(document.querySelector('.sheet.kit'))kitSheet(true)};
+function kitAsk(line){KITN=Math.floor(Date.now()%1e9);try{window.XDNative&&XDNative.kit&&XDNative.kit(KITN+' '+line)}catch(_){}kitSheet(true)}
+function kitSheet(keep){const st=$('stage');const old=st.querySelector('.sheet');const top=keep&&old&&old.querySelector('.body')?old.querySelector('.body').scrollTop:0;if(old)old.remove();if(!KIT||!KIT.on)return;
+ const res=KIT.res&&KITN&&KIT.res.n===KITN?KIT.res:null;
+ const B=(attr,label,sub,on)=>`<button ${attr} class="${on?'on':''}">${label}${sub?`<small>${sub}</small>`:''}</button>`;
+ const sp=DEX?Object.values(DEX).filter(d=>d.n>0).sort((a,b)=>a.n-b.n||a.i-b.i):[];if(!KITROW&&sp.length)KITROW=sp[0].i;
+ const gift=KIT.gift|0,it=(KIT.items||[]),ic=KIT.icons||{};
+ const body=`<div class="kw">This changes the save that is loaded now. Use a spare save, and don’t save over your real one. Story jumps, Pokémon and gifts happen when you stand still in the field.</div>
+ <div class="kh">STORY POINT · now ${KIT.story|0}</div><div class="kb">${KSTORY.map(k=>B(`data-ks="${k[1]}"`,k[0],k[2]?'rumor: '+k[2]:'',(KIT.story|0)>=+k[1])).join('')}</div>
+ <div class="kh">UNLOCKS</div><div class="kb">${B('data-kv="mt100"','Mt. Battle 100','Jirachi')}${B('data-kv="caughtxd"','Catch all XD gives','Mew')}${['jirachi','mew','celebi'].map((g,k)=>B(`data-kv="forcegift ${g}"`,'Force '+g.toUpperCase(),'this session',(gift>>k)&1)).join('')}${gift?B('data-kv="forcegift off"','Gifts: off'):''}</div>
+ <div class="kh">RUMORS · this session</div><div class="kb">${['groudon','kyogre','rayquaza','hooh'].map(r=>B(`data-kv="forcerumor ${r}"`,r==='hooh'?'HO-OH':r.toUpperCase(),'at its Poké Spot',KIT.rumor===r)).join('')}${KIT.rumor?B('data-kv="forcerumor off"','Rumor: off'):''}</div>
+ <div class="kh">ADD A POKéMON · to your party (or PC)</div>
+ <div class="kr"><select id="kpk">${sp.map(d=>`<option value="${d.i}" ${d.i===KITROW?'selected':''}>No.${String(d.n).padStart(3,'0')} ${esc(d.name)}</option>`).join('')||'<option>Waiting for the game…</option>'}</select>
+ <select id="klv">${KLEVELS.map(l=>`<option value="${l[1]}" ${l[1]===KITLV?'selected':''}>${esc(l[0])} · Lv ${l[1]}</option>`).join('')}</select></div>
+ <div class="kb">${B('data-ksh="1"','★ Shiny','',KITSH)}${B('data-kgive="1"','ADD','moves for that level')}</div>
+ <div class="kh">GBA SLOT GUESTS · at that level</div><div class="kb">${['Ruby','Sapphire','Emerald','FireRed','LeafGreen'].map((g,k)=>B(`data-kg="${k}"`,g,'a guest')+B(`data-kg="${k}" data-kr="1"`,g+' ★','a rare guest')).join('')}</div>
+ <div class="kh">CHECKS</div><div class="kd">Box icons: <b>${ic.state===3?'done':ic.state===1?'reading…':ic.state===2?'archive not found':'not started'}</b> · ${ic.made|0} pictures, ${ic.failed|0} missing<br><small>${esc(ic.note||'')}</small><br>
+ Reward items found on your disc: <b>${it.filter(x=>x[1]).length} / ${it.length}</b><br>${it.map(x=>`<span class="${x[1]?'y':'n'}">${x[1]?'✓':'✗'} ${esc(x[1]?x[2]:x[0])}</span>`).join(' · ')}<br>
+ Last developer action: <b>${esc(KIT.last||'—')}</b></div>
+ <div class="kh">RESET</div><div class="kb">${B('data-kv="reset"','Gifts &amp; rewards again','this save, and overrides off')}</div>
+ ${res?`<div class="kres">${esc(res.msg)}</div>`:KITN?'<div class="kres">Waiting for you to stand still in the field…</div>':''}`;
+ st.insertAdjacentHTML('beforeend',`<div class="sheet fit kit"><h2>TEST KIT</h2><div class="sub">DEVELOPER MENU ON · 0.5.0</div><div class="body tx">${body}</div><div class="yn"><button data-shok="1">CLOSE</button></div></div>`);
+ if(top)st.querySelector('.sheet.kit .body').scrollTop=top}
+$('stage').addEventListener('click',e=>{if(!e.target.closest('.sheet.kit'))return;const t=e.target.closest('button');if(!t)return;
+ if(t.dataset.ks){kitAsk('story '+t.dataset.ks);return}if(t.dataset.kv){kitAsk(t.dataset.kv);return}
+ if(t.dataset.ksh){KITSH=!KITSH;kitSheet(true);return}
+ if(t.dataset.kgive){const r=+($('kpk')||{}).value||0;if(r)kitAsk(`give ${r} ${KITLV}${KITSH?' shiny':''}`);return}
+ if(t.dataset.kg){kitAsk(`guest ${t.dataset.kg} ${KITLV}${t.dataset.kr?' rare':''}`);return}});
+$('stage').addEventListener('change',e=>{if(e.target.id==='kpk')KITROW=+e.target.value;if(e.target.id==='klv'){KITLV=+e.target.value;SUB.klv=KITLV;subSave()}});
 /* ---- battle page (companion_battle.cpp): shows itself when a battle starts ---- */
 let BAT=null,BV='top',BPICK=null,BASK=null,BN=0,BMSG='',BCLS='',BEFORE=0;
 /* this turn: HP when the choice was made, compared while the game plays the turn out (battle.js has no move log) */
@@ -1094,15 +1195,15 @@ const unread=()=>mails().filter(r=>r.live&&!MREAD[r.id]).length;
 const giftReady=()=>REW&&REW.on?(REW.gifts||[]).filter(g=>g.ready&&!g.got):[];
 const giftOf=id=>REW&&REW.gifts?REW.gifts.find(g=>g.id===id):null;
 function mailUpdate(){const b=$('mailb');if(!b)return;b.classList.toggle('off',cur!==0||!mails().length);const n=unread();$('mailn').textContent=n||'';$('mailn').style.display=n?'':'none'}
-window.XDRewards=o=>{if(!o)return;const k=JSON.stringify(o);if(k===JSON.stringify(REW))return;REW=o;mailUpdate();if(PAGES[cur]==='p7')achv();if(PAGES[cur]==='ph')home();if(GIFTID&&document.querySelector('.sheet.mg'))giftSheet(GIFTID)};
+window.XDRewards=o=>{if(!o)return;const k=JSON.stringify(o);if(k===JSON.stringify(REW))return;REW=o;claimCheck();mailUpdate();if(PAGES[cur]==='p7')achv();if(PAGES[cur]==='ph')home();if(GIFTID&&document.querySelector('.sheet.mg'))giftSheet(GIFTID)};
 function mailSheet(){const L=mails();if(!L.length)return;const st=$('stage');let el=st.querySelector('.sheet');if(el)el.remove();const n=unread();
  const body=L.map(r=>{const R=RUMOR[r.id];return `<div class="mailhead"><div class="ic">✉</div><div><div class="who">DUKING</div><div class="when">Pyrite Town${r.caught?' · it was caught':''}</div></div></div><p>${esc(R.mail)}</p>${r.caught?'':`<div class="facts"><div class="k">WHERE</div><div class="v">${R.spot} Poké Spot</div><div class="k">NEEDS</div><div class="v">Poké Snacks on the spot</div><div class="k">LEVEL</div><div class="v">Around ${r.level}</div></div>`}`}).join('<hr class="mhr">');
- st.insertAdjacentHTML('beforeend',`<div class="sheet"><h2>P★DA MAIL</h2><div class="sub">RUMOR${L.length>1?'S':''}${n?' · '+n+' NEW':''}</div><div class="body tx">${body}</div><div class="yn"><button data-shok="1">CLOSE</button>${L.some(r=>r.live)?'<button class="y" data-mspot="1">SHOW SPOT</button>':''}</div></div>`);
+ st.insertAdjacentHTML('beforeend',`<div class="sheet fit"><h2>P★DA MAIL</h2><div class="sub">RUMOR${L.length>1?'S':''}${n?' · '+n+' NEW':''}</div><div class="body tx">${body}</div><div class="yn"><button data-shok="1">CLOSE</button>${L.some(r=>r.live)?'<button class="y" data-mspot="1">SHOW SPOT</button>':''}</div></div>`);
  for(const r of L)MREAD[r.id]=1;try{localStorage.setItem(K('xdmail'),JSON.stringify(MREAD))}catch(e){}mailUpdate()}
 function giftSheet(id){GIFTID=id;const g=giftOf(id),G=GIFT[id];const st=$('stage');let el=st.querySelector('.sheet');if(el)el.remove();if(!g||!G)return;
  const res=REW.res&&GIFTN&&REW.res.n===GIFTN?REW.res:null,busy=GIFTN&&!res;
  const note=res?`<p class="gres ${res.ok?'ok':''}">${esc(res.msg)}</p>`:busy?`<p class="gres">${esc(REW.wait||'Sending it to your game…')}</p>`:g.got?'<p class="gres ok">This save already received it.</p>':'';
- st.insertAdjacentHTML('beforeend',`<div class="sheet mg ${G.col}"><h2>MYSTERY GIFT</h2><div class="sub">ACHIEVEMENT REWARD</div><div class="body tx"><div class="gift"><div class="face"><img src="${FD}${g.row}_small.png" alt="" onerror="this.remove()"></div><div><div class="no">No. ${g.nat}</div><div class="nm">${G.name}</div><div class="types">${G.types.map(t=>`<span style="background:${t[1]}">${t[0]}</span>`).join('')}</div><div class="lv">Lv ${g.level} · ${G.kind}</div></div></div><div class="unlock"><b>UNLOCKED BY</b>${esc(G.why)}</div><p style="margin-top:16px">It goes to your party, or to your PC if your party is full. One per save file. Save your game afterwards to keep it.</p>${note}</div><div class="yn"><button data-shok="1">${res||g.got?'CLOSE':'LATER'}</button>${g.ready&&!g.got&&!busy?`<button class="y" data-gift="${id}">RECEIVE</button>`:''}</div></div>`)}
+ st.insertAdjacentHTML('beforeend',`<div class="sheet mg fit ${G.col}"><h2>MYSTERY GIFT</h2><div class="sub">ACHIEVEMENT REWARD</div><div class="body tx"><div class="gift"><div class="face">${bicon(g.row,false,FD+g.row+'_small.png')}</div><div><div class="no">No. ${g.nat}</div><div class="nm">${G.name}</div><div class="types">${G.types.map(t=>`<span style="background:${t[1]}">${t[0]}</span>`).join('')}</div><div class="lv">Lv ${g.level} · ${G.kind}</div></div></div><div class="unlock"><b>UNLOCKED BY</b>${esc(G.why)}</div><div class="ginfo"><div><b>⇣</b>To your party, or your PC if it’s full</div><div><b>1×</b>One per save file</div><div><b>✎</b>Save your game afterwards to keep it</div></div>${note}</div><div class="yn"><button data-shok="1">${res||g.got?'CLOSE':'LATER'}</button>${g.ready&&!g.got&&!busy?`<button class="y" data-gift="${id}">RECEIVE</button>`:''}</div></div>`)}
 $('stage').addEventListener('click',e=>{const gb=e.target.closest('[data-gift]');if(gb){GIFTN=Date.now();try{window.XDNative&&XDNative.gift&&XDNative.gift(gb.dataset.gift+','+GIFTN)}catch(_){}giftSheet(gb.dataset.gift);return}
  if(e.target.closest('[data-mspot]')){sheet(null);mapAll=true;viewPlace=null;show(2);return}
  const go=e.target.closest('[data-gopen]');if(go){GIFTN=0;giftSheet(go.dataset.gopen);return}
@@ -1197,6 +1298,15 @@ const ACH=(()=>{const L=[];const a=(id,cat,ic,t,d,need,src,sh,tag,when)=>L.push(
  a('cds','BATTLE','◎','Sim Master','Clear every Battle CD.',()=>GP(5)||50,()=>GP(4));
  a('bingo','BATTLE','#','Full House','Clear every Battle Bingo card.',()=>GP(7)||99,()=>GP(6));
  a('egg','ORRE','◇','Lucky Find','Finish the Lucky Egg quest.',1,()=>GP(8));
+ /* 0.5.0: the GBA game in the slot and its rumors (rewards.js guests), and a shiny */
+ const GU=k=>REW&&REW.on&&REW.guests?REW.guests[k]:null,rwOn=()=>!!(REW&&REW.on);
+ a('guest1','GBA SLOT','◇','Guest Star','Catch a guest from the GBA game in the slot.',1,()=>GU('all'),0,'',rwOn);
+ a('rare1','GBA SLOT','★','Rare Visitor','Catch a rare guest.',1,()=>GU('rare'),0,'',rwOn);
+ a('cart','GBA SLOT','■','Cartridge Complete','Catch every guest of one GBA game.',()=>{const b=GU('best');return b&&b[1]?b[1]:999},()=>{const b=GU('best');return b?b[0]:null},0,()=>{const b=GU('best');return b&&b[2]?b[2].toUpperCase():''},rwOn);
+ a('five','GBA SLOT','5','Five-Game Collector','Catch a guest from each of the five GBA games.',5,()=>GU('games'),0,'',rwOn);
+ a('rumor1','GBA SLOT','✉','Rumor Has It','Catch a legendary that a rumor told you about.',1,()=>GU('rumors'),0,'',rwOn);
+ a('rumor4','GBA SLOT','✉','Legend Chaser','Catch all four rumored legendaries.',4,()=>GU('rumors'),0,'',rwOn);
+ a('shiny','PARTY','✦','Lucky Star','Have a shiny Pokémon in your party.',1,()=>data.party&&data.party.length?data.party.filter(m=>m.shiny).length:null);
  a('xddex','POKéDEX','★','Orre Pokédex','Catch every Pokémon that Pokémon XD gives.',()=>{const g=giftOf('mew');return g&&g.need>0?g.need:999},()=>{const g=giftOf('mew');return g?g.have:null},0,'',()=>!!(REW&&REW.on));
  return L})();
 let AGOT=(()=>{try{return JSON.parse(localStorage.getItem(K('xdach'))||'{}')}catch(e){return{}}})(),ACAT=SUB.ac||'ALL',AQ=[],AFIRST=!Object.keys(AGOT).length;
@@ -1213,7 +1323,15 @@ function achv(){if(ACAT==='REWARDS'&&!(REW&&REW.on))ACAT='ALL';const AV=ACH.filt
  $('p7').innerHTML=`<div style="display:block"><div class="asum"><div class="big">${got.length}<small> / ${AV.length}</small></div><div class="bar"><div class="t"><i style="width:${got.length/AV.length*100}%"></i></div><div>${OPTS.more&&OPTS.shadows!==OPTS.base?`This game: ${OPTS.shadows} Shadow Pokémon in the story${OPTS.mt>0?`, ${OPTS.mt} on Mt. Battle`:''}`:'Unlocked as you play · kept on this device'}</div></div><div class="pts">${got.length*5} PTS</div></div>
  <div class="atabs">${cats.map(c=>`<button class="${c===ACAT?'on':''} ${c==='REWARDS'?'rw':''}" data-ac="${c}">${c==='REWARDS'?'🎁 REWARDS':c}</button>`).join('')}</div>
  ${ACAT==='REWARDS'?rewardsHtml():`<div class="alist">${list.map(x=>{const on=!!AGOT[x.id];let v=null;try{v=x.src()}catch(e){}const n=aneed(x);
-  return `<div class="ach ${on?'':'lock'} ${x.sh?'sh':''}"><div class="ic">${on?x.ic:'?'}</div><div class="tx"><h3>${esc(x.t)}${atxt(x.tag)?`<span class="atag">${esc(atxt(x.tag))}</span>`:''}</h3><p>${esc(atxt(x.d))}</p>${on?`<div class="d">UNLOCKED · ${fmt(AGOT[x.id])}</div>`:n>1&&v!==null&&n<999?`<div class="apg"><i style="width:${Math.min(100,v/n*100)}%"></i></div><div class="d" style="color:#9a9aa4">${Math.min(v,n)} / ${n}</div>`:''}</div>${GIFTACH[x.id]&&REW&&REW.on?'<span class="gt">🎁 GIFT</span>':''}</div>`}).join('')}</div>`}</div>`}
+  return `<div class="ach ${on?'':'lock'} ${x.sh?'sh':''}"><div class="ic">${on?x.ic:'?'}</div><div class="tx"><h3>${esc(x.t)}${atxt(x.tag)?`<span class="atag">${esc(atxt(x.tag))}</span>`:''}</h3><p>${esc(atxt(x.d))}</p>${on?`<div class="d">UNLOCKED · ${fmt(AGOT[x.id])}</div>`:n>1&&v!==null&&n<999?`<div class="apg"><i style="width:${Math.min(100,v/n*100)}%"></i></div><div class="d" style="color:#9a9aa4">${Math.min(v,n)} / ${n}</div>`:''}</div>${GIFTACH[x.id]&&REW&&REW.on?'<span class="gt">🎁 GIFT</span>':rwItem(x.id,on)}</div>`}).join('')}</div>`}</div>`}
+/* 0.5.0: item rewards (rewards.js items: [achievement, the game's item name, count, found on the disc, claimed by this save]) */
+const itemName=t=>/^TM\d/i.test(t)?t.toUpperCase():String(t).toLowerCase().replace(/(^|[\s-])(\S)/g,(m,a,b)=>a+b.toUpperCase()).replace(/^Pp /,'PP ').replace(/'S\b/,"'s");
+const rwOf=id=>REW&&REW.on&&REW.items?REW.items.find(r=>r[0]===id):null;
+function rwItem(id,on){const r=rwOf(id);if(!r||!r[3])return '';const what=itemName(r[1])+(r[2]>1?' ×'+r[2]:'');
+ return `<div class="rw2"><span class="it">🎁 ${esc(what)}</span>${r[4]?'<span class="ok">✓ CLAIMED</span>':on?`<button data-claim="${id}">CLAIM</button>`:''}</div>`}
+let CLAIMN=0,CLAIMT=0;
+function toast2(msg,ms){const st=$('stage');let el=st.querySelector('.toast2');if(!el){el=document.createElement('div');el.className='toast2 tx';st.appendChild(el)}el.textContent=msg;clearTimeout(CLAIMT);CLAIMT=setTimeout(()=>el.remove(),ms||4500)}
+function claimCheck(){if(!CLAIMN||!REW)return;const c=REW.claim;if(c&&c.n===CLAIMN){CLAIMN=0;toast2(c.msg,5000);if(PAGES[cur]==='p7')achv()}else if(REW.wait)toast2(REW.wait,4000)}
 /* a copy of the achievements (with trades and places visited) in the companion folder: back if this browser's storage is cleared */
 function keepAch(){try{window.XDNative&&XDNative.keep&&XDNative.keep(KEEPN,JSON.stringify({a:AGOT,t:+(localStorage.getItem(K('xdtrades'))||0),v:VISITED}))}catch(e){}}
 let KEPT=false;window.XDKeep=(n,o)=>{if(n!==KEEPN||!o||KEPT)return;KEPT=true;let add=0;
@@ -1221,7 +1339,7 @@ let KEPT=false;window.XDKeep=(n,o)=>{if(n!==KEEPN||!o||KEPT)return;KEPT=true;let
  try{if(add)localStorage.setItem(K('xdach'),JSON.stringify(AGOT));if(o.t>+(localStorage.getItem(K('xdtrades'))||0))localStorage.setItem(K('xdtrades'),String(o.t|0))}catch(e){}
  for(const v of (o.v||[]))if(typeof v==='string'&&!VISITED.some(x=>norm(x)===norm(v)))VISITED.push(v);try{localStorage.setItem(K('xdvisited'),JSON.stringify(VISITED))}catch(e){}
  if(add)AFIRST=false;keepAch();if(PAGES[cur]==='p7')achv()};
-$('p7').addEventListener('click',e=>{const b=e.target.closest('[data-ac]');if(b){ACAT=SUB.ac=b.dataset.ac;subSave();achv()}});
+$('p7').addEventListener('click',e=>{const cl=e.target.closest('[data-claim]');if(cl){CLAIMN=Date.now();try{window.XDNative&&XDNative.claim&&XDNative.claim(cl.dataset.claim+','+CLAIMN)}catch(_){}toast2('Sending it to your game…',4000);return}const b=e.target.closest('[data-ac]');if(b){ACAT=SUB.ac=b.dataset.ac;subSave();achv()}});
 setInterval(acheck,5000);
 function closeDex(){$('dexs').classList.remove('on');$('title').textContent=TITLES[cur];$('hb').classList.toggle('on',cur!==0)}
 /* search: the bottom screen gets no on-screen keyboard, so the page has its own letter pad */
@@ -1237,7 +1355,7 @@ function show(i){closeDex();kset(null);cur=(i+PAGES.length)%PAGES.length;bview(P
  try{localStorage.setItem('xdpage',cur)}catch(e){}}
 document.querySelectorAll('.pg').forEach(b=>b.onclick=()=>show(+b.dataset.p));
 $('pl').onclick=()=>show(cur-1);$('pr').onclick=()=>show(cur+1);$('hb').onclick=()=>show(0);$('gear').onclick=()=>show(6);$('troph').onclick=()=>show(8);$('mailb').onclick=()=>mailSheet();
-$('p0').onclick=e=>{const t=e.target.closest('[data-ptab]');if(t){ptab=SUB.pt=t.dataset.ptab;subSave();party();return}const s=e.target.closest('.slot');if(s){sel=+s.dataset.i;party()}};
+$('p0').onclick=e=>{const c=e.target.closest('[data-pcard]');if(c){sel=+c.dataset.pcard;PVIEW='one';party();return}if(e.target.closest('[data-pback]')){PVIEW='grid';party();return}const t=e.target.closest('[data-ptab]');if(t){ptab=SUB.pt=t.dataset.ptab;subSave();party();return}const s=e.target.closest('.slot');if(s){sel=+s.dataset.i;party()}};
 /* controller shortcuts from the app (Select held + B / L / R; XdActivity.java) */
 window.XDKey=k=>{if(k==='up'||k==='dn'||k==='lt'||k==='rt'){kmove(k);return}
  if(k==='a'){if(KF&&document.contains(KF)){const x=KF;x.click();setTimeout(()=>{if(!document.contains(x))KF=null},0)}else kmove('dn');return}
@@ -1269,7 +1387,7 @@ const load=(f,id)=>{const o=$(id);if(o)o.remove();const sc=document.createElemen
 if(location.protocol!=='https:'){
  load('party.js','feed');let pt=0;setInterval(()=>{if(!SET.lite||++pt%2===0)load('party.js','feed')},1000);
  load('entries.js','entf');load('keep_'+KEEPN+'.js','keepf');setTimeout(()=>{if(!KEPT){KEPT=true;keepAch()}},8000);
- const slow=()=>{load('rom.js','romf');if(!dexLoaded)load('dex.js','dexf');load('memo.js','memof');load('status.js','statf');load('models.js','modf');load('where.js','wheref');load('orre.js','orref');load('orre_map.js','omapf');load('items.js','itemsf');load('gba.js','gbaf');load('purify.js','purf');load('story.js','storyf');load('premake.js','pref');load('slot.js','slotf');load('rewards.js','rewf');load('opts.js','optf')};
+ const slow=()=>{load('rom.js','romf');if(!dexLoaded)load('dex.js','dexf');load('memo.js','memof');load('status.js','statf');load('models.js','modf');load('where.js','wheref');load('orre.js','orref');load('orre_map.js','omapf');load('items.js','itemsf');load('gba.js','gbaf');load('purify.js','purf');load('story.js','storyf');load('premake.js','pref');load('slot.js','slotf');load('rewards.js','rewf');load('kit.js','kitf');load('opts.js','optf')};
 /* battery: battle.js every 0.7 s around battles, otherwise every 1.4 s; the slow files pause while the screen is hidden */
 let bt=0;setInterval(()=>{bt++;if(data.in_battle||(BAT&&BAT.on)||bt%2===0)load('battle.js','batf')},700);slow();let st3=0;setInterval(()=>{if(!document.hidden&&(!SET.lite||++st3%2===0))slow()},3000);
 }

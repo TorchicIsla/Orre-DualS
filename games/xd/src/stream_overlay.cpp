@@ -72,6 +72,11 @@ int32_t windowGetActiveID(void);
 bool PortMenu_Active(void);
 bool PortMenu_Pending(void);
 bool PortXD_PcTradeBusy(void);
+bool PortXD_DevMenuOn(void);
+bool PortXD_DevKitAction(const char* action);
+const char* PortXD_DevMenuLastStatus(void);
+bool itemDataCheckValid(u16 id);
+int32_t heroItemAddItemDataId(void* hero, uint32_t item, uint32_t num, int32_t slot);
 uint16_t zokuseiBiosGetWazaJoutai(uint32_t id, uint32_t target);
 void PortXD_ScreenshotTo(void* hwnd, const char* folder, uint32_t field, uint32_t gameFrame);
 extern unsigned char xdExpLevelLimit;
@@ -1297,6 +1302,7 @@ struct RewardWorld {
   int game = -1; // kSlotGames index, -1: no GBA ROM picked
   std::map<int, u16> rowOf; // Pokedex number -> species row
   int rumor = -1;            // kRumors index of the live rumor (one game at a time: at most one)
+  bool force = false;        // the test kit forced that rumor (no game in the slot or story needed)
 };
 RewardWorld sWorld;
 
@@ -1336,14 +1342,120 @@ void XdGives(const RewardWorld& w, std::set<u16>& rows, std::vector<u16>& starte
   }
 }
 
-std::string sGiftResult;
+/* ---- achievement item rewards (0.5.0): CLAIM on the companion, the item goes to the Bag in the field, once per save ----
+   The items are found by their names on the player's disc (nothing of the game in the app). */
+struct ClaimDef {
+  const char* ach;  // the page's achievement id
+  const char* item; // the item's English name, compared letters and digits only
+  int count;
+};
+const ClaimDef kClaims[] = {
+    {"six", "Great Ball", 5},       {"snag5", "Nest Ball", 10},      {"snag10", "Ultra Ball", 5},      {"story3", "Poke Snack", 20},
+    {"visit10", "PP Up", 3},        {"colo1", "Scope Lens", 1},      {"snag25", "Ultra Ball", 10},     {"pur5", "Joy Scent", 5},
+    {"pur10", "Excite Scent", 5},   {"dex100S", "Great Ball", 10},   {"dex50B", "Net Ball", 10},       {"story7", "TM43", 1},
+    {"colo2", "Shell Bell", 1},     {"snag50", "Timer Ball", 10},    {"story11", "Ultra Ball", 10},    {"pur25", "Vivid Scent", 5},
+    {"lv50", "TM46", 1},            {"win50", "TM37", 1},            {"trade5", "TM07", 1},            {"storyend", "Master Ball", 1},
+    {"snag83", "Leftovers", 1},     {"dex100P", "TM21", 1},          {"dex200S", "Rare Candy", 3},     {"visitall", "TM28", 1},
+    {"item50", "Nugget", 3},        {"egg", "PP Max", 2},            {"lv100", "Rare Candy", 5},       {"win150", "Choice Band", 1},
+    {"colo3", "Lucky Egg", 1},      {"cds", "King's Rock", 1},       {"bingo", "Rare Candy", 3},       {"mtsnag", "Ultra Ball", 10},
+    {"mtpur", "Rare Candy", 3},     {"guest1", "Poke Snack", 10},    {"rare1", "Ultra Ball", 5},       {"cart", "Rare Candy", 3},
+    {"five", "PP Max", 3},          {"rumor1", "Timer Ball", 10},    {"rumor4", "Rare Candy", 5},      {"shiny", "Ultra Ball", 10},
+};
+constexpr int kClaimCount = static_cast<int>(sizeof kClaims / sizeof kClaims[0]);
+
+/* letters and digits only, upper case; "TM07" and "TM 7" both become "TM7" (é and other marks drop out on both sides) */
+std::string ItemKey(const std::string& name) {
+  std::string o;
+  for (size_t i = 0; i < name.size(); i++) {
+    const unsigned char c = static_cast<unsigned char>(name[i]);
+    if (c == 0xC3 && i + 1 < name.size() && (static_cast<unsigned char>(name[i + 1]) == 0xA9 || static_cast<unsigned char>(name[i + 1]) == 0x89)) {
+      o += 'E'; // é / É (POKé SNACK)
+      i++;
+    } else if (c < 0x80 && std::isalnum(c)) {
+      o += static_cast<char>(std::toupper(c));
+    }
+  }
+  if (o.size() > 2 && o[0] == 'T' && o[1] == 'M' && std::isdigit(static_cast<unsigned char>(o[2]))) {
+    size_t i = 2;
+    while (i + 1 < o.size() && o[i] == '0') i++;
+    o = "TM" + o.substr(i);
+  }
+  return o;
+}
+struct ItemFound {
+  u16 id = 0;
+  std::string name; // as the game writes it
+};
+std::map<std::string, ItemFound> sItemsByKey;
+bool sItemsRead = false;
+const ItemFound* FindItem(const char* english) {
+  if (!sItemsRead) {
+    int named = 0;
+    for (u16 i = 1; i < 0x400; i++) {
+      if (!itemDataCheckValid(i)) continue;
+      void* p = itemDataBiosGetPtr(i);
+      const u32 key = p != nullptr ? itemDataBiosGetName(p) : 0;
+      if (key == 0) continue;
+      const std::string name = Utf8Of(GSmsgGetGSchar(key));
+      if (name.empty()) continue;
+      named++;
+      const std::string k = ItemKey(name);
+      if (!k.empty() && !sItemsByKey.count(k)) sItemsByKey[k] = ItemFound{i, name};
+    }
+    sItemsRead = named > 50; // the game's text not loaded yet: try again later
+    if (!sItemsRead) sItemsByKey.clear();
+  }
+  const auto it = sItemsByKey.find(ItemKey(english));
+  return it != sItemsByKey.end() ? &it->second : nullptr;
+}
+
+/* which rewards this save has claimed: achievement ids, kept with the save */
+std::set<std::string> sClaimed;
+struct ClaimsSaveExt {
+  ClaimsSaveExt() {
+    xd::saveext::Handler h;
+    h.name = "companion_claims";
+    h.version = 1;
+    h.required = false;
+    h.save = [] {
+      std::string t;
+      for (const std::string& id : sClaimed) t += (t.empty() ? "" : ",") + id;
+      return std::vector<uint8_t>(t.begin(), t.end());
+    };
+    h.load = [](const uint8_t* d, size_t n, uint16_t v) {
+      if (v != 1 || n > 4096) return false;
+      sClaimed.clear();
+      std::string id;
+      for (size_t i = 0; i <= n; i++) {
+        const char c = i < n ? static_cast<char>(d[i]) : ',';
+        if (c == ',') {
+          if (!id.empty()) sClaimed.insert(id);
+          id.clear();
+        } else if (std::isalnum(static_cast<unsigned char>(c)) && id.size() < 16) {
+          id += c;
+        }
+      }
+      return true;
+    };
+    h.reset = [] { sClaimed.clear(); };
+    xd::saveext::Register(h);
+  }
+} sClaimsSaveExt;
+
+/* the test kit's overrides (this session only, never saved): gifts as if unlocked, one rumor forced live */
+uint8_t sKitGift = 0;
+int sKitRumor = -1;
+bool sSlotNow = false, sRewardsNow = false;
+
+std::string sGiftResult, sClaimResult;
 void RewardsTick(int tick, bool quiet) {
   std::error_code ec;
-  const fs::path req = sFolder / "companion_gift.txt";
-  const bool due = tick % 300 == 140; // 440 and 1040: just before SlotTick (450 of each 600)
+  const fs::path req = sFolder / "companion_gift.txt", claimReq = sFolder / "companion_claim.txt";
+  const bool due = tick % 300 == 140 || sRewardsNow; // 440 and 1040: just before SlotTick (450 of each 600)
   if (!due && tick % 30 != 11) return;
-  const bool asked = fs::exists(req, ec);
-  if (!due && !asked) return;
+  const bool asked = fs::exists(req, ec), claimAsked = fs::exists(claimReq, ec);
+  if (!due && !asked && !claimAsked) return;
+  sRewardsNow = false;
   if (floordata == nullptr || GSfloorGetCurrent() == 0 || pokemon_data == nullptr || pokemon_data_number == nullptr) return;
   RewardWorld w;
   w.ok = true;
@@ -1388,8 +1500,9 @@ void RewardsTick(int tick, bool quiet) {
     const RumorDef& r = kRumors[k];
     const bool story = PortXD_StoryStep(r.step, nullptr, nullptr) == 1 && (!r.birds || birds >= 3);
     const bool got = hasCaught(r.nat);
-    const bool live = !w.xg && w.setting && w.boss && w.game == r.game && story && !got && w.rowOf.count(r.nat) != 0;
-    if (live) w.rumor = k;
+    const bool forced = sKitRumor == k && !w.xg && !got && w.rowOf.count(r.nat) != 0;
+    const bool live = forced || (!w.xg && w.setting && w.boss && w.game == r.game && story && !got && w.rowOf.count(r.nat) != 0);
+    if (live) w.rumor = k, w.force = forced;
     rumors += std::string(k ? "," : "") + "{\"id\":\"" + r.id + "\",\"nat\":" + JNum(r.nat) + ",\"row\":" + JNum(w.rowOf.count(r.nat) ? w.rowOf[r.nat] : 0) +
               ",\"game\":\"" + kSlotGames[r.game].name + "\",\"spot\":" + JNum(r.spot) + ",\"level\":" + JNum(r.level) + ",\"story\":" + (story ? "1" : "0") +
               ",\"birds\":" + JNum(r.birds ? birds : -1) + ",\"live\":" + (live ? "1" : "0") + ",\"caught\":" + (got ? "1" : "0") + "}";
@@ -1407,7 +1520,7 @@ void RewardsTick(int tick, bool quiet) {
   const int shadowAll = (v[2] > 0 ? v[2] : 0) + (mtAll > 0 ? mtAll : 0), shadowPur = (v[3] > 0 ? v[3] : 0) + (mtAll > 0 ? mtPur : 0);
   const int have[3] = {v[12] == 1 ? 1 : 0, mewHave, shadowPur}, need[3] = {1, mewNeed, shadowAll};
   bool ready[3];
-  for (int k = 0; k < 3; k++) ready[k] = !w.xg && need[k] > 0 && have[k] >= need[k];
+  for (int k = 0; k < 3; k++) ready[k] = !w.xg && ((need[k] > 0 && have[k] >= need[k]) || ((sKitGift >> k) & 1));
   /* a gift the page asked for: given only in the field (no battle, menu or message box) */
   std::string wait;
   if (asked) {
@@ -1447,6 +1560,71 @@ void RewardsTick(int tick, bool quiet) {
       sGiftResult = "{\"n\":" + std::to_string(nonce) + ",\"ok\":" + (ok ? "1" : "0") + ",\"msg\":" + JsonString(msg) + "}";
     }
   }
+  /* an item reward the page asked for: in the field, like the gifts; the page only offers it once the achievement is unlocked */
+  if (claimAsked) {
+    std::string line;
+    {
+      std::ifstream f(claimReq);
+      std::getline(f, line);
+    }
+    char id[20] = {};
+    long nonce = 0;
+    const bool parsed = std::sscanf(line.c_str(), "%16[a-z0-9],%ld", id, &nonce) == 2;
+    const bool safe = quiet && windowGetActiveID() == 0 && !PortMenu_Active() && !PortMenu_Pending() && !PortXD_PcTradeBusy();
+    int k = -1;
+    for (int i = 0; i < kClaimCount && parsed; i++)
+      if (std::strcmp(id, kClaims[i].ach) == 0) k = i;
+    const ItemFound* item = k >= 0 ? FindItem(kClaims[k].item) : nullptr;
+    std::string msg;
+    bool ok = false, done = true;
+    if (k < 0) msg = "That reward request could not be read.";
+    else if (w.xg) msg = "Rewards are off on Pokémon XG.";
+    else if (sClaimed.count(kClaims[k].ach)) msg = "This save already claimed it.";
+    else if (item == nullptr) msg = "This game has no item called " + std::string(kClaims[k].item) + ".";
+    else if (!safe) done = false, wait = "Waiting for you to stand still in the field…";
+    else {
+      const int32_t left = heroItemAddItemDataId(nullptr, item->id, static_cast<uint32_t>(kClaims[k].count), -1);
+      ok = left == 0;
+      if (ok) sClaimed.insert(kClaims[k].ach);
+      const std::string what = (kClaims[k].count > 1 ? std::to_string(kClaims[k].count) + " × " : std::string()) + item->name;
+      msg = ok ? what + " went to your Bag. Save your game to keep it."
+            : left > 0 ? "Your Bag has no room for " + what + ". Make some room, then try again."
+                       : "The game could not give " + item->name + ".";
+      std::fprintf(stderr, "[companion] reward %s: %s x%d %s (%d left)\n", kClaims[k].ach, item->name.c_str(), kClaims[k].count, ok ? "given" : "not given", left);
+    }
+    if (done) {
+      fs::remove(claimReq, ec);
+      sClaimResult = "{\"n\":" + std::to_string(nonce) + ",\"ok\":" + (ok ? "1" : "0") + ",\"msg\":" + JsonString(msg) + "}";
+    }
+  }
+  std::string items;
+  for (int k = 0; k < kClaimCount; k++) {
+    const ItemFound* item = FindItem(kClaims[k].item);
+    items += std::string(k ? "," : "") + "[\"" + kClaims[k].ach + "\"," + JsonString(item != nullptr ? item->name : std::string(kClaims[k].item)) + "," +
+             JNum(kClaims[k].count) + "," + (item != nullptr ? "1" : "0") + "," + (sClaimed.count(kClaims[k].ach) ? "1" : "0") + "]";
+  }
+  /* the GBA guests caught (for the slot achievements): in all, rare ones, games with one, and the most complete game */
+  int guestAll = 0, guestRare = 0, gamesWith = 0, bestHave = 0, bestNeed = 0, bestGame = -1;
+  for (int g = 0; g < 5; g++) {
+    int have = 0, need = 0;
+    for (int sp = 0; sp < 3; sp++)
+      for (int x : kSlotGames[g].spots[sp]) {
+        if (x == 0) break;
+        const int nat = x % R_;
+        if (!w.rowOf.count(nat)) continue;
+        need++;
+        if (!hasCaught(nat)) continue;
+        have++;
+        guestAll++;
+        guestRare += x >= R_ ? 1 : 0;
+      }
+    gamesWith += have > 0 ? 1 : 0;
+    if (need > 0 && (bestGame < 0 || have * bestNeed > bestHave * need)) bestHave = have, bestNeed = need, bestGame = g;
+  }
+  int rumorsCaught = 0;
+  for (const RumorDef& r : kRumors) rumorsCaught += hasCaught(r.nat) ? 1 : 0;
+  const std::string guests = "{\"all\":" + JNum(guestAll) + ",\"rare\":" + JNum(guestRare) + ",\"games\":" + JNum(gamesWith) + ",\"best\":[" + JNum(bestHave) + "," +
+                             JNum(bestNeed) + "," + JsonString(bestGame >= 0 ? kSlotGames[bestGame].name : "") + "],\"rumors\":" + JNum(rumorsCaught) + "}";
   std::string gifts;
   for (int k = 0; k < 3; k++)
     gifts += std::string(k ? "," : "") + "{\"id\":\"" + kGifts[k].id + "\",\"nat\":" + JNum(kGifts[k].nat) +
@@ -1456,13 +1634,15 @@ void RewardsTick(int tick, bool quiet) {
   sWorld = w;
   const std::string t = "window.XDRewards&&XDRewards({\"on\":" + std::string(w.xg ? "0" : "1") + ",\"slot\":" + JsonString(w.game >= 0 ? kSlotGames[w.game].name : "") +
                         ",\"setting\":" + (w.setting ? "1" : "0") + ",\"gifts\":[" + gifts + "],\"rumors\":[" + rumors + "],\"wait\":" + JsonString(wait) +
-                        ",\"res\":" + (sGiftResult.empty() ? "null" : sGiftResult) + "});\n";
+                        ",\"res\":" + (sGiftResult.empty() ? "null" : sGiftResult) + ",\"items\":[" + items + "],\"claim\":" +
+                        (sClaimResult.empty() ? "null" : sClaimResult) + ",\"guests\":" + guests + ",\"test\":" + (sKitGift || sKitRumor >= 0 ? "1" : "0") + "});\n";
   static std::string last;
   if (t != last && WriteWhole(sFolder / "rewards.js", t)) last = t;
 }
 
 void SlotTick(int tick) {
-  if (tick % 600 != 450 || PortXD_SpotGuestRows() != 2 || !sWorld.ok) return;
+  if ((tick % 600 != 450 && !sSlotNow) || PortXD_SpotGuestRows() != 2 || !sWorld.ok) return;
+  sSlotNow = false;
   static std::vector<u32> original[3];
   static u8 guestLv[3][2][2];
   static bool haveLv[3] = {false, false, false};
@@ -1520,7 +1700,7 @@ void SlotTick(int tick) {
         pick[0] = rare[h % rare.size()];
       }
     }
-    const bool rumorHere = on && w.rumor >= 0 && kRumors[w.rumor].spot == sp;
+    const bool rumorHere = (on || w.force) && w.rumor >= 0 && kRumors[w.rumor].spot == sp;
     const bool live = on && pick[0] != 0;
     u32 total = 0;
     for (u32 p : original[sp]) total += p;
@@ -1567,6 +1747,197 @@ void SlotTick(int tick) {
                         JNum(rumorNat) + "]});\n";
   static std::string last;
   if (t != last && WriteWhole(sFolder / "slot.js", t)) last = t;
+}
+/* ---- XD's own PC-box icons (0.5.0), read from the player's disc: poke_dance.fsys, one file per picture (normal and shiny,
+   cgData.pokebodyId), a 64 x 192 texture of three 64 x 64 frames. Written as faces/<row>_icon.png and <row>_icon_shiny.png
+   for the companion's party, Strategy Memo and Mystery Gift screens. Nothing of the game in the app. */
+struct IconState {
+  int state = 0; // 0 not tried, 1 open, 2 no archive, 3 done
+  std::vector<uint8_t> bytes;
+  FsysArchive fsys{};
+  u16 next = 1;
+  int made = 0, have = 0, failed = 0;
+  std::string note;
+};
+IconState sIcons;
+bool BoxIconFile(u32 bodyId, std::vector<uint8_t>& rgba, int& w, int& h) {
+  IconState& st = sIcons;
+  for (int pass = 0; pass < 3; pass++) {
+    for (uint32_t i = 0; i < st.fsys.count; i++) {
+      FsysEntry e;
+      if (!Fsys_Entry(&st.fsys, i, &e)) continue;
+      const bool match = pass == 0 ? e.id == bodyId : pass == 1 ? e.id == (bodyId >> 16) : (e.id & 0xFFFF) == (bodyId & 0xFFFF);
+      if (!match) continue;
+      uint32_t size = 0;
+      uint8_t* data = Fsys_Extract(&st.fsys, i, &size);
+      if (data == nullptr) continue;
+      bool ok = size > 0xA0 + 0x80 && xd::kit2::DecodeTexture(data + 0xA0, size - 0xA0, rgba, w, h); // the texture sits at 0xA0 in each file
+      if (!ok || w <= 0 || h != 3 * w) ok = xd::kit2::DecodeTexture(data, size, rgba, w, h) && w > 0 && h == 3 * w;
+      std::free(data);
+      if (ok) return true;
+    }
+  }
+  return false;
+}
+void IconsTick() {
+  IconState& st = sIcons;
+  if (st.state >= 2 || pokemon_data == nullptr || pokemon_data_number == nullptr || *pokemon_data_number < 2) return;
+  if (st.state == 0) {
+    st.bytes = xd::kit2::DiscFile("poke_dance.fsys");
+    st.state = !st.bytes.empty() && Fsys_Open(st.bytes.data(), st.bytes.size(), &st.fsys) ? 1 : 2;
+    st.note = st.state == 1 ? "poke_dance.fsys: " + std::to_string(st.fsys.count) + " files" : "poke_dance.fsys could not be read";
+    std::fprintf(stderr, "[companion] box icons: %s\n", st.note.c_str());
+    if (st.state != 1) return;
+    std::error_code ec;
+    fs::create_directories(sFolder / FacesDir(), ec);
+  }
+  for (int n = 0; n < 3 && st.next < *pokemon_data_number && st.next < 0x2000; n++, st.next++) {
+    const u16 row = st.next;
+    for (int k = 0; k < 2; k++) {
+      const u32 bodyId = pokemon_data[row].cgData[k].pokebodyId;
+      if (bodyId == 0) continue;
+      const fs::path to = sFolder / FacesDir() / (std::to_string(row) + (k ? "_icon_shiny.png" : "_icon.png"));
+      std::error_code ec;
+      if (fs::exists(to, ec)) {
+        st.have++;
+        continue;
+      }
+      std::vector<uint8_t> rgba;
+      int w = 0, h = 0;
+      if (BoxIconFile(bodyId, rgba, w, h) && engine::hdtex::WritePngRgba(to, static_cast<uint32_t>(w), static_cast<uint32_t>(h), rgba.data())) {
+        st.made++;
+      } else if (++st.failed == 1) {
+        char b[64];
+        std::snprintf(b, sizeof b, "; first miss: row %u picture %08x", static_cast<unsigned>(row), static_cast<unsigned>(bodyId));
+        st.note += b;
+      }
+    }
+  }
+  if (st.next >= *pokemon_data_number || st.next >= 0x2000) {
+    st.state = 3;
+    std::fprintf(stderr, "[companion] box icons: %d made, %d already there, %d not found (%s)\n", st.made, st.have, st.failed, st.note.c_str());
+  }
+}
+
+/* ---- the test kit (0.5.0): a TEST page on the companion, only with the developer menu on (system.dev_menu). It changes the
+   loaded save through the developer menu's own actions (story points, flags, Pokemon), so test on a spare save. The gift and
+   rumor overrides last this session only. companion_kit.txt: "nonce verb args"; kit.js tells the page. */
+std::string sKitResult;
+void KitTick(int tick, bool quiet) {
+  std::error_code ec;
+  const fs::path req = sFolder / "companion_kit.txt";
+  const bool dev = PortXD_DevMenuOn();
+  if (tick % 30 == 17 && fs::exists(req, ec)) {
+    std::string line;
+    {
+      std::ifstream f(req);
+      std::getline(f, line);
+    }
+    char verb[16] = {}, a[16] = {}, b[16] = {}, c[16] = {};
+    long nonce = 0;
+    const int got = std::sscanf(line.c_str(), "%ld %15s %15s %15s %15s", &nonce, verb, a, b, c);
+    const bool safe = quiet && windowGetActiveID() == 0 && !PortMenu_Active() && !PortMenu_Pending() && !PortXD_PcTradeBusy() &&
+                      floordata != nullptr && GSfloorGetCurrent() != 0;
+    const std::string v = got >= 2 ? verb : "";
+    const bool field = v == "story" || v == "mt100" || v == "caughtxd" || v == "give" || v == "guest";
+    std::string msg;
+    bool ok = false, done = true;
+    const auto send = [&](const std::string& action) {
+      ok = PortXD_DevKitAction(action.c_str());
+      if (!ok) msg = "The developer menu is off.";
+    };
+    if (!dev) msg = "Turn the developer menu on first (Settings ▸ System).";
+    else if (got < 2) msg = "That test request could not be read.";
+    else if (field && !safe) done = false;
+    else if (v == "story") {
+      const long after = std::strtol(a, nullptr, 10);
+      if (after < 0 || after > 2000) msg = "No such story point.";
+      else send("kstory " + std::to_string(after)), msg = ok ? "Story point sent to the game. The map reloads there." : msg;
+      sRewardsNow = sSlotNow = true;
+    } else if (v == "mt100") {
+      send("flag 1469 1");
+      if (ok) msg = "Mt. Battle's 100 in one run: marked done.";
+      sRewardsNow = true;
+    } else if (v == "caughtxd") {
+      std::set<u16> rows;
+      std::vector<u16> starters;
+      XdGives(sWorld, rows, starters);
+      if (!starters.empty()) rows.insert(starters[0]);
+      std::string action = "caughtlist";
+      for (u16 r : rows) action += " " + std::to_string(r);
+      if (rows.empty()) msg = "The game's lists aren't read yet. Try again in a moment.";
+      else send(action), msg = ok ? std::to_string(rows.size()) + " species marked caught (every Pokémon XD gives)." : msg;
+      sRewardsNow = true;
+    } else if (v == "give" || v == "guest") {
+      long row = std::strtol(a, nullptr, 10), level = std::strtol(b, nullptr, 10);
+      const bool shiny = std::strcmp(c, "shiny") == 0;
+      if (v == "guest") { // a guest of that game: "guest <game 0-4> <level> [rare]"
+        const long g = row;
+        row = 0;
+        for (int sp = 0; sp < 3 && g >= 0 && g < 5 && row == 0; sp++)
+          for (int x : kSlotGames[g].spots[sp]) {
+            if (x == 0) break;
+            if ((x >= R_) != (std::strcmp(c, "rare") == 0)) continue; // "rare": a rare guest
+            const auto it = sWorld.rowOf.find(x % R_);
+            if (it != sWorld.rowOf.end() && !xd::pokedex::Player().caught.count(it->second)) { row = it->second; break; }
+          }
+        if (row == 0) msg = "Every guest of that kind is already caught (or the game isn't read yet).";
+      }
+      if (row > 0 && (row >= static_cast<long>(*pokemon_data_number) || level < 1 || level > 100)) msg = "No such Pokémon or level.", row = 0;
+      if (row > 0) {
+        send("give " + std::to_string(row) + " " + std::to_string(level) + (v == "give" && shiny ? " shiny" : " normal"));
+        if (ok) msg = "Sent to the game: to your party, or your PC if the party is full.";
+      }
+      sRewardsNow = true;
+    } else if (v == "forcegift") {
+      const std::string id = a;
+      sKitGift = id == "off" ? 0 : static_cast<uint8_t>(sKitGift | (id == "jirachi" ? 1 : id == "mew" ? 2 : id == "celebi" ? 4 : 0));
+      ok = true, msg = id == "off" ? "Gift overrides off." : "That gift counts as unlocked this session.";
+      sRewardsNow = true;
+    } else if (v == "forcerumor") {
+      const std::string id = a;
+      sKitRumor = -1;
+      for (int k = 0; k < 4; k++)
+        if (id == kRumors[k].id) sKitRumor = k;
+      ok = true, msg = sKitRumor >= 0 ? std::string("The ") + kRumors[sKitRumor].id + " rumor is live at its Poké Spot this session." : "Rumor override off.";
+      sRewardsNow = sSlotNow = true;
+    } else if (v == "reset") {
+      sGiftsGot = 0;
+      sClaimed.clear();
+      sKitGift = 0, sKitRumor = -1;
+      ok = true, msg = "This save's gifts and rewards can be received again (save the game to keep that). Overrides off.";
+      sRewardsNow = sSlotNow = true;
+    } else {
+      msg = "Unknown test request.";
+    }
+    if (done) {
+      fs::remove(req, ec);
+      sKitResult = "{\"n\":" + std::to_string(nonce) + ",\"ok\":" + (ok ? "1" : "0") + ",\"msg\":" + JsonString(msg) + "}";
+      std::fprintf(stderr, "[companion] test kit: %s -> %s\n", line.c_str(), msg.c_str());
+    }
+  }
+  if (tick % 60 != 23) return;
+  std::string t = "window.XDKit&&XDKit({\"on\":" + std::string(dev ? "1" : "0");
+  if (dev) {
+    unsigned story = 0;
+    PortXD_StoryStep(0, nullptr, &story);
+    std::string items;
+    for (int k = 0; k < kClaimCount; k++) {
+      bool seen = false;
+      for (int j = 0; j < k && !seen; j++) seen = std::strcmp(kClaims[j].item, kClaims[k].item) == 0;
+      if (seen) continue;
+      const ItemFound* it = FindItem(kClaims[k].item);
+      items += std::string(items.empty() ? "" : ",") + "[" + JsonString(kClaims[k].item) + "," + (it ? "1" : "0") + "," + JsonString(it ? it->name : std::string()) + "]";
+    }
+    const char* last = PortXD_DevMenuLastStatus();
+    t += ",\"story\":" + JNum(static_cast<int>(story)) + ",\"icons\":{\"state\":" + JNum(sIcons.state) + ",\"made\":" + JNum(sIcons.made + sIcons.have) +
+         ",\"failed\":" + JNum(sIcons.failed) + ",\"note\":" + JsonString(sIcons.note) + "},\"items\":[" + items + "],\"gift\":" + JNum(sKitGift) +
+         ",\"rumor\":" + JsonString(sKitRumor >= 0 ? kRumors[sKitRumor].id : "") + ",\"last\":" + JsonString(last ? last : "") +
+         ",\"res\":" + (sKitResult.empty() ? "null" : sKitResult);
+  }
+  t += "});\n";
+  static std::string lastT;
+  if (t != lastT && WriteWhole(sFolder / "kit.js", t)) lastT = t;
 }
 void CompanionLive(int tick) {
   const int floor = floordata != nullptr ? static_cast<int>(GSfloorGetCurrent()) : 0;
@@ -1616,7 +1987,9 @@ void CompanionLive(int tick) {
     }
   }
   PortXD_CompanionBattle(sFolder.string().c_str(), tick); // battle page (companion_battle.cpp)
-  RewardsTick(tick, quiet); // rumors and Mystery Gifts (rewards.js, companion_gift.txt)
+  KitTick(tick, quiet);     // the test kit (developer menu on only): before the rewards, which it can ask to run now
+  RewardsTick(tick, quiet); // rumors, Mystery Gifts and item rewards (rewards.js, companion_gift.txt, companion_claim.txt)
+  IconsTick();              // the box icons from the disc, a few per frame until all are written
   SlotTick(tick);
   /* Companion setting "make every Pokemon's 3D model": a still pose for each species, one at a time while quiet */
   static bool premake = false;

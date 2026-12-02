@@ -4,6 +4,8 @@ The version is in `DS_VERSION`. Each push to `dual-screen` builds that version; 
 
 ## v0.5.7.3
 ### Fixed
+- **Unown around Orre:** you can run from an Unown battle (it used the Poké Spot battle setup, which has CALL instead of RUN).
+- **Bottom screen battle buttons:** the fourth button now says what the game's menu says, RUN or CALL (it showed RUN in battles where the game had CALL).
 - **Unown around Orre:** the A Unown came out as a random letter (its letter's value was 0, which the battle treats as "pick one yourself"). Every letter now comes out right, and the rest of the Unown (nature, gender) varies like a real wild one.
 
 ## v0.5.7.2

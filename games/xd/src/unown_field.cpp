@@ -292,6 +292,16 @@ extern "C" void PortXD_UnownSetScale(int tenths) {
   sRescale = true;
 }
 extern "C" int PortXD_UnownScaleTenths(void) { return static_cast<int>(std::lround(sScale * 10.f)); }
+/* Run in an Unown battle. Its battle uses the Cave Poké Spot's setup, and XD's Poké Spot battles have no RUN: the menu's
+   fourth button is CALL there. The run check (fightFloor_GetFightKindNigeruFlag, read by the battle menu in fightMenu.cpp and
+   fightFloor.cpp, both outside its own file) is wrapped at link time (CMake: -Wl,--wrap) to say yes during our battle. */
+#if !defined(_MSC_VER) && !defined(__APPLE__)
+extern "C" uint8_t __real_fightFloor_GetFightKindNigeruFlag(void* floor);
+extern "C" uint8_t __wrap_fightFloor_GetFightKindNigeruFlag(void* floor) {
+  if (S.inBattle) return 1;
+  return __real_fightFloor_GetFightKindNigeruFlag(floor);
+}
+#endif
 extern "C" int PortXD_UnownOn(void) { return On() ? 1 : 0; }
 /* the letter (0 A .. 25 Z, 26 !, 27 ?) a personality value gives */
 extern "C" int PortXD_UnownLetterOf(uint32_t rnd) {

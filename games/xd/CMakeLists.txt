@@ -1310,6 +1310,7 @@ if (NOT MSVC)
   endif ()
   if (NOT APPLE)
     target_link_options(xd PRIVATE -Wl,--wrap=aurora_imgui_add_texture)
+    target_link_options(xd PRIVATE -Wl,--wrap=fightFloor_GetFightKindNigeruFlag) # src/unown_field.cpp: RUN in an Unown battle
   endif ()
   endif ()
 endif ()

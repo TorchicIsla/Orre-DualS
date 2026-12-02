@@ -31,6 +31,7 @@
 #include "savestate_features.h"
 
 extern "C" {
+uint8_t fightFloor_GetFightKindNigeruFlag(void* floor); /* 1: this battle can be run from (the menu shows RUN) */
 void PortVideo_SetFrameDrawer(void (*draw)());
 void PortMenu_PictureRect(float* x, float* y, float* scale);
 float PortXD_GameTextWidth(const char* text, float scale);
@@ -404,7 +405,9 @@ extern "C" void PortXD_CompanionBattle(const char* dirText, int tick) {
             std::lock_guard<std::mutex> l(sSignLock);
             sSignName = MonText(p);
           }
-      t += ",\"run\":" + std::to_string(reinterpret_cast<const uint8_t*>(w->params[0])[0x16]);
+      /* the fourth button is RUN when the battle's kind allows running, else CALL (the menu's own byte here, 0x16, is the
+         other way round, and showed RUN where the game showed CALL) */
+      t += ",\"run\":" + std::to_string(fightFloor_GetFightKindNigeruFlag(nullptr) == 1 ? 1 : 0);
     }
     t += ",\"ask\":" + std::to_string(ask) + ",\"ours\":[";
     for (uint16_t i = 0, n = 0; i < nOurs && i < 8; i++) {

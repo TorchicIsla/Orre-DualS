@@ -2114,6 +2114,10 @@ void MapStart() {
     if (done.count(id) || std::find(mr.rooms.begin(), mr.rooms.end(), id) != mr.rooms.end() || std::find(last.begin(), last.end(), id) != last.end()) continue;
     (id == 0x0D || id == 0x24 ? last : mr.rooms).push_back(id);
   }
+  /* 0.5.8 legendaries in the field: the rest of Agate Village (the Relic Stone) and the walkable floors of Realgam Tower;
+     the other rooms they may use (Pyrite, Gateon, Phenac, Outskirt, Cipher Lab, Citadark, the Poké Spots) are Unown rooms */
+  for (uint32_t id : {0x7Du, 0x7Eu, 0x7Fu, 0x80u, 0x81u, 0x82u, 0x83u, 0x85u, 0x86u, 0x87u, 0x39u, 0x3Au, 0x3Bu, 0x3Cu, 0x3Du})
+    if (!done.count(id) && std::find(mr.rooms.begin(), mr.rooms.end(), id) == mr.rooms.end()) mr.rooms.push_back(id);
   std::sort(last.begin(), last.end(), [](uint32_t a, uint32_t b) { return a == 0x24 && b != 0x24; });  // the S.S. Libra, then Mt. Battle
   mr.rooms.insert(mr.rooms.end(), last.begin(), last.end());
   mr.mapped = static_cast<int>(done.size());

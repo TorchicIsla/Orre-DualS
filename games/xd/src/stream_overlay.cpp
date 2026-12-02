@@ -73,6 +73,8 @@ int32_t windowGetActiveID(void);
 bool PortMenu_Active(void);
 bool PortMenu_Pending(void);
 bool PortXD_DevMenuOn(void);
+void* floorDataBiosGetPtr(uint32_t key);
+int32_t floorDataBiosGetPosListData(uint32_t idx, float* pos, float* angle);
 bool PortXD_DevKitAction(const char* action);
 const char* PortXD_DevMenuLastStatus(void);
 bool itemDataCheckValid(u16 id);
@@ -1822,8 +1824,109 @@ void IconsTick() {
 /* ---- the test kit (0.5.0): a TEST page on the companion, only with the developer menu on (system.dev_menu). It changes the
    loaded save through the developer menu's own actions (story points, flags, Pokemon), so test on a spare save. The gift and
    rumor overrides last this session only. companion_kit.txt: "nonce verb args"; kit.js tells the page. */
+/* ---- the test kit's room survey (overworld Unown spots, 2026-12): warps through the rooms of the areas below, one by one,
+   and notes each room's entrances (position and facing) as the game lists them. Spots for the Unown are picked from these.
+   The notes go to survey.js (the page adds them to SAVE A REPORT) and to the log as "[survey]". */
+struct SurveyState {
+  bool on = false;
+  std::vector<uint32_t> rooms;
+  size_t next = 0;
+  uint32_t waiting = 0, home = 0;
+  int since = 0, wait = 0;
+  std::string text;
+  bool written = true;
+};
+SurveyState sSurvey;
+const char* const kSurveyAreas[] = {"outskirt", "hq lab", "gateon", "agate", "cipher lab", "pyrite", "pok", "mt. battle", "phenac",
+                                    "libra", "kaminko", "snagem", "realgam", "key lair", "colosseum", "citadark"};
+std::string Lower(std::string t) {
+  for (char& c : t) c = static_cast<char>(std::tolower(static_cast<unsigned char>(c)));
+  return t;
+}
+void SurveyNote(const std::string& line) {
+  sSurvey.text += line + "\n";
+  sSurvey.written = false;
+  std::fprintf(stderr, "[survey] %s\n", line.c_str());
+}
+void SurveyStart() {
+  SurveyState& sv = sSurvey;
+  sv = SurveyState{};
+  sv.home = static_cast<uint32_t>(GSfloorGetCurrent());
+  std::string all;
+  for (uint32_t id = 1; id < 0x400; id++) {
+    const uint8_t* fd = static_cast<const uint8_t*>(floorDataBiosGetPtr(id));
+    if (fd == nullptr) continue;
+    const u32 key = floorGetPlaceName(id);
+    const std::string place = key != 0 ? Utf8Of(GSmsgGetGSchar(key)) : std::string();
+    char b[96];
+    std::snprintf(b, sizeof b, "room 0x%X area %u kind %u: ", id, fd[0], fd[1]);
+    all += b + (place.empty() ? std::string("-") : place) + "\n";
+    const std::string low = Lower(place);
+    for (const char* a : kSurveyAreas)
+      if (!place.empty() && low.find(a) != std::string::npos) {
+        sv.rooms.push_back(id);
+        break;
+      }
+  }
+  sv.on = !sv.rooms.empty();
+  sv.text = "ROOMS\n" + all + "SURVEY (" + std::to_string(sv.rooms.size()) + " rooms)\n";
+  sv.written = false;
+  std::fprintf(stderr, "[survey] %zu rooms to visit, starting from 0x%X\n", sv.rooms.size(), static_cast<unsigned>(sv.home));
+}
+/* each frame while on: warp to the next room, wait for it (up to 10 s), note its entrances, go on; at the end, home */
+void SurveyTick(int tick) {
+  SurveyState& sv = sSurvey;
+  if (!sv.written && tick % 30 == 29) {
+    std::string t = "window.XDSurvey&&XDSurvey(" + JsonString(sv.text) + "," + (sv.on ? "1" : "0") + "," + JNum(static_cast<int>(sv.next)) + "," +
+                    JNum(static_cast<int>(sv.rooms.size())) + ");\n";
+    if (WriteWhole(sFolder / "survey.js", t)) sv.written = true;
+  }
+  if (!sv.on) return;
+  if (fightIsFight() != 0) {
+    SurveyNote("stopped: a battle started");
+    sv.on = false;
+    return;
+  }
+  const uint32_t cur = static_cast<uint32_t>(GSfloorGetCurrent());
+  if (sv.waiting == 0) {
+    if (sv.next >= sv.rooms.size()) {
+      SurveyNote("done");
+      sv.on = false;
+      if (sv.home != 0) PortXD_DevKitAction(("warp " + std::to_string(sv.home) + " 0").c_str());
+      return;
+    }
+    sv.waiting = sv.rooms[sv.next++];
+    sv.since = 0, sv.wait = 0;
+    if (!PortXD_DevKitAction(("warp " + std::to_string(sv.waiting) + " 0").c_str())) {
+      SurveyNote("stopped: the developer menu is off");
+      sv.on = false;
+    }
+    return;
+  }
+  sv.wait++;
+  sv.since = cur == sv.waiting ? sv.since + 1 : 0;
+  if (sv.since >= 90) { // in the room for 1.5 s: note its entrances
+    const u32 key = floorGetPlaceName(cur);
+    std::string line = "0x" + [&] { char b[12]; std::snprintf(b, sizeof b, "%X", static_cast<unsigned>(cur)); return std::string(b); }() + " " +
+                       (key != 0 ? Utf8Of(GSmsgGetGSchar(key)) : std::string("-")) + ":";
+    for (uint32_t i = 0; i < 64; i++) {
+      float pos[3] = {}, ang = 0.f;
+      if (!floorDataBiosGetPosListData(i, pos, &ang)) break;
+      char b[80];
+      std::snprintf(b, sizeof b, " [%u %.1f %.1f %.1f %.2f]", static_cast<unsigned>(i), pos[0], pos[1], pos[2], ang);
+      line += b;
+    }
+    SurveyNote(line);
+    sv.waiting = 0;
+  } else if (sv.wait > 600) {
+    SurveyNote("0x" + [&] { char b[12]; std::snprintf(b, sizeof b, "%X", static_cast<unsigned>(sv.waiting)); return std::string(b); }() + " skipped (no warp in 10 s)");
+    sv.waiting = 0;
+  }
+}
+
 std::string sKitResult;
 void KitTick(int tick, bool quiet) {
+  SurveyTick(tick);
   std::error_code ec;
   const fs::path req = sFolder / "companion_kit.txt";
   const bool dev = PortXD_DevMenuOn();
@@ -1839,7 +1942,7 @@ void KitTick(int tick, bool quiet) {
     const bool safe = quiet && windowGetActiveID() == 0 && !PortMenu_Active() && !PortMenu_Pending() && !PortXD_PcTradeBusy() &&
                       floordata != nullptr && GSfloorGetCurrent() != 0;
     const std::string v = got >= 2 ? verb : "";
-    const bool field = v == "story" || v == "mt100" || v == "caughtxd" || v == "give" || v == "guest" || v == "fieldmon" || v == "unown";
+    const bool field = v == "survey" || v == "story" || v == "mt100" || v == "caughtxd" || v == "give" || v == "guest" || v == "fieldmon" || v == "unown";
     std::string msg;
     bool ok = false, done = true;
     const auto send = [&](const std::string& action) {
@@ -1889,6 +1992,9 @@ void KitTick(int tick, bool quiet) {
         if (ok) msg = "Sent to the game: to your party, or your PC if the party is full.";
       }
       sRewardsNow = true;
+    } else if (v == "survey") {
+      if (std::strcmp(a, "stop") == 0) sSurvey.on = false, ok = true, msg = "Survey stopped.";
+      else SurveyStart(), ok = sSurvey.on, msg = ok ? "Survey started: " + std::to_string(sSurvey.rooms.size()) + " rooms, about " + std::to_string(sSurvey.rooms.size() * 3 / 60 + 1) + " min. Don't touch the controls; it comes back here at the end." : "No rooms found for the survey.";
     } else if (v == "fieldmon" || v == "unown") {
       /* the field Pokemon test (overworld Unown research): "unown <letter 0-27> <scale x10>", "fieldmon <row> <scale x10>",
          "fieldmon 0" removes it */

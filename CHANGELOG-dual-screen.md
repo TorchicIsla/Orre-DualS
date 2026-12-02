@@ -2,6 +2,10 @@
 
 The version is in `DS_VERSION`. Each push to `dual-screen` builds that version; its section below becomes the release notes on GitHub. Raise the version for a new release; a rebuild of the same version replaces that release's APK.
 
+## v0.5.1
+### New
+- **Developer menu switch** in ⚙ DATA: turns on the test kit and the game's developer tools from the companion (Android has no launcher). Takes effect the next time you start the game; runs that use it are marked as cheats.
+
 ## v0.5.0
 
 ### New

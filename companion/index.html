@@ -573,7 +573,7 @@ div.bc.off{opacity:.38}
 <script src="sample.js" onerror="0"></script>
 <script>
 {
-const VER='0.5.0',BLD='';
+const VER='0.5.1',BLD='';
 /* Pokémon XD or Pokémon XG (the game says which): each keeps its own achievements, places, trades and made faces */
 const ED=(()=>{try{return localStorage.getItem('xded')==='xg'?'xg':'xd'}catch(e){return 'xd'}})(),K=k=>ED==='xg'?k+'_xg':k,FD=ED==='xg'?'faces_xg/':'faces/',KEEPN=ED==='xg'?'achxg':'ach';
 function edition(ed){if(ed!=='xg'&&ed!=='xd'||ed===ED)return false;try{localStorage.setItem('xded',ed);if(localStorage.getItem('xded')!==ed)return false}catch(e){return false}location.reload();return true}
@@ -989,26 +989,28 @@ function settings(){const row=(k,t,sub,extra='')=>`<div class="setr"><div>${t}<s
  ${SET.hidebm?row('bsign','Sign on the top screen','“Choose on the bottom screen” while you choose; it slides down after 3 seconds.'):''}
  ${gh('3D MODELS')}${row('premake','Make every Pokémon’s 3D model','A still pose for all 386, made while you stand still in the field (20–30 minutes). The Pokédex then shows each model at once.',prog)}
  ${row('autoplay','Play idle animations right away','Models move without tapping ▶ PLAY. Each takes a moment the first time.')}`;
- const T2=`${gh('GBA ROM')}<div class="setr"><div>Pokédex entries<small>${ENT?`From your Pokémon ${esc((ENTX&&ENTX.game)||'Emerald')} ROM: ${Object.keys(ENT).length} entries.`:ROMST&&!ROMST.ok?esc(ROMST.msg||'That ROM could not be read.'):'Pick your own Pokémon Emerald, Ruby, Sapphire, FireRed or LeafGreen ROM (.gba). It is read once for the entries and not kept.'}</small></div><button class="g3btn" data-rom="1">${ENT?'CHANGE ROM':'CHOOSE ROM'}</button></div>
+ const devNext=KIT?!!KIT.next:false,devNow=KIT?!!KIT.on:false;
+ const devRow=`${gh('TESTING')}<div class="setr"><div>Developer menu<small>For testing: the companion's test kit and the game's developer tools. Runs that use it are marked as cheats. ${devNext!==devNow?`<b style="color:#ffd84a">Restart the game to turn it ${devNext?'on':'off'}.</b>`:'Takes effect the next time you start the game.'}</small></div><button class="sw ${devNext?'on':''}" data-devmenu="1" aria-pressed="${devNext}"></button></div>`;
+ const T2=`${devRow}${gh('GBA ROM')}<div class="setr"><div>Pokédex entries<small>${ENT?`From your Pokémon ${esc((ENTX&&ENTX.game)||'Emerald')} ROM: ${Object.keys(ENT).length} entries.`:ROMST&&!ROMST.ok?esc(ROMST.msg||'That ROM could not be read.'):'Pick your own Pokémon Emerald, Ruby, Sapphire, FireRed or LeafGreen ROM (.gba). It is read once for the entries and not kept.'}</small></div><button class="g3btn" data-rom="1">${ENT?'CHANGE ROM':'CHOOSE ROM'}</button></div>
  ${row('slot','GBA game in the slot','Like a GBA game in the slot: each Poké Spot gets two Pokémon from the game whose ROM you picked above (Ruby, Sapphire, Emerald, FireRed or LeafGreen), ones Pokémon XD doesn’t give. New every day; rare ones now and then. It also lets rumors reach you.',slotWhy?`<small style="color:#ffd84a">${esc(slotWhy)}</small>`:'')}
  ${gh('YOUR DATA')}<div class="setr"><div>Backup<small>${esc(BKMSG||'Settings, achievements, places visited and trades, in one file you can keep or move to another device.')}</small></div><div class="two2"><button class="g3btn" data-bk="save">BACKUP</button><button class="g3btn" data-bk="load">RESTORE</button></div></div>`;
  const T3=`${gh('APP ICON')}<div class="setr"><div>Home-screen icon<small>The launcher may take a few seconds to show it. On some phones the home-screen shortcut has to be added again.</small></div></div>
  <div class="icons">${ICONS.map(i=>`<button class="ico ${SET.icon===i[0]?'on':''}" data-icon="${i[0]}"><img src="${i[2]}" alt=""><span>${i[1].toUpperCase()}</span></button>`).join('')}</div>
  ${gh('ABOUT')}<div class="setr"><div>What’s new in v${VER}<small>This version’s changes.</small></div><button class="g3btn" data-sheet="new">OPEN</button></div>
  <div class="setr"><div>Credits &amp; notice<small>Who made what this is built on, and what is and isn’t included.</small></div><button class="g3btn" data-sheet="credits">OPEN</button></div>
- <div class="verl"><span>ORRE DS v${VER}${BLD?' · build '+BLD:''} · companion page 21</span><span>Status screen: tap the ball 3 times</span></div>`;
+ <div class="verl"><span>ORRE DS v${VER}${BLD?' · build '+BLD:''} · companion page 22</span><span>Status screen: tap the ball 3 times</span></div>`;
  $('p5').innerHTML=`<div class="ptw"><div class="mtabs">${[['companion','COMPANION'],['data','DATA'],['about','ABOUT']].map(t=>`<button class="${stab===t[0]?'on':''}" data-stab="${t[0]}">${t[1]}</button>`).join('')}</div>${memo('',stab==='data'?T2:stab==='about'?T3:T1,'mtabbed')}</div>`}
 $('p5').addEventListener('click',e=>{const st=e.target.closest('[data-stab]');if(st){stab=SUB.st=st.dataset.stab;subSave();settings();return}if(e.target.closest('[data-rom]')){try{XDNative.gba('rom')}catch(_){}return}
  const ic=e.target.closest('[data-icon]');if(ic){SET.icon=ic.dataset.icon;sendSettings();try{window.XDNative&&XDNative.icon&&XDNative.icon(SET.icon)}catch(_){}settings();return}
  const bg=e.target.closest('[data-big]');if(bg){SET.big=bg.dataset.big==='1';sendSettings();settings();return}
- const sh=e.target.closest('[data-sheet]');if(sh){sheet(sh.dataset.sheet);return}if(e.target.closest('[data-kit]')){kitSheet();return}
+ const sh=e.target.closest('[data-sheet]');if(sh){sheet(sh.dataset.sheet);return}if(e.target.closest('[data-kit]')){kitSheet();return}const dm=e.target.closest('[data-devmenu]');if(dm){const on=!(KIT&&KIT.next);if(KIT)KIT.next=on?1:0;try{window.XDNative&&XDNative.devMenu&&XDNative.devMenu(on)}catch(_){}settings();return}
  const bk=e.target.closest('[data-bk]');if(bk){backup(bk.dataset.bk);return}const b=e.target.closest('[data-set]');if(!b)return;const k=b.dataset.set;SET[k]=!SET[k];sendSettings();settings();if(k==='tips')home()});
 sendSettings();
 /* ---- 0.5.0 test kit: only with the developer menu on (kit.js on); each button asks the game (companion_kit.txt) ---- */
 var KIT=null,KITN=0,KITLV=+(SUB.klv||30),KITSH=false,KITROW=0; /* var: settings() above may run first */
 const KSTORY=[['HQ Lab kidnapper',100],['Agate elder',270],['Cipher Lab',350],['Poké Spot dancer',480],['Pyrite agent',490],['Phenac Stadium',580],['The robot',680],['S.S. Libra',730],['Outskirt dancer',770],['Snagem Hideout','800','Groudon'],['Cipher Key Lair','860','Kyogre'],['Citadark admins',900],['Citadark trio',940],['The end',960,'Rayquaza, Ho-Oh']];
 const KLEVELS=[['Start',10],['HQ Lab',12],['Agate Village',15],['Cipher Lab',22],['Poké Spots',24],['Pyrite Town',26],['Phenac Stadium',30],['The robot',34],['S.S. Libra',36],['Outskirts',38],['Snagem Hideout',42],['Cipher Key Lair',46],['Citadark Isle',52],['The end',55],['Post-game',60],['Mt. Battle',70],['Max',100]];
-window.XDKit=o=>{if(!o)return;const was=KIT&&KIT.on;KIT=o;if(PAGES[cur]==='p5'&&!!o.on!==!!was)settings();if(document.querySelector('.sheet.kit'))kitSheet(true)};
+window.XDKit=o=>{if(!o)return;const was=KIT?(KIT.on?1:0)+(KIT.next?2:0):-1;KIT=o;if(PAGES[cur]==='p5'&&(o.on?1:0)+(o.next?2:0)!==was)settings();if(document.querySelector('.sheet.kit'))kitSheet(true)};
 function kitAsk(line){KITN=Math.floor(Date.now()%1e9);try{window.XDNative&&XDNative.kit&&XDNative.kit(KITN+' '+line)}catch(_){}kitSheet(true)}
 function kitSheet(keep){const st=$('stage');const old=st.querySelector('.sheet');const top=keep&&old&&old.querySelector('.body')?old.querySelector('.body').scrollTop:0;if(old)old.remove();if(!KIT||!KIT.on)return;
  const res=KIT.res&&KITN&&KIT.res.n===KITN?KIT.res:null;
@@ -1391,7 +1393,7 @@ if(location.protocol!=='https:'){
 /* battery: battle.js every 0.7 s around battles, otherwise every 1.4 s; the slow files pause while the screen is hidden */
 let bt=0;setInterval(()=>{bt++;if(data.in_battle||(BAT&&BAT.on)||bt%2===0)load('battle.js','batf')},700);slow();let st3=0;setInterval(()=>{if(!document.hidden&&(!SET.lite||++st3%2===0))slow()},3000);
 }
-function statusText(){return 'Companion status (tap the ball 3 times to close)\npage: companion-21 · v'+VER+(BLD?' build '+BLD:'')+'\n\n'+(STATUS?JSON.stringify(STATUS,null,1):'status.js not written yet')+'\n\ndex: '+(dexLoaded?Object.keys(DEX).length+' species, '+Object.values(DEX).filter(d=>d.n>=1&&d.n<=386&&!(d.mv||[]).length).length+' without level-up moves':'not loaded')+'\nentries: '+(ENT?Object.keys(ENT).length+' (Emerald ROM)':ROMST&&!ROMST.ok?'ROM refused: '+ROMST.msg:'none')+'\nmemo: '+data.memo.length+' entries\npieces: '+PIECES+'\npage errors: '+(PERR.length?'\n '+PERR.join('\n '):'none')}
+function statusText(){return 'Companion status (tap the ball 3 times to close)\npage: companion-22 · v'+VER+(BLD?' build '+BLD:'')+'\n\n'+(STATUS?JSON.stringify(STATUS,null,1):'status.js not written yet')+'\n\ndex: '+(dexLoaded?Object.keys(DEX).length+' species, '+Object.values(DEX).filter(d=>d.n>=1&&d.n<=386&&!(d.mv||[]).length).length+' without level-up moves':'not loaded')+'\nentries: '+(ENT?Object.keys(ENT).length+' (Emerald ROM)':ROMST&&!ROMST.ok?'ROM refused: '+ROMST.msg:'none')+'\nmemo: '+data.memo.length+' entries\npieces: '+PIECES+'\npage errors: '+(PERR.length?'\n '+PERR.join('\n '):'none')}
 let taps=0;$('ball').onclick=()=>{if(++taps<3)return setTimeout(()=>taps=0,900);taps=0;const p=$('stat');
  if(p.classList.toggle('on')){p.innerHTML='<button class="rep" data-rep="1">SAVE A REPORT</button>';p.append(document.createTextNode(statusText()))}};
 $('stat').addEventListener('click',e=>{if(!e.target.closest('[data-rep]'))return;let extra='';try{extra='\n\nsettings: '+JSON.stringify(SET)+'\nachievements: '+Object.keys(AGOT).length+'\nbattle: '+JSON.stringify(BAT||null).slice(0,3000)+'\ngba: '+(GBA?JSON.stringify({game:GBA.game,err:GBA.err||'',res:GBA.res||null}):'none')}catch(x){}

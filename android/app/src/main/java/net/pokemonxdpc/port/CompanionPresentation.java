@@ -141,6 +141,12 @@ final class CompanionPresentation extends Presentation {
             writeRequest("companion_kit.txt", line);
         }
 
+        /** The Developer menu switch: settings.ini's system.dev_menu for the next start (companion_devmenu.txt). */
+        @JavascriptInterface
+        public void devMenu(boolean on) {
+            writeRequest("companion_devmenu.txt", on ? "1" : "0");
+        }
+
         private void writeRequest(String name, String line) {
             java.io.File tmp = new java.io.File(folder, name + ".part");
             try (java.io.FileOutputStream out = new java.io.FileOutputStream(tmp)) {

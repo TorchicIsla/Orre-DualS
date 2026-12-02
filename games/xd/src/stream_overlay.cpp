@@ -1846,7 +1846,7 @@ void KitTick(int tick, bool quiet) {
       ok = PortXD_DevKitAction(action.c_str());
       if (!ok) msg = "The developer menu is off.";
     };
-    if (!dev) msg = "Turn the developer menu on first (Settings ▸ System).";
+    if (!dev) msg = "Turn on ⚙ DATA ▸ Developer menu, then restart the game.";
     else if (got < 2) msg = "That test request could not be read.";
     else if (field && !safe) done = false;
     else if (v == "story") {
@@ -1916,8 +1916,24 @@ void KitTick(int tick, bool quiet) {
       std::fprintf(stderr, "[companion] test kit: %s -> %s\n", line.c_str(), msg.c_str());
     }
   }
+  /* the companion's Developer menu switch (⚙ DATA): settings.ini's system.dev_menu, for the next start (Android has no launcher) */
+  const fs::path devReq = sFolder / "companion_devmenu.txt";
+  if (tick % 30 == 19 && fs::exists(devReq, ec)) {
+    std::string want;
+    {
+      std::ifstream f(devReq);
+      std::getline(f, want);
+    }
+    fs::remove(devReq, ec);
+    engine::settings::Registry& reg = engine::settings::Global();
+    const bool set = reg.SetBool("system.dev_menu", want == "1");
+    const xd::SettingsSave saved = set ? xd::SaveSettings(reg) : xd::SettingsSave::Failed;
+    std::fprintf(stderr, "[companion] developer menu %s for the next start: %s\n", want == "1" ? "on" : "off",
+                 !set ? "not allowed here" : saved == xd::SettingsSave::Failed ? "settings.ini not written" : "saved");
+  }
   if (tick % 60 != 23) return;
-  std::string t = "window.XDKit&&XDKit({\"on\":" + std::string(dev ? "1" : "0");
+  const bool devNext = engine::settings::Global().Bool("system.dev_menu").Get();
+  std::string t = "window.XDKit&&XDKit({\"on\":" + std::string(dev ? "1" : "0") + ",\"next\":" + (devNext ? "1" : "0");
   if (dev) {
     unsigned story = 0;
     PortXD_StoryStep(0, nullptr, &story);
@@ -2438,7 +2454,7 @@ void CompanionStatus(int tick, bool dexDone, int nextFace) {
     faces = sSmallHave.size();
   }
   const bool data = pokemon_data != nullptr && pokemon_data_number != nullptr;
-  std::string t = "window.XDStatus&&XDStatus({\"build\":\"companion-21\",\"game_data\":" + std::string(data ? "1" : "0") +
+  std::string t = "window.XDStatus&&XDStatus({\"build\":\"companion-22\",\"game_data\":" + std::string(data ? "1" : "0") +
                   ",\"in_game\":" + (floordata != nullptr && GSfloorGetCurrent() != 0 ? "1" : "0") + ",\"disc_face\":" + JNum(sDiscFaceState) +
                   ",\"faces\":" + JNum(static_cast<int>(faces)) + ",\"next_face\":" + JNum(nextFace) + ",\"rows\":" + JNum(data ? *pokemon_data_number : 0) +
                   ",\"poke_face\":" + (poke_face != nullptr ? "1" : "0") + ",\"pieces\":" + (fs::exists(sFolder / "ui" / "hp2.png", ec) ? "1" : "0") +

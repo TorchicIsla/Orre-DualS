@@ -1837,8 +1837,8 @@ struct SurveyState {
   bool written = true;
 };
 SurveyState sSurvey;
-const char* const kSurveyAreas[] = {"outskirt", "hq lab", "gateon", "agate", "cipher lab", "pyrite", "pok", "mt. battle", "phenac",
-                                    "libra", "kaminko", "snagem", "realgam", "key lair", "colosseum", "citadark"};
+const char* const kSurveyAreas[] = {"outskirt", "hq lab", "gateon", "agate", "cipher lab", "pyrite", "rock", "oasis", "cave",
+                                    "mt. battle", "phenac", "libra", "kaminko", "snagem", "realgam", "key lair", "colosseum", "citadark"};
 std::string Lower(std::string t) {
   for (char& c : t) c = static_cast<char>(std::tolower(static_cast<unsigned char>(c)));
   return t;
@@ -1862,6 +1862,8 @@ void SurveyStart() {
     std::snprintf(b, sizeof b, "room 0x%X area %u kind %u: ", id, fd[0], fd[1]);
     all += b + (place.empty() ? std::string("-") : place) + "\n";
     const std::string low = Lower(place);
+    /* kind 1 = the rooms you walk in; kind 2 are scene rooms (story events), left out, except the Orre Colosseum */
+    if (fd[1] != 1 && low.find("colosseum") == std::string::npos) continue;
     for (const char* a : kSurveyAreas)
       if (!place.empty() && low.find(a) != std::string::npos) {
         sv.rooms.push_back(id);
@@ -1876,9 +1878,9 @@ void SurveyStart() {
 /* each frame while on: warp to the next room, wait for it (up to 10 s), note its entrances, go on; at the end, home */
 void SurveyTick(int tick) {
   SurveyState& sv = sSurvey;
-  if (!sv.written && tick % 30 == 29) {
+  if ((!sv.written || (sv.on && tick % 60 == 29)) && tick % 30 == 29) {
     std::string t = "window.XDSurvey&&XDSurvey(" + JsonString(sv.text) + "," + (sv.on ? "1" : "0") + "," + JNum(static_cast<int>(sv.next)) + "," +
-                    JNum(static_cast<int>(sv.rooms.size())) + ");\n";
+                    JNum(static_cast<int>(sv.rooms.size())) + "," + JNum(static_cast<int>(sv.waiting)) + "," + JNum(sv.wait / 60) + ");\n";
     if (WriteWhole(sFolder / "survey.js", t)) sv.written = true;
   }
   if (!sv.on) return;
@@ -1918,8 +1920,9 @@ void SurveyTick(int tick) {
     }
     SurveyNote(line);
     sv.waiting = 0;
-  } else if (sv.wait > 600) {
-    SurveyNote("0x" + [&] { char b[12]; std::snprintf(b, sizeof b, "%X", static_cast<unsigned>(sv.waiting)); return std::string(b); }() + " skipped (no warp in 10 s)");
+  } else if (sv.wait > 360) {
+    SurveyNote("0x" + [&] { char b[12]; std::snprintf(b, sizeof b, "%X", static_cast<unsigned>(sv.waiting)); return std::string(b); }() + " skipped (no warp in 6 s; now in 0x" +
+               [&] { char b[12]; std::snprintf(b, sizeof b, "%X", static_cast<unsigned>(cur)); return std::string(b); }() + ")");
     sv.waiting = 0;
   }
 }

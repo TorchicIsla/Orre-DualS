@@ -2,6 +2,10 @@
 
 The version is in `DS_VERSION`. Each push to `dual-screen` builds that version; its section below becomes the release notes on GitHub. Raise the version for a new release; a rebuild of the same version replaces that release's APK.
 
+## v0.5.4
+### Changed
+- **Test kit: ROOM SURVEY** visits only the rooms you walk in (story-scene rooms left out), skips a room after 6 seconds, and shows which room it waits for.
+
 ## v0.5.3
 ### New
 - **Test kit: ROOM SURVEY** (developer menu on only): warps through the rooms of the planned overworld Unown areas and notes their entrances, for picking the Unown's spots. The notes go into SAVE A REPORT.

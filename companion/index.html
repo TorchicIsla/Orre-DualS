@@ -578,7 +578,7 @@ body.bounce .bx .bi img{animation-name:bif4;animation-duration:.88s}
 <script src="sample.js" onerror="0"></script>
 <script>
 {
-const VER='0.5.3',BLD='';
+const VER='0.5.4',BLD='';
 /* Pokémon XD or Pokémon XG (the game says which): each keeps its own achievements, places, trades and made faces */
 const ED=(()=>{try{return localStorage.getItem('xded')==='xg'?'xg':'xd'}catch(e){return 'xd'}})(),K=k=>ED==='xg'?k+'_xg':k,FD=ED==='xg'?'faces_xg/':'faces/',KEEPN=ED==='xg'?'achxg':'ach';
 function edition(ed){if(ed!=='xg'&&ed!=='xd'||ed===ED)return false;try{localStorage.setItem('xded',ed);if(localStorage.getItem('xded')!==ed)return false}catch(e){return false}location.reload();return true}
@@ -1020,7 +1020,7 @@ sendSettings();
 var SURVEY=null,KITFZ=10,KITLIST=false,KIT=null,KITN=0,KITLV=+(SUB.klv||30),KITSH=false,KITROW=0; /* var: settings() above may run first */
 const KSTORY=[['HQ Lab kidnapper',100],['Agate elder',270],['Cipher Lab',350],['Poké Spot dancer',480],['Pyrite agent',490],['Phenac Stadium',580],['The robot',680],['S.S. Libra',730],['Outskirt dancer',770],['Snagem Hideout','800','Groudon'],['Cipher Key Lair','860','Kyogre'],['Citadark admins',900],['Citadark trio',940],['The end',960,'Rayquaza, Ho-Oh']];
 const KLEVELS=[['Start',10],['HQ Lab',12],['Agate Village',15],['Cipher Lab',22],['Poké Spots',24],['Pyrite Town',26],['Phenac Stadium',30],['The robot',34],['S.S. Libra',36],['Outskirts',38],['Snagem Hideout',42],['Cipher Key Lair',46],['Citadark Isle',52],['The end',55],['Post-game',60],['Mt. Battle',70],['Max',100]];
-window.XDSurvey=(text,on,at,n)=>{SURVEY={text:String(text||''),on:!!on,at:at|0,n:n|0};if(document.querySelector('.sheet.kit'))kitSheet(true)};
+window.XDSurvey=(text,on,at,n,room,secs)=>{SURVEY={text:String(text||''),on:!!on,at:at|0,n:n|0,room:room|0,secs:secs|0};if(document.querySelector('.sheet.kit'))kitSheet(true)};
 window.XDKit=o=>{if(!o)return;const was=KIT?(KIT.on?1:0)+(KIT.next?2:0):-1;KIT=o;if(PAGES[cur]==='p5'&&(o.on?1:0)+(o.next?2:0)!==was)settings();if(document.querySelector('.sheet.kit'))kitSheet(true)};
 function kitAsk(line){KITN=Math.floor(Date.now()%1e9);try{window.XDNative&&XDNative.kit&&XDNative.kit(KITN+' '+line)}catch(_){}kitSheet(true)}
 function kitSheet(keep){const st=$('stage');const old=st.querySelector('.sheet');const top=keep&&old&&old.querySelector('.body')?old.querySelector('.body').scrollTop:0;if(old)old.remove();if(!KIT||!KIT.on)return;
@@ -1040,7 +1040,7 @@ function kitSheet(keep){const st=$('stage');const old=st.querySelector('.sheet')
  <div class="kh">FIELD POKéMON TEST · overworld Unown research</div><div class="kd" style="margin-bottom:8px">Puts a Pokémon's 3D model in this room, in front of you. Look at its size, lighting and animation, then take a photo or a report.</div>
  <div class="kb">${[['A',0],['B',1],['U',20],['!',26],['?',27]].map(u=>B(`data-kfm="unown ${u[1]}"`,'Unown '+u[0])).join('')}${B('data-kfm="picked"','The picked Pokémon','from the list above')}${B('data-kfm="fieldmon 0 10"','Remove')}</div>
  <div class="kb" style="margin-top:8px">${[5,10,20,40].map(z=>B(`data-kfz="${z}"`,'Size ×'+(z/10),'',KITFZ===z)).join('')}</div>
- <div class="kh">ROOM SURVEY · overworld Unown spots</div><div class="kd" style="margin-bottom:8px">Warps through the rooms of the 19 Unown areas and notes their entrances. Takes a few minutes; don't touch the controls. Then SAVE A REPORT and send it.${SURVEY?`<br><b>${SURVEY.on?`Visiting room ${SURVEY.at} of ${SURVEY.n}…`:`Done: ${SURVEY.n} rooms noted.`}</b>`:''}</div>
+ <div class="kh">ROOM SURVEY · overworld Unown spots</div><div class="kd" style="margin-bottom:8px">Warps through the rooms of the 19 Unown areas and notes their entrances. Takes a few minutes; don't touch the controls. Then SAVE A REPORT and send it.${SURVEY?`<br><b>${SURVEY.on?`Visiting room ${SURVEY.at} of ${SURVEY.n}${SURVEY.secs>1?` · waiting ${SURVEY.secs} s (skips at 6 s)`:''}…`:`Done: ${SURVEY.n} rooms noted.`}</b>`:''}</div>
  <div class="kb">${B('data-kv="survey go"','Start the survey')}${B('data-kv="survey stop"','Stop')}</div>
  <div class="kh">CHECKS</div><div class="kd">Box icons: <b>${ic.state===3?'done':ic.state===1?'reading…':ic.state===2?'archive not found':'not started'}</b> · ${ic.made|0} pictures, ${ic.failed|0} missing<br><small>${esc(ic.note||'')}</small><br>
  Reward items found on your disc: <b>${it.filter(x=>x[1]).length} / ${it.length}</b><br>${it.map(x=>`<span class="${x[1]?'y':'n'}">${x[1]?'✓':'✗'} ${esc(x[1]?x[2]:x[0])}</span>`).join(' · ')}<br>

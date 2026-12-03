@@ -15,6 +15,10 @@ The version is in `DS_VERSION`. Each push to `dual-screen` builds that version; 
 - **Pokémon rewards:** some achievements now give a Pokémon instead of an item. Dockside Treasure (new: open every item box in Gateon Port) gives Krabby Lv 10, Treasure Hunter gives Goldeen Lv 10, Orre Traveler gives Shuckle Lv 20, Champion of Orre gives a shiny Dratini Lv 30, and Battle Hardened (new: win 200 different trainer battles) gives a shiny Larvitar Lv 30.
 - **A Legend Stirs (new):** your first letter from Duking about a legendary gives the Master Ball (it was Hero of Orre's reward).
 - **Day Care fix:** every button in SEND FROM YOUR PARTY sent the last Pokémon (its picture's placeholder letter covered the other buttons).
+- **Party:** tapping a Pokémon on Home opens its summary straight away (it showed the one picked before for a moment), and the summary no longer redraws every second when nothing changed.
+- **Tips:** the ITEMS tag sits on its own line again (it floated over the next tip).
+- **Strategy Memo:** the filter buttons stay on one line with a GBA ROM loaded (EMERALD and TYPE wrapped onto two lines).
+- **Day Care:** the Pokémon there and on the send list use the animated icons, as in the Strategy Memo.
 - **Legend Chaser:** now catch all 14 legendaries at their homes (was the four rumors).
 - **Hero of Orre:** pick one of Chikorita, Cyndaquil or Totodile (Lv 30). The two you don't pick head to the Poké Spots (Chikorita the Oasis, Cyndaquil the Rock, Totodile the Cave), with or without a GBA game in the slot, until you catch them. The claim message and the Tips page say where they went.
 - **Poké Spot visitors:** no visitor from a family XD already has as a Shadow Pokémon (Slugma, Magby, Taillow, Electrike, Ponyta, Bagon, Shuppet, Cubone, Ekans, Tyrogue, Doduo, Bellsprout, Staryu are gone). New: Meditite (Ruby, Rock), Volbeat (Ruby, Cave), Nidoran♂ (FireRed, Rock), Magikarp (LeafGreen, Oasis). The rare Dratini visitor is gone (it's a gift now).

@@ -186,6 +186,29 @@ void* FreeSlot(bool& toPc) {
   return nullptr;
 }
 
+/* a Pokemon just given by PortXD_GiftPokemon: party slot r, or else the PC's last one of that species at that level */
+void* GiftedMon(int32_t r, int row, int level) {
+  void* p = r >= 0 && r < 6 ? reinterpret_cast<void*>(heroGetStatus(nullptr, 3, static_cast<uint16_t>(r))) : nullptr;
+  if (p != nullptr && pokemonBiosGetPokemonDataId(p) == row) return p;
+  p = nullptr;
+  constexpr size_t kBoxBytes = 20 + 30 * 0xC4;
+  if (auto* base = static_cast<uint8_t*>(savedataGetStatus(nullptr, 3)))
+    for (int box = 0; box < 8; box++)
+      for (int i = 0; i < 30; i++) {
+        uint8_t* q = base + static_cast<size_t>(box) * kBoxBytes + 20 + static_cast<size_t>(i) * 0xC4;
+        if ((pokemonCheckValid(q) & 0xFF) && pokemonBiosGetPokemonDataId(q) == row && pokemonBiosGetLevel(q) == level) p = q;
+      }
+  return p;
+}
+/* a new personality that is shiny for its own trainer (nature and gender picked again) */
+void MakeShiny(void* p) { pokemonSetStatus(p, 0, 0x6F, 0, pokemonCreateRndFit(p, -1, -1, 1, pokemonBiosGetCatchTrainerRnd(p))); }
+/* stats worked out again after changing IVs or the personality, with full HP (as the game's debug menu does) */
+void Refresh(void* p) {
+  pokemonSetTokuseiFlag(p, static_cast<uint32_t>(pokemonGetStatus(p, 0, 0xB7, 0)));
+  pokemonGrowBasisStatus(p, static_cast<uint32_t>(pokemonGetStatus(p, 0, 0x79, 0)));
+  pokemon_SetHp(p, pokemon_GetMaxHp(p));
+}
+
 }  // namespace
 
 namespace xd::daycare {
@@ -278,17 +301,7 @@ std::string Do(const std::string& cmd, bool safe, bool& ok, bool& done) {
     if (r == -2) return "There's no room in your party or your PC. Make some room, then try again.";
     if (r < -1) return "The game could not make this Pokémon.";
     /* the baby: in the party (slot r), or the PC's last Lv 5 of its species */
-    void* baby = r >= 0 && r < 6 ? reinterpret_cast<void*>(heroGetStatus(nullptr, 3, static_cast<uint16_t>(r))) : nullptr;
-    if (baby == nullptr || pokemonBiosGetPokemonDataId(baby) != row) {
-      baby = nullptr;
-      constexpr size_t kBoxBytes = 20 + 30 * 0xC4;
-      if (auto* base = static_cast<uint8_t*>(savedataGetStatus(nullptr, 3)))
-        for (int box = 0; box < 8; box++)
-          for (int i = 0; i < 30; i++) {
-            uint8_t* q = base + static_cast<size_t>(box) * kBoxBytes + 20 + static_cast<size_t>(i) * 0xC4;
-            if ((pokemonCheckValid(q) & 0xFF) && pokemonBiosGetPokemonDataId(q) == row && pokemonBiosGetLevel(q) == 5) baby = q;
-          }
-    }
+    void* baby = GiftedMon(r, row, 5);
     bool shiny = false;
     if (baby != nullptr) {
       /* three different stats, each from a parent picked at random */
@@ -301,12 +314,10 @@ std::string Do(const std::string& cmd, bool safe, bool& ok, bool& done) {
         pokemonSetStatus(baby, 0, id, 0, static_cast<uint32_t>(pokemonGetStatus(Rec(from), 0, id, 0) & 0x1F));
       }
       if (sRng() % 512 == 0) {
-        pokemonSetStatus(baby, 0, 0x6F, 0, pokemonCreateRndFit(baby, -1, -1, 1, pokemonBiosGetCatchTrainerRnd(baby)));
+        MakeShiny(baby);
         shiny = true;
       }
-      pokemonSetTokuseiFlag(baby, static_cast<uint32_t>(pokemonGetStatus(baby, 0, 0xB7, 0)));
-      pokemonGrowBasisStatus(baby, static_cast<uint32_t>(pokemonGetStatus(baby, 0, 0x79, 0)));
-      pokemon_SetHp(baby, pokemon_GetMaxHp(baby));
+      Refresh(baby);
     }
     std::fprintf(stderr, "[daycare] hatched No. %u%s%s\n", static_cast<unsigned>(S.eggNat), baby ? " (IVs from the parents)" : "", shiny ? ", shiny!" : "");
     S.eggNat = 0, S.eggSteps = 0;
@@ -338,3 +349,26 @@ std::string Json() {
 }
 
 }  // namespace xd::daycare
+
+/* a gift that is always shiny (0.5.8 achievement gifts); returns as PortXD_GiftPokemon does */
+extern "C" int32_t PortXD_GiftPokemonShiny(int32_t row, int32_t level) {
+  /* the PC's empty places before the gift, so a gift sent to the PC is found exactly (not an older one of the species) */
+  constexpr size_t kBoxBytes = 20 + 30 * 0xC4;
+  auto* base = static_cast<uint8_t*>(savedataGetStatus(nullptr, 3));
+  std::vector<uint8_t*> empty;
+  if (base != nullptr)
+    for (int box = 0; box < 8; box++)
+      for (int i = 0; i < 30; i++) {
+        uint8_t* q = base + static_cast<size_t>(box) * kBoxBytes + 20 + static_cast<size_t>(i) * 0xC4;
+        if (!(pokemonCheckValid(q) & 0xFF)) empty.push_back(q);
+      }
+  const int32_t r = PortXD_GiftPokemon(row, level, 0, 0, 0, 0, 0);
+  void* p = nullptr;
+  if (r >= 0 && r < 6) p = GiftedMon(r, row, level);
+  else if (r == -1)
+    for (uint8_t* q : empty)
+      if ((pokemonCheckValid(q) & 0xFF) && pokemonBiosGetPokemonDataId(q) == row) p = q;
+  if (p != nullptr) MakeShiny(p), Refresh(p);
+  std::fprintf(stderr, "[gift] shiny row %d Lv %d: %s (%d)\n", row, level, p ? "made shiny" : "not found", r);
+  return r;
+}

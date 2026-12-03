@@ -545,6 +545,9 @@ body.bounce .bx .bi img{animation-name:bif4;animation-duration:.88s}
 .ach .rw2 .it{padding:4px 10px;border-radius:8px;background:#ffffff12;box-shadow:inset 0 0 0 2px #ffd84a66;color:#ffd84a;font:900 16px var(--f);text-shadow:none;white-space:nowrap}
 .ach .rw2 button{padding:8px 16px;border:0;border-radius:8px;font:900 18px var(--f);color:#111;background:linear-gradient(180deg,#ffe36b,#c99a1e)}
 .ach .rw2 .ok{color:#7cdb7c;font:800 15px var(--f)}
+.ach .rw2 .it.shy{box-shadow:inset 0 0 0 2px #ffd84a,0 0 12px #ffd84a66}
+.ach .rw2 .j3{display:flex;gap:6px}.ach .rw2 .j3 button{padding:8px 10px;font-size:15px}
+.ach .rw2 .jn{font:700 13px var(--f);color:#bbb;text-shadow:none}
 .toast2{position:absolute;left:50%;top:150px;transform:translateX(-50%);z-index:80;max-width:900px;padding:18px 28px;border-radius:14px;background:#0b0a0e;box-shadow:inset 0 0 0 3px #ffd84a,0 20px 40px #000;font:800 26px var(--f);color:#fff;text-align:center}
 /* the test kit (developer menu on only) */
 .sheet.kit{--acc:#3cc8ff}
@@ -1060,7 +1063,7 @@ function movesTab(id,d){const n=natNo(id),eg=ENTX&&ENTX.egg?ENTX.egg[n]||[]:null
  else{const xd=(d.tu||[]).map(m=>mrow('XD',m[1],m[2],m[3])).join(''),em=tu===null?none(rom):tu.map(m=>{const x=gmv(m);return x?mrow('EMERALD',x[0],x[1],x[2]):''}).join('');body=(xd+em)||none('No move tutors.')}
  return seg+body}
 function whereTab(id,d){const n=natNo(id),w=ENTX&&ENTX.wild?ENTX.wild[n]||[]:null;
- const orre=`${(d.ws||[]).map(w=>`<div><b>SHADOW</b> ${esc(w[0])} · ${esc(w[1])}${w[2]?` · Lv${w[2]}`:''}</div>`).join('')}${(d.wp||[]).map(w=>`<div><b>POKé SPOT</b> ${esc(w[0])}${w[1]?` · ${esc(w[1])}`:''}</div>`).join('')}${slotSpot(n)>=0?`<div><b>POKé SPOT</b> ${SPOTN[slotSpot(n)]} · ${esc(SLOT.game||'GBA game')} in the slot (today, 5%)</div>`:''}`;
+ const orre=`${(d.ws||[]).map(w=>`<div><b>SHADOW</b> ${esc(w[0])} · ${esc(w[1])}${w[2]?` · Lv${w[2]}`:''}</div>`).join('')}${(d.wp||[]).map(w=>`<div><b>POKé SPOT</b> ${esc(w[0])}${w[1]?` · ${esc(w[1])}`:''}</div>`).join('')}${slotSpot(n)>=0?`<div><b>POKé SPOT</b> ${SPOTN[slotSpot(n)]} · ${isJohto(n)?'visiting from Johto until you catch it (5%)':esc(SLOT.game||'GBA game')+' in the slot (today, 5%)'}</div>`:''}`;
  const em=w===null?'':w.length?w.map(x=>`<div class="wl"><span>${esc(tcase(x[0]))}</span><small>${esc(x[1])} · Lv ${x[2]}${x[3]!==x[2]?'–'+x[3]:''} · ${x[4]}%</small></div>`).join(''):'<div style="color:#888">Not found in the wild in Emerald.</div>';
  return `<div class="where tx"><div class="sec">IN ORRE</div>${orre||'<span style="color:#888">Nothing listed.</span>'}${w===null?'':`<div class="sec">IN EMERALD <span class="gba">FROM YOUR ROM</span></div>${em}`}</div>`}
 let entryTab='moves',entryId=0;const WANT=new Set();
@@ -1506,7 +1509,9 @@ function rewardsHtml(){if(!REW)return '<div class="alist rwbox"><p style="color:
   return `<div class="rwc ${r.caught?'done':''}"><div class="f">${r.caught?`<img src="${FD}${r.row}_small.png" alt="" onerror="this.remove()">`:'?'}</div><div style="flex:1"><h3>${r.caught?R.name:'???'}${r.caught?'<span class="tag k">CAUGHT</span>':r.live?'<span class="tag r">RUMOR</span>':''}</h3><p>${esc(r.caught||r.live?'':R.hint)}</p>${sub?`<div class="pc">${esc(sub)}</div>`:''}</div></div>`}).join('');
  return `<div class="alist rwbox" style="display:grid;grid-template-columns:1fr 1fr;gap:16px"><div class="rwcol"><div class="rwh">🎁 MYSTERY GIFTS</div><div class="rwg">${gc}</div></div><div class="rwcol"><div class="rwh">✉ LEGENDARIES · names stay hidden until caught</div><div class="rwg">${rc}</div></div></div>`}
 let SLOT=null;const SPOTN=['Rock','Oasis','Cave'];window.XDSlot=o=>{if(!o)return;const k=JSON.stringify(o);if(k===JSON.stringify(SLOT))return;SLOT=o;if(PAGES[cur]==='p5')settings();if(PAGES[cur]==='p8')tipsPage();if($('dexs').classList.contains('on'))entry(entryId)};
-const slotSpot=n=>{if(!SLOT||!SLOT.on)return -1;return (SLOT.spots||[]).findIndex(p=>p&&p.includes(n))};
+const JOHTO=[[152,'c'],[155,'y'],[158,'t']];
+const isJohto=n=>JOHTO.some(j=>j[0]===n);
+const slotSpot=n=>{if(!SLOT||(!SLOT.on&&!isJohto(n)))return -1;return (SLOT.spots||[]).findIndex(p=>p&&p.includes(n))};
 const natName=n=>{if(DEX)for(const k in DEX)if(DEX[k].n===n)return DEX[k].name;return 'No.'+n};
 const CHAP=[
  ['Something is wrong at the lab','Your journey starts here. Someone is causing trouble close to home: look around and stop them.'],
@@ -1535,6 +1540,7 @@ function tipsPage(){const el=$('p8');if(!el)return;const {st,done,n,nx}=storyNex
  const here=[left.length?row('bs','SHADOW',`${left.length===1?'A Shadow Pokémon is':left.length+' Shadow Pokémon are'} still here to snag. Bring Poké Balls and wear it down first.`,`${sh.length-left.length} of ${sh.length} snagged here${OPTS.more?' · counts include More Shadow Pokémon':''}`):sh.length?row('bs','SHADOW','Every Shadow Pokémon here is snagged.'):'',
   shut.length?row('bi','ITEMS',`${shut.length} item box${shut.length>1?'es are':' is'} still closed here.`,'Tap MAP to see where'):its.length?row('bi','ITEMS','Every item box here is open.'):'',
   pur?row('bp','PURIFY',pur[0],pur[1]):'',
+  SLOT&&(SLOT.spots||[]).some(p=>p&&p.some(isJohto))?row('bm','JOHTO VISITORS',(SLOT.spots||[]).map((p,k)=>p&&p.find(isJohto)?`<b>${esc(natName(p.find(isJohto)))}</b> at the ${SPOTN[k]}`:'').filter(Boolean).join(' · '),'Left behind when you picked your starter. Set out snacks: they stay until you catch them.'):'',
   SLOT&&SLOT.on?row('bm','POKé SPOT',esc(SLOT.game||'GBA game')+' in the slot: '+(SLOT.spots||[]).map((p,k)=>p&&p[0]?`${SPOTN[k]}: <b>${esc(natName(p[0]))}</b>, <b>${esc(natName(p[1]))}</b>`:'').filter(Boolean).join(' · '),'Today only. Tomorrow brings two others.'):''].filter(Boolean);
  if(!here.length)here.push(row('br','PEOPLE','Some people only say something new after story events. Come back later.'));
  const shown=TIPS[tipN%TIPS.length],pool=TIPS.filter(t=>t!==shown),off=pool.length?(tipN*3)%pool.length:0;
@@ -1569,6 +1575,7 @@ const ACH=(()=>{const L=[];const a=(id,cat,ic,t,d,need,src,sh,tag,when)=>L.push(
   [10,'Collector','Catch 10 different Pokémon.',caught],[50,'Big Collection','Catch 50 different Pokémon.',caught],[100,'Pokémon Professor','Catch 100 different Pokémon.',caught]].forEach(([n,t,d,f])=>a('dex'+n+t[0],'POKéDEX','★',t,d,n,f));
  a('visit5','ORRE','◎','Wanderer','Visit 5 places in Orre.',5,()=>VISITED.length);a('visit10','ORRE','◎','Orre Traveler','Visit 10 places in Orre.',10,()=>VISITED.length);
  a('visitall','ORRE','◎','Orre Explorer','Visit every place on the world map.',()=>ORRE?new Set(ORRE.map(q=>norm(q.place||q.name))).size:999,()=>ORRE?new Set(ORRE.map(q=>norm(q.place||q.name)).filter(x=>VISITED.some(v=>norm(v)===x))).size:null);
+ a('dock','ORRE','⚓','Dockside Treasure','Open every item box in Gateon Port.',()=>ITEMS?Math.max(1,itemsAt('Gateon Port').length):1,()=>ITEMS?itemsAt('Gateon Port').filter(i=>i[3]).length:null);
  a('item10','ORRE','◆','Treasure Hunter','Open 10 item boxes.',10,()=>ITEMS?ITEMS.filter(i=>i[3]).length:null);a('item50','ORRE','◆','Pack Rat','Open 50 item boxes.',50,()=>ITEMS?ITEMS.filter(i=>i[3]).length:null);
  a('lv30','PARTY','30','Getting Strong','Raise a Pokémon to level 30.',30,lv);a('lv50','PARTY','50','Veteran','Raise a Pokémon to level 50.',50,lv);a('lv100','PARTY','100','Max Level','Raise a Pokémon to level 100.',100,lv);
  a('six','PARTY','6','Full Team','Have 6 Pokémon in your party.',6,()=>data.party?data.party.filter(m=>!m.egg).length:null);
@@ -1579,7 +1586,7 @@ const ACH=(()=>{const L=[];const a=(id,cat,ic,t,d,need,src,sh,tag,when)=>L.push(
   .forEach(([n,t,d])=>a('story'+n,'STORY','▲',t,d,n,steps));
  a('storyend','STORY','★','Hero of Orre','Finish the story.',stepsAll,steps);
  /* battles and the post-game */
- [[10,'Battle Ready','Win 10 different trainer battles.'],[50,'Seasoned Trainer','Win 50 different trainer battles.'],[150,'Battle Master','Win 150 different trainer battles.']].forEach(([n,t,d])=>a('win'+n,'BATTLE','⚔',t,d,n,()=>GP(13)));
+ [[10,'Battle Ready','Win 10 different trainer battles.'],[50,'Seasoned Trainer','Win 50 different trainer battles.'],[150,'Battle Master','Win 150 different trainer battles.'],[300,'Battle Hardened','Win 300 different trainer battles.']].forEach(([n,t,d])=>a('win'+n,'BATTLE','⚔',t,d,n,()=>GP(13)));
  a('colo1','BATTLE','◆','Colosseum Champion','Win your first Colosseum challenge.',1,()=>GP(9));
  a('colo2','BATTLE','◆','Tower Champion','Win the tower’s Colosseum challenge.',1,()=>GP(10));
  a('colo3','BATTLE','◆','Champion of Orre','Win the Orre Colosseum.',1,()=>GP(11));
@@ -1618,8 +1625,12 @@ function achv(){if(ACAT==='REWARDS'&&!(REW&&REW.on))ACAT='ALL';const AV=ACH.filt
 /* 0.5.0: item rewards (rewards.js items: [achievement, the game's item name, count, found on the disc, claimed by this save]) */
 const itemName=t=>/^TM\d/i.test(t)?t.toUpperCase():String(t).toLowerCase().replace(/(^|[\s-])(\S)/g,(m,a,b)=>a+b.toUpperCase()).replace(/^Pp /,'PP ').replace(/'S\b/,"'s");
 const rwOf=id=>REW&&REW.on&&REW.items?REW.items.find(r=>r[0]===id):null;
-function rwItem(id,on){const r=rwOf(id);if(!r||!r[3])return '';const what=itemName(r[1])+(r[2]>1?' ×'+r[2]:'');
- return `<div class="rw2"><span class="it">🎁 ${esc(what)}</span>${r[4]?'<span class="ok">✓ CLAIMED</span>':on?`<button data-claim="${id}">CLAIM</button>`:''}</div>`}
+/* 0.5.8: Pokémon rewards: items rows go on with [.., nat, level, shiny, row, picked]; nat -1 is Hero of Orre's pick of the Johto starters */
+function rwItem(id,on){const r=rwOf(id);if(!r||!r[3])return '';
+ if(r[5]===-1){if(r[4])return `<div class="rw2"><span class="it">🎁 ${r[9]?esc(natName(r[9]))+' Lv'+r[6]:'Master Ball (before 0.5.8)'}</span><span class="ok">✓ CLAIMED</span></div>`;
+  return `<div class="rw2"><span class="it">🎁 A JOHTO STARTER · Lv${r[6]}</span>${on?`<div class="j3">${JOHTO.map(([n,k])=>`<button data-claim="storyend${k}">${esc(natName(n))}</button>`).join('')}</div><span class="jn">The other two head to the Poké Spots.</span>`:''}</div>`}
+ const what=r[5]?(r[7]?'★ Shiny ':'')+natName(r[5])+' Lv'+r[6]:itemName(r[1])+(r[2]>1?' ×'+r[2]:'');
+ return `<div class="rw2"><span class="it${r[7]?' shy':''}">🎁 ${esc(what)}</span>${r[4]?'<span class="ok">✓ CLAIMED</span>':on?`<button data-claim="${id}">CLAIM</button>`:''}</div>`}
 let CLAIMN=0,CLAIMT=0;
 function toast2(msg,ms){const st=$('stage');let el=st.querySelector('.toast2');if(!el){el=document.createElement('div');el.className='toast2 tx';st.appendChild(el)}el.textContent=msg;clearTimeout(CLAIMT);CLAIMT=setTimeout(()=>el.remove(),ms||4500)}
 function claimCheck(){if(!CLAIMN||!REW)return;const c=REW.claim;if(c&&c.n===CLAIMN){CLAIMN=0;toast2(c.msg,5000);if(PAGES[cur]==='p7')achv()}else if(REW.wait)toast2(REW.wait,4000)}

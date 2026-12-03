@@ -77,6 +77,7 @@ int PortXD_IsXG(void);
 int PortXD_MtShadows(int* snagged, int* purified);
 int PortXD_StoryShadowSpecies(u16* out, int max);
 int32_t PortXD_GiftPokemon(int32_t species, int32_t level, int32_t move1, int32_t move2, int32_t move3, int32_t move4, int32_t flags);
+int32_t PortXD_GiftPokemonShiny(int32_t species, int32_t level);  // day_care.cpp: the same, always shiny
 int32_t windowGetActiveID(void);
 bool PortMenu_Active(void);
 bool PortMenu_Pending(void);
@@ -1334,7 +1335,10 @@ int LocalDay() {
   const int doe = yoe * 365 + yoe / 4 - yoe / 100 + doy;
   return era * 146097 + doe - 719468;
 }
-/* the guests of each game, by Pokedex number; a number + 1000 is a rare guest */
+/* the guests of each game, by Pokedex number; a number + 1000 is a rare guest.
+   0.5.8: no guest of a family XD already has as a Shadow Pokemon (Slugma, Magby, Taillow, Electrike, Ponyta, Bagon, Shuppet,
+   Cubone, Ekans, Tyrogue, Doduo, Bellsprout, Staryu left); Meditite (Ruby Rock), Volbeat (Ruby Cave), Nidoran♂ (FireRed Rock)
+   and Magikarp (LeafGreen Oasis) came in. Krabby, Goldeen, Shuckle, Dratini and Larvitar are achievement gifts instead. */
 constexpr int R_ = 1000;
 struct SlotGame {
   const char* name;
@@ -1342,15 +1346,15 @@ struct SlotGame {
 };
 const SlotGame kSlotGames[5] = {
     {"Ruby",
-     {{327, 263, R_ + 255, 218, 240, 190, 276, 0}, {265, 311, 270, 191, 193, 72, 320, 0}, {309, 325, 198, 202, 74, 290, 0, 0}}},
+     {{327, 263, R_ + 255, 190, 307, 0, 0, 0}, {265, 311, 270, 191, 193, 72, 320, 0}, {313, 325, 198, 202, 74, 290, 0, 0}}},
     {"Sapphire",
      {{287, 347, 227, 206, 214, 225, 203, 0}, {278, R_ + 258, 298, 222, 211, 369, 0, 0}, {360, 314, R_ + 351, 293, 92, 109, 95, 0}}},
     {"Emerald",
-     {{359, 331, 324, 77, 185, 161, 0, 0}, {349, R_ + 252, 370, 341, 226, 170, 366, 0}, {371, 374, 353, 200, 215, 163, 104, 0}}},
+     {{359, 331, 324, 185, 161, 0, 0, 0}, {349, R_ + 252, 370, 341, 226, 170, 366, 0}, {374, 200, 215, 163, 0, 0, 0, 0}}},
     {"FireRed",
-     {{R_ + 4, 23, R_ + 140, R_ + 142, R_ + 138, 236, 209, 0}, {43, 25, R_ + 1, 79, 172, 116, 0, 0}, {35, 63, 39, 238, 174, 132, R_ + 137, 0}}},  // 0.5.8: Ditto and a rare Porygon at the Cave
+     {{R_ + 4, 32, R_ + 140, R_ + 142, R_ + 138, 209, 0, 0}, {43, 25, R_ + 1, 79, 172, 116, 0, 0}, {35, 63, 39, 238, 174, 132, R_ + 137, 0}}},  // 0.5.8: Ditto and a rare Porygon at the Cave
     {"LeafGreen",
-     {{345, 84, 336, 352, 234, 241, 29, 0}, {R_ + 357, 69, 223, 339, 120, R_ + 7, R_ + 147, 0},  // 0.5.8: Nidoran♀ at the Rock, a rare Dratini at the Oasis
+     {{345, 336, 352, 234, 241, 29, 0, 0}, {R_ + 357, 223, 339, 129, R_ + 7, 0, 0, 0},  // 0.5.8: Nidoran♀ at the Rock, Magikarp at the Oasis
       {358, 235, 173, 201, 66, 312, 0, 0}}},
 };
 /* story steps (speedrun.cpp kSplits): 9 the Snagem boss, 10 the Key Lair admin, 13 Greevil (the end) */
@@ -1408,6 +1412,7 @@ struct RewardWorld {
   bool legends = true;       // the legendaries at their homes (companion setting legends=0 turns them off)
   bool daycare = true;       // the Day Care (companion setting daycare=0 turns it off)
   bool pdamail = true;       // Duking's letters as real P★DA mail (companion setting pdamail=0 turns them off)
+  int jstarter[3] = {0, 0, 0};  // the Johto starters the player didn't pick, at the Rock / Oasis / Cave (0: none there)
   bool relicanth = false;    // Relicanth visits the Oasis Poké Spot (the player has a Wailord of their own, no Relicanth of their own yet)
 };
 RewardWorld sWorld;
@@ -1452,20 +1457,30 @@ void XdGives(const RewardWorld& w, std::set<u16>& rows, std::vector<u16>& starte
    The items are found by their names on the player's disc (nothing of the game in the app). */
 struct ClaimDef {
   const char* ach;  // the page's achievement id
-  const char* item; // the item's English name, compared letters and digits only
+  const char* item; // the item's English name, compared letters and digits only (a Pokemon's name for a Pokemon reward)
   int count;
+  int nat = 0;      // 0.5.8: a Pokemon reward (Pokedex number; -1: the player's pick of the Johto starters)
+  int level = 0;
+  bool shiny = false;
 };
+/* the Johto starters for "Hero of Orre": the claim id is storyend + c / y / t; the two not picked visit the Poke Spots
+   (Cyndaquil the Rock, Chikorita the Oasis, Totodile the Cave) until the player catches them */
+const int kJohto[3] = {152, 155, 158};
+const char kJohtoKey[3] = {'c', 'y', 't'};
+const int kJohtoSpot[3] = {1, 0, 2};
+int JohtoPick();  // the starter this save picked (0: none yet), from sClaimed
 const ClaimDef kClaims[] = {
     {"six", "Great Ball", 5},       {"snag5", "Nest Ball", 10},      {"snag10", "Ultra Ball", 5},      {"story3", "Poke Snack", 20},
-    {"visit10", "PP Up", 3},        {"colo1", "Scope Lens", 1},      {"snag25", "Ultra Ball", 10},     {"pur5", "Joy Scent", 5},
+    {"visit10", "Shuckle", 1, 213, 20},        {"colo1", "Scope Lens", 1},      {"snag25", "Ultra Ball", 10},     {"pur5", "Joy Scent", 5},
     {"pur10", "Excite Scent", 5},   {"dex100S", "Great Ball", 10},   {"dex50B", "Net Ball", 10},       {"story7", "TM43", 1},
     {"colo2", "Shell Bell", 1},     {"snag50", "Timer Ball", 10},    {"story11", "Ultra Ball", 10},    {"pur25", "Vivid Scent", 5},
-    {"lv50", "TM46", 1},            {"win50", "TM37", 1},            {"trade5", "TM07", 1},            {"storyend", "Master Ball", 1},
+    {"lv50", "TM46", 1},            {"win50", "TM37", 1},            {"trade5", "TM07", 1},            {"storyend", "Johto starter", 1, -1, 30},
     {"snag83", "Leftovers", 1},     {"dex100P", "TM21", 1},          {"dex200S", "Rare Candy", 3},     {"visitall", "TM28", 1},
     {"item50", "Nugget", 3},        {"egg", "PP Max", 2},            {"lv100", "Rare Candy", 5},       {"win150", "Choice Band", 1},
-    {"colo3", "Lucky Egg", 1},      {"cds", "King's Rock", 1},       {"bingo", "Rare Candy", 3},       {"mtsnag", "Ultra Ball", 10},
+    {"colo3", "Dratini", 1, 147, 30, true},      {"cds", "King's Rock", 1},       {"bingo", "Rare Candy", 3},       {"mtsnag", "Ultra Ball", 10},
     {"mtpur", "Rare Candy", 3},     {"guest1", "Poke Snack", 10},    {"rare1", "Ultra Ball", 5},       {"cart", "Rare Candy", 3},
     {"five", "PP Max", 3},          {"rumor1", "Timer Ball", 10},    {"rumor4", "Rare Candy", 5},      {"shiny", "Ultra Ball", 10},
+    {"dock", "Krabby", 1, 98, 10},  {"item10", "Goldeen", 1, 118, 10}, {"win300", "Larvitar", 1, 246, 30, true},
 };
 constexpr int kClaimCount = static_cast<int>(sizeof kClaims / sizeof kClaims[0]);
 
@@ -1517,6 +1532,11 @@ const ItemFound* FindItem(const char* english) {
 
 /* which rewards this save has claimed: achievement ids, kept with the save */
 std::set<std::string> sClaimed;
+int JohtoPick() {
+  for (int nat : kJohto)
+    if (sClaimed.count("jstarter" + std::to_string(nat))) return nat;
+  return 0;
+}
 struct ClaimsSaveExt {
   ClaimsSaveExt() {
     xd::saveext::Handler h;
@@ -1637,6 +1657,10 @@ void RewardsTick(int tick, bool quiet) {
       lugia = darkPokemonList[i] == it->second && darkPokemonBiosGetReliveFlag(static_cast<u16>(i));
   const bool afterKeyLair = PortXD_StoryStep(10, nullptr, nullptr) == 1, afterStory = PortXD_StoryStep(13, nullptr, nullptr) == 1;
   w.relicanth = !w.xg && w.legends && wailordAny && !relicanthAny && w.rowOf.count(369) != 0;
+  /* the two Johto starters not picked visit their Poke Spots, with or without a GBA game, until caught */
+  const int jpick = JohtoPick();
+  for (int j = 0; j < 3; j++)
+    w.jstarter[kJohtoSpot[j]] = !w.xg && jpick != 0 && kJohto[j] != jpick && w.rowOf.count(kJohto[j]) && !hasCaught(kJohto[j]) ? kJohto[j] : 0;
   uint32_t live = 0;
   const auto unlock = [&](int i, bool yes) { if (yes) live |= 1u << i; };
   if (!w.xg && w.legends) {
@@ -1739,18 +1763,48 @@ void RewardsTick(int tick, bool quiet) {
     long nonce = 0;
     const bool parsed = std::sscanf(line.c_str(), "%16[a-z0-9],%ld", id, &nonce) == 2;
     const bool safe = quiet && windowGetActiveID() == 0 && !PortMenu_Active() && !PortMenu_Pending() && !PortXD_PcTradeBusy();
-    int k = -1;
+    int k = -1, pick = 0;
     for (int i = 0; i < kClaimCount && parsed; i++)
       if (std::strcmp(id, kClaims[i].ach) == 0) k = i;
-    const ItemFound* item = k >= 0 ? FindItem(kClaims[k].item) : nullptr;
+    /* Hero of Orre: storyendc / storyendy / storyendt */
+    if (k < 0 && parsed && std::strlen(id) == 9 && std::strncmp(id, "storyend", 8) == 0)
+      for (int j = 0; j < 3; j++)
+        if (id[8] == kJohtoKey[j])
+          for (int i = 0; i < kClaimCount; i++)
+            if (kClaims[i].nat == -1) k = i, pick = kJohto[j];
+    const bool mon = k >= 0 && kClaims[k].nat != 0;
+    const int nat = k < 0 ? 0 : kClaims[k].nat == -1 ? pick : kClaims[k].nat;
+    const ItemFound* item = k >= 0 && !mon ? FindItem(kClaims[k].item) : nullptr;
+    const auto rowIt = w.rowOf.find(nat);
     std::string msg;
     bool ok = false, done = true;
     if (k < 0) msg = "That reward request could not be read.";
     else if (w.xg) msg = "Rewards are off on Pokémon XG.";
     else if (sClaimed.count(kClaims[k].ach)) msg = "This save already claimed it.";
-    else if (item == nullptr) msg = "This game has no item called " + std::string(kClaims[k].item) + ".";
+    else if (mon && nat == 0) msg = "Pick one of the three first.";
+    else if (mon && rowIt == w.rowOf.end()) msg = "This game has no " + std::string(kClaims[k].item) + ".";
+    else if (!mon && item == nullptr) msg = "This game has no item called " + std::string(kClaims[k].item) + ".";
     else if (!safe) done = false, wait = "Waiting for you to stand still in the field…";
-    else {
+    else if (mon) {
+      const int32_t r = kClaims[k].shiny ? PortXD_GiftPokemonShiny(rowIt->second, kClaims[k].level) : PortXD_GiftPokemon(rowIt->second, kClaims[k].level, 0, 0, 0, 0, 0);
+      ok = r >= 0 || r == -1;
+      if (ok) {
+        sClaimed.insert(kClaims[k].ach);
+        if (kClaims[k].nat == -1) sClaimed.insert("jstarter" + std::to_string(nat)), sRewardsNow = true, sSlotNow = true;
+      }
+      std::string also;
+      if (ok && kClaims[k].nat == -1) {
+        std::string others;
+        for (int j = 0; j < 3; j++)
+          if (kJohto[j] != nat) others += std::string(others.empty() ? "" : " and ") + (j == 0 ? "Chikorita" : j == 1 ? "Cyndaquil" : "Totodile");
+        also = " " + others + " went off to the Poké Spots: snacks will bring them out.";
+      }
+      msg = r >= 0 ? "It joined your party." + also + " Save your game to keep it."
+            : r == -1 ? "Your party is full, so it went to your PC." + also + " Save your game to keep it."
+            : r == -2 ? "There's no room in your party or your PC. Make some room, then try again."
+                      : "The game could not make this Pokémon.";
+      std::fprintf(stderr, "[companion] reward %s: No. %d Lv %d%s %s (%d)\n", kClaims[k].ach, nat, kClaims[k].level, kClaims[k].shiny ? " shiny" : "", ok ? "given" : "not given", r);
+    } else {
       const int32_t left = heroItemAddItemDataId(nullptr, item->id, static_cast<uint32_t>(kClaims[k].count), -1);
       ok = left == 0;
       if (ok) sClaimed.insert(kClaims[k].ach);
@@ -1766,10 +1820,16 @@ void RewardsTick(int tick, bool quiet) {
     }
   }
   std::string items;
+  /* [ach, name, count, found, claimed, nat, level, shiny, row, picked]; nat -1 is the Johto pick (picked: its Pokedex number, 0 before) */
   for (int k = 0; k < kClaimCount; k++) {
-    const ItemFound* item = FindItem(kClaims[k].item);
+    const int nat = kClaims[k].nat == -1 ? JohtoPick() : kClaims[k].nat;
+    const bool mon = kClaims[k].nat != 0;
+    const ItemFound* item = mon ? nullptr : FindItem(kClaims[k].item);
+    const int row = nat > 0 && w.rowOf.count(nat) ? w.rowOf.at(nat) : 0;
+    const bool found = mon ? (kClaims[k].nat == -1 || row != 0) : item != nullptr;
     items += std::string(k ? "," : "") + "[\"" + kClaims[k].ach + "\"," + JsonString(item != nullptr ? item->name : std::string(kClaims[k].item)) + "," +
-             JNum(kClaims[k].count) + "," + (item != nullptr ? "1" : "0") + "," + (sClaimed.count(kClaims[k].ach) ? "1" : "0") + "]";
+             JNum(kClaims[k].count) + "," + (found ? "1" : "0") + "," + (sClaimed.count(kClaims[k].ach) ? "1" : "0") + "," + JNum(kClaims[k].nat) + "," +
+             JNum(kClaims[k].level) + "," + (kClaims[k].shiny ? "1" : "0") + "," + JNum(row) + "," + JNum(kClaims[k].nat == -1 ? nat : 0) + "]";
   }
   /* the GBA guests caught (for the slot achievements): in all, rare ones, games with one, and the most complete game */
   int guestAll = 0, guestRare = 0, gamesWith = 0, bestHave = 0, bestNeed = 0, bestGame = -1;
@@ -1869,8 +1929,10 @@ void SlotTick(int tick) {
     }
     /* 0.5.8: Relicanth, the second key for the Regis, comes to the Oasis's snacks every time once the player has a Wailord
        of their own, until they catch a Relicanth of their own (in place of the old rumor's takeover of the snack tray) */
+    /* 0.5.8: a Johto starter the player didn't pick takes a guest place here (the second one), GBA game or not */
+    if (w.jstarter[sp] != 0) (pick[0] == 0 ? pick[0] : pick[1]) = w.jstarter[sp];
     const bool rumorHere = sp == 1 && w.relicanth;
-    const bool live = on && pick[0] != 0;
+    const bool live = pick[0] != 0;
     u32 total = 0;
     for (u32 p : original[sp]) total += p;
     const int guests = live ? (pick[1] != 0 ? 2 : 1) : 0;
@@ -2673,7 +2735,7 @@ void KitTick(int tick, bool quiet) {
     for (int k = 0; k < kClaimCount; k++) {
       bool seen = false;
       for (int j = 0; j < k && !seen; j++) seen = std::strcmp(kClaims[j].item, kClaims[k].item) == 0;
-      if (seen) continue;
+      if (seen || kClaims[k].nat != 0) continue;  // Pokemon rewards are not items
       const ItemFound* it = FindItem(kClaims[k].item);
       items += std::string(items.empty() ? "" : ",") + "[" + JsonString(kClaims[k].item) + "," + (it ? "1" : "0") + "," + JsonString(it ? it->name : std::string()) + "]";
     }

@@ -1,0 +1,8 @@
+companion page script: ok
+PASS
+native build: exit 1
+               total        used        free      shared  buff/cache   available
+Mem:           15701        1305        5826          55        8961       14395
+Swap:              0           0           0
+Filesystem            Size  Used Avail Use% Mounted on
+/dev/mapper/cow-root  145G   49G   96G  34% /

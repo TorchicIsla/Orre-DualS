@@ -1602,7 +1602,7 @@ const ACH=(()=>{const L=[];const a=(id,cat,ic,t,d,need,src,sh,tag,when)=>L.push(
  a('five','GBA SLOT','5','Five-Game Collector','Catch a guest from each of the five GBA games.',5,()=>GU('games'),0,'',rwOn);
  a('legend0','GBA SLOT','✉','A Legend Stirs','Get your first letter from Duking about a legendary.',1,()=>REW&&REW.rumors?REW.rumors.filter(r=>(r.live&&!r.test)||r.caught).length:null,0,'',rwOn);
  a('rumor1','GBA SLOT','✉','Rumor Has It','Catch a legendary that a rumor told you about.',1,()=>GU('rumors'),0,'',rwOn);
- a('rumor4','GBA SLOT','✉','Legend Chaser','Catch all four rumored legendaries.',4,()=>GU('rumors'),0,'',rwOn);
+ a('rumor4','GBA SLOT','✉','Legend Chaser','Catch all 14 legendaries at their homes.',14,()=>GU('rumors'),0,'',rwOn);
  a('shiny','PARTY','✦','Lucky Star','Have a shiny Pokémon in your party.',1,()=>data.party&&data.party.length?data.party.filter(m=>m.shiny).length:null);
  a('xddex','POKéDEX','★','Orre Pokédex','Catch every Pokémon that Pokémon XD gives.',()=>{const g=giftOf('mew');return g&&g.need>0?g.need:999},()=>{const g=giftOf('mew');return g?g.have:null},0,'',()=>!!(REW&&REW.on));
  return L})();

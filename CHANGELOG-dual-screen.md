@@ -2,9 +2,23 @@
 
 The version is in `DS_VERSION`. Each push to `dual-screen` builds that version; its section below becomes the release notes on GitHub. Raise the version for a new release; a rebuild of the same version replaces that release's APK.
 
-## v0.5.7.6
+## v0.5.8
+### New
+- **A new look for the companion:** brushed-metal panels on a hex background, and a rail down the left side with every page (Home, Party, Dex, Purify, Day Care, Map, Trade, Rewards, Tips). The settings gear is on every page.
+- **Room map:** Home shows your party and a map of the room you're in, with you on it and the way you're facing; the Map page shows it zoomed in above the area's Shadow Pokémon and items. Each room's map is drawn from the game's own collision data the first time you stand in it (a moment), then kept. + / − zoom, ⤢ shows the whole room.
+- **Legendaries around Orre:** the 14 rumor legendaries stand in their own places (picked with the test kit): Regirock (Rock Poké Spot), Regice (Cave Poké Spot), Registeel (Cipher Key Lair), Latias then Latios (Phenac City), Groudon (by Kaminko's house), Kyogre (Gateon Port), Rayquaza (Realgam Tower), Ho-Oh (Agate Village), Entei (Pyrite Town), Raikou (Outskirt Stand), Suicune (Oasis Poké Spot), Mewtwo (Cipher Lab), Deoxys (Citadark Isle). Walk up, press A.
+- **Unlock chains, without a GBA game:** the Regis after the Cipher Key Lair with a Wailord and a Relicanth of your own in your party; Latias and Latios after the story once the Regis are caught; Groudon after Latias, Kyogre after Latios, Rayquaza after both; Ho-Oh after the story with the three birds purified; the beasts after Ho-Oh; Mewtwo after the beasts and a purified Lugia; Deoxys after all the others. Only a catch in the legendary's own battle counts, so trading one in skips nothing.
+- **Wailmer gift:** after the Cipher Key Lair, receive it at Gateon Port (Rewards ▸ SPECIAL). **Relicanth** then comes to the Oasis Poké Spot's snacks every time, until you catch one of your own.
+- **Duking's rumors as real P★DA mail** in the game, one letter per legendary when it unlocks (and still on the companion's ✉). New letters for the ten new legendaries; the older four now point to their new places.
+- **Day Care:** leave two Pokémon from the companion (they wait in a hidden box kept with your save). Walk around and, if they get along, an egg comes; it hatches after its species' steps, with HATCH. GBA rules: egg groups, genders, Ditto; no legendaries, babies or Shadow Pokémon. TAKE BACK returns them to your party (or PC).
+- **Purify page:** all nine sets at a glance (gold when ready); tap one for its ring.
+- **Rewards:** opens on Achievements and what each gives; a SPECIAL tab holds the Mystery Gifts and the legendaries (??? until caught).
+- **Settings ▸ ENHANCED:** switches for the legendaries, Duking's P★DA mail, the Day Care and the GBA visitors.
+- **GBA visitors:** FireRed's Cave adds Ditto and a rare Porygon; LeafGreen adds Nidoran♀ at the Rock and a rare Dratini at the Oasis.
+- **Test kit:** an unlock button for each legendary and a "Go" button to each home.
+
 ### Fixed
-- **Test kit: forcing a rumor** (Groudon at the Rock, Kyogre at the Oasis) did nothing when another rumor was already live in the save (Rayquaza's): only one legendary is handed to the Poké Spots at a time, and the save's own one won. A forced rumor now wins, so its legendary stands at its spot instead of the Unown.
+- **Test kit: forcing a rumor** did nothing while another rumor was live in the save; a forced one now wins.
 
 ## v0.5.7.5
 ### Changed

@@ -15,6 +15,7 @@
 #include "xd_pc_boxes.h"
 #include "xd_save_ext.h"
 #include "xd_pda_mail.h"
+#include "xd_day_care.h"
 #include <zlib.h>
 #include <xd_save.h>
 
@@ -101,6 +102,9 @@ struct PortXD_WalkHit {
 int32_t GScolsys2WalkGetHeight(float* pos, PortXD_WalkHit* hits); /* GSvec* pos; up to 8 hits */
 bool GScolsys2HitCollision(float* start, float* end, float radius, float* hitOut); /* walls and objects (the room's hit models) */
 void peopleGetPos(uint32_t groupID, uint32_t peopleID, void* out);
+uint32_t peopleGetHumanID(int32_t groupID, int32_t peopleID);
+void* peopleSearchID(void* searchID);
+void peopleBiosGetRot(void* work, void* out);
 int PortXD_UnownOn(void);
 int PortXD_UnownLetterOf(uint32_t rnd);
 uint32_t pokemonBiosGetRnd(void*);
@@ -1402,6 +1406,7 @@ struct RewardWorld {
   int rumor = -1;            // kRumors index of the live rumor (one game at a time: at most one)
   bool force = false;        // the test kit forced that rumor (no game in the slot or story needed)
   bool legends = true;       // the legendaries at their homes (companion setting legends=0 turns them off)
+  bool daycare = true;       // the Day Care (companion setting daycare=0 turns it off)
   bool pdamail = true;       // Duking's letters as real P★DA mail (companion setting pdamail=0 turns them off)
   bool relicanth = false;    // Relicanth visits the Oasis Poké Spot (the player has a Wailord of their own, no Relicanth of their own yet)
 };
@@ -1568,6 +1573,7 @@ void RewardsTick(int tick, bool quiet) {
       if (line.rfind("slot=1", 0) == 0) w.setting = true;
       else if (line.rfind("legends=0", 0) == 0) w.legends = false;
       else if (line.rfind("pdamail=0", 0) == 0) w.pdamail = false;
+      else if (line.rfind("daycare=0", 0) == 0) w.daycare = false;
   }
   const std::string gameName = SlotGameOfEntries();
   for (int g = 0; g < 5; g++)
@@ -2280,6 +2286,95 @@ void MapFinish(uint32_t cur) {
   mr.grid.clear();
   mr.grid.shrink_to_fit();
 }
+/* 0.5.8: the companion's room map (Home and Map pages): the room the player is in, drawn by the page from the same scan as the
+   test kit's maps (walk mesh + walls), made once per room the first time the player stands in it and kept in the companion
+   folder (rooms/<id>.js); here.js says where the player is, a few times a second. Nothing from the disc is copied: it is a
+   grid of "ground / wall / height" read from the room's collision data. */
+struct RoomScan {
+  uint32_t room = 0;
+  float x0 = 0, z0 = 0, cell = 2, yref = 0;
+  int nx = 0, nz = 0, row = 0;
+  std::vector<uint8_t> grid;
+  std::string ents;
+  bool on = false;
+} sRoom;
+void RoomMapTick(int tick, bool quiet) {
+  if (floordata == nullptr || sMaps.on) return;
+  const uint32_t cur = static_cast<uint32_t>(GSfloorGetCurrent());
+  if (tick % 6 == 3 && cur != 0) {  /* where the player is */
+    struct { float x, y, z; } pos{}, rot{};
+    peopleGetPos(0, 0x64, &pos);
+    if (void* hero = peopleSearchID(reinterpret_cast<void*>(static_cast<uintptr_t>(peopleGetHumanID(0, 0x64))))) peopleBiosGetRot(hero, &rot);
+    char b[160];
+    std::snprintf(b, sizeof b, "window.XDHere&&XDHere({\"room\":\"%X\",\"x\":%.1f,\"z\":%.1f,\"a\":%.3f});\n", static_cast<unsigned>(cur), pos.x, pos.z, rot.y);
+    static std::string last;
+    if (last != b && WriteWhole(sFolder / "here.js", b)) last = b;
+  }
+  if (sRoom.on && sRoom.room != cur) sRoom.on = false;  // left before it was done: made again next time
+  if (!sRoom.on) {
+    if (!quiet || cur == 0 || fightIsFight() != 0 || tick % 30 != 17) return;
+    std::error_code ec;
+    if (fs::exists(sFolder / "rooms" / (Hex(cur) + ".js"), ec)) return;
+    /* the grid around the room's entrances, as the test kit's MapBegin */
+    float lo[2] = {1e9f, 1e9f}, hi[2] = {-1e9f, -1e9f};
+    sRoom = RoomScan{};
+    for (uint32_t i = 0; i < 64; i++) {
+      float pos[3] = {}, ang = 0.f;
+      if (!floorDataBiosGetPosListData(i, pos, &ang)) break;
+      lo[0] = std::min(lo[0], pos[0]), hi[0] = std::max(hi[0], pos[0]);
+      lo[1] = std::min(lo[1], pos[2]), hi[1] = std::max(hi[1], pos[2]);
+      char b[48];
+      std::snprintf(b, sizeof b, "%s[%.1f,%.1f]", i ? "," : "", pos[0], pos[2]);
+      sRoom.ents += b;
+    }
+    struct { float x, y, z; } hero{};
+    peopleGetPos(0, 0x64, &hero);
+    if (lo[0] > hi[0]) lo[0] = hi[0] = hero.x, lo[1] = hi[1] = hero.z;
+    lo[0] = std::min(lo[0], hero.x), hi[0] = std::max(hi[0], hero.x), lo[1] = std::min(lo[1], hero.z), hi[1] = std::max(hi[1], hero.z);
+    sRoom.room = cur, sRoom.x0 = lo[0] - 150.f, sRoom.z0 = lo[1] - 150.f;
+    const float span = std::max(hi[0] - lo[0], hi[1] - lo[1]) + 300.f;
+    sRoom.cell = std::max(2.f, std::ceil(span / 400.f * 2.f) / 2.f);
+    sRoom.nx = static_cast<int>(std::ceil((hi[0] - lo[0] + 300.f) / sRoom.cell));
+    sRoom.nz = static_cast<int>(std::ceil((hi[1] - lo[1] + 300.f) / sRoom.cell));
+    sRoom.yref = hero.y;
+    sRoom.grid.assign(static_cast<size_t>(sRoom.nx) * sRoom.nz, 0);
+    sRoom.on = true;
+    return;
+  }
+  if (fightIsFight() != 0) return;
+  int budget = 1500;
+  const float r = std::max(1.5f, sRoom.cell * 0.75f);
+  PortXD_WalkHit hits[8];
+  while (sRoom.row < sRoom.nz && budget > 0) {
+    const float z = sRoom.z0 + (sRoom.row + 0.5f) * sRoom.cell;
+    for (int x = 0; x < sRoom.nx; x++) {
+      float p[3] = {sRoom.x0 + (x + 0.5f) * sRoom.cell, sRoom.yref, z};
+      const int n = GScolsys2WalkGetHeight(p, hits);
+      if (n <= 0) continue;
+      float best = hits[0].height;
+      for (int k = 1; k < n && k < 8; k++)
+        if (std::fabs(hits[k].height - sRoom.yref) < std::fabs(best - sRoom.yref)) best = hits[k].height;
+      const int q = static_cast<int>(std::lround((best - sRoom.yref) / 2.f)) + 128;
+      float ball[3] = {p[0], best + r + 6.f, p[2]};
+      const bool wall = GScolsys2HitCollision(ball, ball, r, nullptr);
+      sRoom.grid[static_cast<size_t>(sRoom.row) * sRoom.nx + x] = wall ? 1 : static_cast<uint8_t>(std::clamp(q, 2, 255));
+    }
+    budget -= sRoom.nx;
+    sRoom.row++;
+  }
+  if (sRoom.row < sRoom.nz) return;
+  uLongf len = compressBound(static_cast<uLong>(sRoom.grid.size()));
+  std::vector<uint8_t> zb(len);
+  if (compress2(zb.data(), &len, sRoom.grid.data(), static_cast<uLong>(sRoom.grid.size()), 9) != Z_OK) len = 0;
+  char head[200];
+  std::snprintf(head, sizeof head, "window.XDRoomMap&&XDRoomMap({\"room\":\"%X\",\"x0\":%.1f,\"z0\":%.1f,\"cell\":%.2f,\"nx\":%d,\"nz\":%d,\"e\":[",
+                static_cast<unsigned>(sRoom.room), sRoom.x0, sRoom.z0, sRoom.cell, sRoom.nx, sRoom.nz);
+  std::error_code ec;
+  fs::create_directories(sFolder / "rooms", ec);
+  if (len > 0) WriteWhole(sFolder / "rooms" / (Hex(sRoom.room) + ".js"), std::string(head) + sRoom.ents + "],\"g\":\"" + Base64(zb.data(), len) + "\"});\n");
+  std::fprintf(stderr, "[room map] 0x%X: %dx%d cells of %.1f\n", static_cast<unsigned>(sRoom.room), sRoom.nx, sRoom.nz, sRoom.cell);
+  sRoom = RoomScan{};
+}
 void MapTick(int tick) {
   MapRun& mr = sMaps;
   if ((!mr.written || (mr.on && tick % 60 == 29)) && tick % 30 == 29) {
@@ -2599,6 +2694,40 @@ void KitTick(int tick, bool quiet) {
   static std::string lastT;
   if (t != lastT && WriteWhole(sFolder / "kit.js", t)) lastT = t;
 }
+/* the Day Care (0.5.8): steps each frame, the page's requests (companion_daycare.txt) and its view (daycare.js) */
+void DayCareTick(int tick, bool quiet) {
+  if (!sWorld.ok || sWorld.xg || !sWorld.daycare || floordata == nullptr) return;
+  xd::daycare::Frame();
+  static std::string result;
+  std::error_code ec;
+  const fs::path req = sFolder / "companion_daycare.txt";
+  std::string wait;
+  if (tick % 15 == 7 && fs::exists(req, ec)) {
+    std::string line;
+    {
+      std::ifstream f(req);
+      std::getline(f, line);
+    }
+    const size_t comma = line.find(',');
+    const std::string cmd = line.substr(0, comma);
+    const long nonce = comma != std::string::npos ? std::atol(line.c_str() + comma + 1) : 0;
+    const bool safe = quiet && windowGetActiveID() == 0 && !PortMenu_Active() && !PortMenu_Pending() && !PortXD_PcTradeBusy();
+    bool ok = false, done = true;
+    const std::string msg = xd::daycare::Do(cmd, safe, ok, done);
+    if (done) {
+      fs::remove(req, ec);
+      result = "{\"n\":" + std::to_string(nonce) + ",\"ok\":" + (ok ? "1" : "0") + ",\"msg\":" + JsonString(msg) + "}";
+      std::fprintf(stderr, "[daycare] %s: %s\n", cmd.c_str(), msg.c_str());
+    } else {
+      wait = msg;
+    }
+  }
+  if (tick % 30 != 11) return;
+  const std::string t = "window.XDDaycare&&XDDaycare(Object.assign(" + xd::daycare::Json() + ",{\"res\":" + (result.empty() ? "null" : result) +
+                        ",\"wait\":" + JsonString(wait) + "}));\n";
+  static std::string last;
+  if (t != last && WriteWhole(sFolder / "daycare.js", t)) last = t;
+}
 void CompanionLive(int tick) {
   const int floor = floordata != nullptr ? static_cast<int>(GSfloorGetCurrent()) : 0;
   static int lastFloor = -1, sameSince = 0;
@@ -2651,6 +2780,8 @@ void CompanionLive(int tick) {
   RewardsTick(tick, quiet); // rumors, Mystery Gifts and item rewards (rewards.js, companion_gift.txt, companion_claim.txt)
   IconsTick();              // the box icons from the disc, a few per frame until all are written
   SlotTick(tick);
+  DayCareTick(tick, quiet); // the Day Care (day_care.cpp, daycare.js, companion_daycare.txt)
+  RoomMapTick(tick, quiet); // the room map (rooms/<id>.js, here.js)
   /* Companion setting "make every Pokemon's 3D model": a still pose for each species, one at a time while quiet */
   static bool premake = false;
   static std::vector<uint16_t> preRows;
@@ -3194,4 +3325,12 @@ extern "C" int PortXD_CompanionSpeciesName(int row, char* out, int size) {
   return out[0] != 0;
 }
 
+}
+
+/* species numbers both ways, for the Day Care (day_care.cpp) */
+extern "C" int PortXD_NatOfRow(int row) { return pokemon_data != nullptr && row > 0 && static_cast<u32>(row) < *pokemon_data_number ? pokemon_data[row].numPokemon : 0; }
+extern "C" int PortXD_RowOfNat(int nat) {
+  for (u32 r = 1; pokemon_data != nullptr && nat > 0 && r < *pokemon_data_number && r < 0x2000; r++)
+    if (pokemon_data[r].numPokemon == nat) return static_cast<int>(r);
+  return 0;
 }

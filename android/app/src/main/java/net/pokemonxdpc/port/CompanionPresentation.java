@@ -114,10 +114,10 @@ final class CompanionPresentation extends Presentation {
             tmp.renameTo(new java.io.File(folder, "companion_battle.txt"));
         }
 
-        /** Mystery Gift: "jirachi|mew|celebi,nonce" (companion_gift.txt); the game gives it once the player stands in the field. */
+        /** Mystery Gift: "jirachi|mew|celebi|wailmer,nonce" (companion_gift.txt); the game gives it once the player stands in the field. */
         @JavascriptInterface
         public void gift(String line) {
-            if (line == null || !line.matches("(jirachi|mew|celebi),[0-9]{1,15}")) return;
+            if (line == null || !line.matches("(jirachi|mew|celebi|wailmer),[0-9]{1,15}")) return;
             java.io.File tmp = new java.io.File(folder, "companion_gift.txt.part");
             try (java.io.FileOutputStream out = new java.io.FileOutputStream(tmp)) {
                 out.write(line.getBytes(java.nio.charset.StandardCharsets.US_ASCII));
@@ -132,6 +132,13 @@ final class CompanionPresentation extends Presentation {
         public void claim(String line) {
             if (line == null || !line.matches("[a-z0-9]{1,16},[0-9]{1,15}")) return;
             writeRequest("companion_claim.txt", line);
+        }
+
+        /** Day Care: "send <party slot 0-5>|take|hatch,nonce" (companion_daycare.txt); done once the player stands in the field. */
+        @JavascriptInterface
+        public void daycare(String line) {
+            if (line == null || !line.matches("(send [0-5]|take|hatch),[0-9]{1,15}")) return;
+            writeRequest("companion_daycare.txt", line);
         }
 
         /** Test kit (only acted on with the developer menu on): "nonce verb args" (companion_kit.txt). */

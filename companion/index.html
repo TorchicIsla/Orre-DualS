@@ -653,14 +653,24 @@ body.bounce .bx .bi img{animation-name:bif4;animation-duration:.88s}
 .pa9 .ft9{position:absolute;left:24px;right:24px;bottom:20px;display:flex;gap:12px}.pa9 .ft9 div{flex:1;height:56px;border-radius:12px;display:flex;align-items:center;padding:0 18px;font:800 20px var(--f);background:linear-gradient(180deg,#2c2f3b,#1c1e27);border:1px solid #444a5c}
 /* day care */
 .dc8{display:flex;flex-direction:column;gap:14px;height:100%}
-.dc8 .yard{flex:1;min-height:0;position:relative;border-radius:12px;overflow:hidden;border:1px solid #2f5a2a;background:repeating-linear-gradient(90deg,rgba(0,0,0,.06) 0 2px,transparent 2px 9px),linear-gradient(180deg,#4f9a45,#2f6e2c)}
-.dc8 .yard:before{content:"";position:absolute;left:0;right:0;top:14%;height:16px;background:repeating-linear-gradient(90deg,#c9a46a 0 10px,transparent 10px 34px),linear-gradient(180deg,transparent 3px,#b08850 3px 6px,transparent 6px 10px,#b08850 10px 13px,transparent 13px)}
-.dc8 .par{position:absolute;top:44%;display:flex;flex-direction:column;align-items:center;gap:6px;font:900 18px var(--f);text-shadow:0 2px 0 #000}
-.dc8 .par .bx{width:120px;height:120px;--bs:120px}.dc8 .par .bx .fb{width:96px;height:96px}
-.dc8 .egg8{position:absolute;left:50%;top:52%;width:64px;height:82px;margin-left:-32px;border-radius:50% 50% 46% 46%/58% 58% 42% 42%;background:radial-gradient(circle at 35% 30%,#fff,#ece6d6 60%,#c9bea4);box-shadow:0 4px 8px rgba(0,0,0,.4)}
+.dc8 .yard{flex:1;min-height:0;position:relative;border-radius:12px;overflow:hidden;border:1px solid #6a4a2a;
+ background:radial-gradient(ellipse 30% 14% at 78% 8%,rgba(255,240,200,.55),transparent 70%),linear-gradient(180deg,#f2b36a 0%,#f7cf8e 18%,#f6dcaa 27%,#a9a85a 27.2%,#93984a 45%,#7f8a3c 100%)}
+.dc8 .yard i{position:absolute;display:block;pointer-events:none}
+.dc8 .yard .mesa{left:0;right:0;top:12%;height:15.5%;background:linear-gradient(180deg,#b8643a,#8e4528);clip-path:polygon(0 100%,0 42%,9% 42%,11% 20%,26% 20%,29% 52%,41% 52%,43% 64%,58% 64%,60% 30%,64% 12%,79% 12%,82% 46%,92% 46%,94% 60%,100% 60%,100% 100%)}
+.dc8 .yard .fence{left:0;right:0;top:25%;height:16px;background:repeating-linear-gradient(90deg,#c9a46a 0 10px,transparent 10px 40px),linear-gradient(180deg,transparent 3px,#a57a46 3px 6px,transparent 6px 10px,#a57a46 10px 13px,transparent 13px)}
+.dc8 .yard .patch{left:50%;top:62%;width:66%;height:44%;transform:translate(-50%,-50%);border-radius:50%;background:radial-gradient(ellipse at 50% 45%,#e8cf98,#d9b77a 62%,#c49a5c 80%,#a88048 100%);box-shadow:0 0 0 6px rgba(120,80,40,.35),inset 0 -10px 20px rgba(90,60,30,.35)}
+.dc8 .yard .cac{width:26px;height:78px;border-radius:13px;background:linear-gradient(90deg,#4f7a32,#6c9a44 50%,#4a7030)}
+.dc8 .yard .cac:before,.dc8 .yard .cac:after{content:"";position:absolute;width:14px;height:34px;border-radius:7px;background:#5e8a3c}
+.dc8 .yard .cac:before{left:-12px;top:18px}.dc8 .yard .cac:after{right:-12px;top:8px}
+.dc8 .yard .c1{left:6%;top:34%}.dc8 .yard .c2{right:5%;top:66%;transform:scale(.8)}
+.dc8 .yard .rk{width:54px;height:30px;border-radius:50% 50% 40% 40%;background:linear-gradient(180deg,#b9a080,#8a7055)}
+.dc8 .yard .r1{right:12%;top:36%}.dc8 .yard .r2{left:9%;top:84%;transform:scale(1.3)}
+.dc8 .par{position:absolute;top:62%;transform:translateY(-62%);width:220px;margin:0 -110px;display:flex;flex-direction:column;align-items:center;gap:4px;font:900 18px var(--f);text-shadow:0 2px 0 #000;z-index:1}
+.dc8 .par>span:last-child{padding:3px 12px;border-radius:12px;background:rgba(30,20,10,.55)}.dc8 .par .bx{width:120px;height:120px;--bs:120px}.dc8 .par .bx .fb{width:96px;height:96px}
+.dc8 .egg8{position:absolute;left:50%;top:62%;margin-top:-41px;z-index:1;width:64px;height:82px;margin-left:-32px;border-radius:50% 50% 46% 46%/58% 58% 42% 42%;background:radial-gradient(circle at 35% 30%,#fff,#ece6d6 60%,#c9bea4);box-shadow:0 4px 8px rgba(0,0,0,.4)}
 .dc8 .egg8.ready{animation:wob .9s ease-in-out infinite}@keyframes wob{0%,100%{transform:rotate(-6deg)}50%{transform:rotate(6deg)}}
 .dc8 .egg8:before,.dc8 .egg8:after{content:"";position:absolute;border-radius:50%;background:#5bbf6a}.dc8 .egg8:before{width:16px;height:13px;left:15px;top:30px}.dc8 .egg8:after{width:12px;height:10px;left:37px;top:50px}
-.dc8 .heart8{position:absolute;left:50%;top:32%;transform:translateX(-50%);color:#ff6a9a;font:900 32px var(--f);text-shadow:0 0 10px rgba(255,100,150,.8)}
+.dc8 .heart8{position:absolute;left:50%;top:41%;z-index:1;transform:translateX(-50%);color:#ff6a9a;font:900 32px var(--f);text-shadow:0 0 10px rgba(255,100,150,.8)}
 .kv8{display:grid;grid-template-columns:210px 1fr;gap:8px}
 .kv8 .k{height:52px;display:flex;align-items:center;justify-content:center;font:italic 900 19px var(--f);background:linear-gradient(180deg,#5bbf6a,#1f7a3a);clip-path:polygon(0 0,100% 0,calc(100% - 12px) 100%,0 100%)}
 .kv8 .v{min-height:52px;display:flex;align-items:center;gap:12px;padding:0 16px;font:800 20px var(--f);border-radius:10px;background:linear-gradient(180deg,#2c2f3b,#1c1e27);border:1px solid #444a5c}
@@ -1009,13 +1019,13 @@ function dcAsk(cmd){DCN=Date.now();try{window.XDNative&&XDNative.daycare&&XDNati
 function daycare(){const el=$('pd');if(!el)return;
  if(!DC){el.innerHTML=`<div class="dc8"><div class="memo"><div class="tab tx">DAY CARE</div><div class="box tx" style="font:600 26px/1.5 var(--f);color:#888">${SET.daycare===false?'The Day Care is off (⚙ ▸ ENHANCED).':'Waiting for the game…'}</div></div></div>`;return}
  const nm=r=>r?(nameOf(r)||('No.'+r)):'';const P=DC.p||[];
- const par=(m,side)=>m?`<div class="par" style="${side}:12%">${bicon(m.row,false,FD+m.row+'_small.png')}<span>${esc(nm(m.row).toUpperCase())} <span style="color:#ffd84a">Lv${m.lv}</span> ${m.sex===0?'<span class="bl">♂</span>':m.sex===1?'<span class="pk">♀</span>':''}</span></div>`:`<div class="par" style="${side}:12%;opacity:.6"><span style="width:84px;height:84px;border:3px dashed rgba(255,255,255,.5);border-radius:14px;display:block"></span><span>EMPTY</span></div>`;
+ const par=(m,side)=>m?`<div class="par" style="${side}:31%">${bicon(m.row,false,FD+m.row+'_small.png')}<span>${esc(nm(m.row).toUpperCase())} <span style="color:#ffd84a">Lv${m.lv}</span> ${m.sex===0?'<span class="bl">♂</span>':m.sex===1?'<span class="pk">♀</span>':''}</span></div>`:`<div class="par" style="${side}:31%;opacity:.6"><span style="width:84px;height:84px;border:3px dashed rgba(255,255,255,.5);border-radius:14px;display:block"></span><span>EMPTY</span></div>`;
  const eg=DC.egg,ready=eg&&eg.steps>=eg.need;
  const along=P.length<2?'Leave two Pokémon here to see if they get along':DC.chance>=70?'Very well: an egg comes quite often':DC.chance>=50?'Pretty well: an egg every few hundred steps, now and then':DC.chance>=20?'Not very well: an egg only once in a while':'They don’t get along: no eggs';
  const res=DC.res&&DCN&&DC.res.n===DCN?DC.res:null,busy=DCN&&!res;
  const sendable=data.party.map((m,i)=>({m,i})).filter(o=>!o.m.shadow&&o.m.name!=='EGG');
  el.innerHTML=`<div class="dc8"><div class="rmw" style="flex:1"><div class="rmh"><span class="lab8" style="background:linear-gradient(180deg,#5bbf6a,#1f7a3a)">DAY CARE</span><b class="tx">${P.length?P.map(m=>esc(nm(m.row))).join(' + '):'Nobody yet'}</b><span style="margin-left:auto;font:700 16px var(--f);color:#9aa3b8">${DC.walked|0} steps walked</span></div>
-  <div class="yard">${par(P[0],'left')}${par(P[1],'right')}${P.length===2&&DC.chance?'<div class="heart8">♥</div>':''}${eg?`<div class="egg8 ${ready?'ready':''}"></div>`:''}</div>
+  <div class="yard"><i class="mesa"></i><i class="fence"></i><i class="patch"></i><i class="cac c1"></i><i class="cac c2"></i><i class="rk r1"></i><i class="rk r2"></i>${par(P[0],'left')}${par(P[1],'right')}${P.length===2&&DC.chance?'<div class="heart8">♥</div>':''}${eg?`<div class="egg8 ${ready?'ready':''}"></div>`:''}</div>
   <div class="kv8" style="margin-top:14px"><div class="k">GETTING ALONG</div><div class="v">${along}</div><div class="k">THE EGG</div><div class="v">${eg?`Hatches into <b style="color:#ffd84a">${esc(nm(eg.row).toUpperCase())}</b> · Lv5<div class="bar"><i style="width:${Math.min(100,eg.steps/eg.need*100)}%"></i></div>${ready?'<b style="color:#7ad35a">READY</b>':''}`:'No egg yet: walk around with them here'}</div></div></div>
   ${res?`<div class="dcres ${res.ok?'':'no'}">${esc(res.msg)}</div>`:busy?`<div class="dcres">${esc(DC.wait||'Sending it to your game…')}</div>`:''}
   <div class="dcb"><button class="r" data-dc="hatch" ${ready?'':'disabled'}>HATCH ▶</button><button data-dc="take" ${P.length?'':'disabled'}>TAKE BACK</button><button data-dcsend="1" ${P.length<2?'':'disabled'}>${DCSEND?'CLOSE ▴':'SEND ONE…'}</button></div>

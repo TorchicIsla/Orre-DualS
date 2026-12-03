@@ -19,6 +19,7 @@ The version is in `DS_VERSION`. Each push to `dual-screen` builds that version; 
 - **Tips:** the ITEMS tag sits on its own line again (it floated over the next tip).
 - **Strategy Memo:** the filter buttons stay on one line with a GBA ROM loaded (EMERALD and TYPE wrapped onto two lines).
 - **Day Care:** the Pokémon there and on the send list use the animated icons, as in the Strategy Memo.
+- **Day Care look:** an Orre ranch at dusk (mesas, fence, cacti) with the two Pokémon on a sand ring and the egg in its middle.
 - **Rewards:** one page again: the category tabs, with ★ SPECIAL last. SPECIAL scrolls through MYSTERY GIFTS (new cards, with the animated icon) and POST GAME (the legendaries, no spoiler line).
 - **Home map:** the Orre world map, zoomed in on where you are (+, − and ◎ to zoom; pinch and drag too). Tap a place to open it on MAP. Room maps are on hold.
 - **Pokémon summary:** the side bar hides while a summary is open, and a ◀ BACK button closes it.

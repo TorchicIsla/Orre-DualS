@@ -477,6 +477,33 @@ extern "C" uint32_t PortXD_LegendHomesCaught(void) { return sHomeCaught; }
 extern "C" void PortXD_LegendHomesSetCaught(uint32_t mask) { sHomeCaught = mask, sRespawn = true; }  // the test kit
 
 /* for the companion and the test kit */
+/* the test kit: PLACE LEGENDARY HERE and the legendary size */
+extern "C" int PortXD_LegendPreviewHere(int row, int* room, float* x, float* y, float* z, float* face) {
+  if (floordata == nullptr) return 0;
+  if (row <= 0) {
+    sPreview = Preview{};
+    sRespawn = true;
+    return 1;
+  }
+  UfVec pos{}, rot{};
+  peopleGetPos(0, 0x64, &pos);
+  void* hero = peopleSearchID(reinterpret_cast<void*>(static_cast<uintptr_t>(peopleGetHumanID(0, 0x64))));
+  if (hero != nullptr) peopleBiosGetRot(hero, &rot);
+  const float ahead = 6.f + 6.f * sLegendScale;  // far enough to see a big one whole
+  sPreview = Preview{static_cast<uint16_t>(row), static_cast<uint16_t>(GSfloorGetCurrent()), pos.x + ahead * std::sin(rot.y), pos.y,
+                     pos.z + ahead * std::cos(rot.y), rot.y + 3.14159265f};
+  sRespawn = true;
+  *room = sPreview.room, *x = sPreview.x, *y = sPreview.y, *z = sPreview.z, *face = sPreview.face;
+  std::fprintf(stderr, "[legend] preview row %d in room 0x%X at %.1f %.1f %.1f facing %.3f, size x%.1f\n", row, static_cast<unsigned>(sPreview.room),
+               sPreview.x, sPreview.y, sPreview.z, sPreview.face, sLegendScale);
+  return 1;
+}
+
+extern "C" void PortXD_LegendSetScale(int tenths) {
+  sLegendScale = std::clamp(tenths, 3, 40) / 10.f;
+  sRescale = true;
+}
+extern "C" int PortXD_LegendScaleTenths(void) { return static_cast<int>(std::lround(sLegendScale * 10.f)); }
 extern "C" uint32_t PortXD_UnownCaughtMask(void) { return sCaught; }
 /* the test kit's SIZE buttons: tenths (10 = ×1); the Unown in this room changes at once */
 extern "C" void PortXD_UnownSetScale(int tenths) {

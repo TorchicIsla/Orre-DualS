@@ -1475,12 +1475,13 @@ const ClaimDef kClaims[] = {
     {"pur10", "Excite Scent", 5},   {"dex100S", "Great Ball", 10},   {"dex50B", "Net Ball", 10},       {"story7", "TM43", 1},
     {"colo2", "Shell Bell", 1},     {"snag50", "Timer Ball", 10},    {"story11", "Ultra Ball", 10},    {"pur25", "Vivid Scent", 5},
     {"lv50", "TM46", 1},            {"win50", "TM37", 1},            {"trade5", "TM07", 1},            {"storyend", "Johto starter", 1, -1, 30},
+    {"legend0", "Master Ball", 1},
     {"snag83", "Leftovers", 1},     {"dex100P", "TM21", 1},          {"dex200S", "Rare Candy", 3},     {"visitall", "TM28", 1},
     {"item50", "Nugget", 3},        {"egg", "PP Max", 2},            {"lv100", "Rare Candy", 5},       {"win150", "Choice Band", 1},
     {"colo3", "Dratini", 1, 147, 30, true},      {"cds", "King's Rock", 1},       {"bingo", "Rare Candy", 3},       {"mtsnag", "Ultra Ball", 10},
     {"mtpur", "Rare Candy", 3},     {"guest1", "Poke Snack", 10},    {"rare1", "Ultra Ball", 5},       {"cart", "Rare Candy", 3},
     {"five", "PP Max", 3},          {"rumor1", "Timer Ball", 10},    {"rumor4", "Rare Candy", 5},      {"shiny", "Ultra Ball", 10},
-    {"dock", "Krabby", 1, 98, 10},  {"item10", "Goldeen", 1, 118, 10}, {"win300", "Larvitar", 1, 246, 30, true},
+    {"dock", "Krabby", 1, 98, 10},  {"item10", "Goldeen", 1, 118, 10}, {"win200", "Larvitar", 1, 246, 30, true},
 };
 constexpr int kClaimCount = static_cast<int>(sizeof kClaims / sizeof kClaims[0]);
 

@@ -1586,7 +1586,7 @@ const ACH=(()=>{const L=[];const a=(id,cat,ic,t,d,need,src,sh,tag,when)=>L.push(
   .forEach(([n,t,d])=>a('story'+n,'STORY','▲',t,d,n,steps));
  a('storyend','STORY','★','Hero of Orre','Finish the story.',stepsAll,steps);
  /* battles and the post-game */
- [[10,'Battle Ready','Win 10 different trainer battles.'],[50,'Seasoned Trainer','Win 50 different trainer battles.'],[150,'Battle Master','Win 150 different trainer battles.'],[300,'Battle Hardened','Win 300 different trainer battles.']].forEach(([n,t,d])=>a('win'+n,'BATTLE','⚔',t,d,n,()=>GP(13)));
+ [[10,'Battle Ready','Win 10 different trainer battles.'],[50,'Seasoned Trainer','Win 50 different trainer battles.'],[150,'Battle Master','Win 150 different trainer battles.'],[200,'Battle Hardened','Win 200 different trainer battles.']].forEach(([n,t,d])=>a('win'+n,'BATTLE','⚔',t,d,n,()=>GP(13)));
  a('colo1','BATTLE','◆','Colosseum Champion','Win your first Colosseum challenge.',1,()=>GP(9));
  a('colo2','BATTLE','◆','Tower Champion','Win the tower’s Colosseum challenge.',1,()=>GP(10));
  a('colo3','BATTLE','◆','Champion of Orre','Win the Orre Colosseum.',1,()=>GP(11));
@@ -1600,6 +1600,7 @@ const ACH=(()=>{const L=[];const a=(id,cat,ic,t,d,need,src,sh,tag,when)=>L.push(
  a('rare1','GBA SLOT','★','Rare Visitor','Catch a rare guest.',1,()=>GU('rare'),0,'',rwOn);
  a('cart','GBA SLOT','■','Cartridge Complete','Catch every guest of one GBA game.',()=>{const b=GU('best');return b&&b[1]?b[1]:999},()=>{const b=GU('best');return b?b[0]:null},0,()=>{const b=GU('best');return b&&b[2]?b[2].toUpperCase():''},rwOn);
  a('five','GBA SLOT','5','Five-Game Collector','Catch a guest from each of the five GBA games.',5,()=>GU('games'),0,'',rwOn);
+ a('legend0','GBA SLOT','✉','A Legend Stirs','Get your first letter from Duking about a legendary.',1,()=>REW&&REW.rumors?REW.rumors.filter(r=>(r.live&&!r.test)||r.caught).length:null,0,'',rwOn);
  a('rumor1','GBA SLOT','✉','Rumor Has It','Catch a legendary that a rumor told you about.',1,()=>GU('rumors'),0,'',rwOn);
  a('rumor4','GBA SLOT','✉','Legend Chaser','Catch all four rumored legendaries.',4,()=>GU('rumors'),0,'',rwOn);
  a('shiny','PARTY','✦','Lucky Star','Have a shiny Pokémon in your party.',1,()=>data.party&&data.party.length?data.party.filter(m=>m.shiny).length:null);

@@ -8,6 +8,9 @@
      species same trainer, or different species different trainers) or 20 % (different species, same trainer). The egg is the
      mother's (the non-Ditto one's) earliest form; it hatches after its species' egg cycles (x 256 steps), with HATCH, as a
      Lv 5 Pokémon of the player's own (the same way as the Mystery Gifts).
+   - Extras (as the GBA games): three of the baby's six IVs come from the parents (each from one of them, at random), and
+     a baby is shiny one time in 512 (rarer in the GBA games, but these eggs are few). Then its stats are worked out again,
+     with full HP, the way the game's own debug menu does after changing them.
    - Steps: the hero's walked distance in the field (5 units a step), counted only with Pokémon in the Day Care.
    - The breeding data (egg groups, gender rates, egg cycles, first forms) is day_care_table.inc. */
 #include "xd_day_care.h"
@@ -39,6 +42,13 @@ uint8_t fightIsFight(void);
 void peopleGetPos(uint32_t groupID, uint32_t peopleID, void* out);
 int PortXD_NatOfRow(int row);  // stream_overlay.cpp
 int PortXD_RowOfNat(int nat);
+uintptr_t pokemonGetStatus(void* pokemon, uint16_t id, uint16_t kind, uint16_t index);
+void pokemonSetStatus(void* pokemon, uint32_t id, uint16_t kind, uint32_t index, uint32_t value);
+uint32_t pokemonCreateRndFit(void* pokemon, int8_t sex, int8_t nature, int8_t rare, uint32_t trainerRnd);
+void pokemonSetTokuseiFlag(void* pokemon, uint32_t flag);
+void pokemonGrowBasisStatus(void* pokemon, uint32_t exp);
+uint16_t pokemon_GetMaxHp(void* pokemon);
+void pokemon_SetHp(void* pokemon, uint16_t hp);
 }
 
 namespace {
@@ -112,7 +122,10 @@ int EggNat() {
   void* b = Rec(S.slot[1]);
   const BreedRow& ba = Breed(NatOf(a));
   void* mother = ba.g1 == 13 ? b : Breed(NatOf(b)).g1 == 13 ? a : (SexOf(a) == 1 ? a : b);
-  return Breed(NatOf(mother)).base;
+  const int base = Breed(NatOf(mother)).base;
+  /* as in the GBA games: Nidoran♀'s eggs are Nidoran♂ half the time, Illumise's are Volbeat half the time */
+  if ((base == 29 || base == 314) && sRng() % 2 == 0) return base == 29 ? 32 : 313;
+  return base;
 }
 int Count() { return (S.slot[0].used ? 1 : 0) + (S.slot[1].used ? 1 : 0); }
 
@@ -264,10 +277,42 @@ std::string Do(const std::string& cmd, bool safe, bool& ok, bool& done) {
     const int32_t r = row > 0 ? PortXD_GiftPokemon(row, 5, 0, 0, 0, 0, 0) : -3;
     if (r == -2) return "There's no room in your party or your PC. Make some room, then try again.";
     if (r < -1) return "The game could not make this Pokémon.";
-    std::fprintf(stderr, "[daycare] hatched No. %u\n", static_cast<unsigned>(S.eggNat));
+    /* the baby: in the party (slot r), or the PC's last Lv 5 of its species */
+    void* baby = r >= 0 && r < 6 ? reinterpret_cast<void*>(heroGetStatus(nullptr, 3, static_cast<uint16_t>(r))) : nullptr;
+    if (baby == nullptr || pokemonBiosGetPokemonDataId(baby) != row) {
+      baby = nullptr;
+      constexpr size_t kBoxBytes = 20 + 30 * 0xC4;
+      if (auto* base = static_cast<uint8_t*>(savedataGetStatus(nullptr, 3)))
+        for (int box = 0; box < 8; box++)
+          for (int i = 0; i < 30; i++) {
+            uint8_t* q = base + static_cast<size_t>(box) * kBoxBytes + 20 + static_cast<size_t>(i) * 0xC4;
+            if ((pokemonCheckValid(q) & 0xFF) && pokemonBiosGetPokemonDataId(q) == row && pokemonBiosGetLevel(q) == 5) baby = q;
+          }
+    }
+    bool shiny = false;
+    if (baby != nullptr) {
+      /* three different stats, each from a parent picked at random */
+      int stat[6] = {0, 1, 2, 3, 4, 5};
+      for (int i = 5; i > 0; i--) std::swap(stat[i], stat[sRng() % (i + 1)]);
+      for (int k = 0; k < 3; k++) {
+        Slot& from = S.slot[sRng() % 2];
+        if (!from.used) continue;
+        const uint16_t id = static_cast<uint16_t>(0x93 + stat[k]);
+        pokemonSetStatus(baby, 0, id, 0, static_cast<uint32_t>(pokemonGetStatus(Rec(from), 0, id, 0) & 0x1F));
+      }
+      if (sRng() % 512 == 0) {
+        pokemonSetStatus(baby, 0, 0x6F, 0, pokemonCreateRndFit(baby, -1, -1, 1, pokemonBiosGetCatchTrainerRnd(baby)));
+        shiny = true;
+      }
+      pokemonSetTokuseiFlag(baby, static_cast<uint32_t>(pokemonGetStatus(baby, 0, 0xB7, 0)));
+      pokemonGrowBasisStatus(baby, static_cast<uint32_t>(pokemonGetStatus(baby, 0, 0x79, 0)));
+      pokemon_SetHp(baby, pokemon_GetMaxHp(baby));
+    }
+    std::fprintf(stderr, "[daycare] hatched No. %u%s%s\n", static_cast<unsigned>(S.eggNat), baby ? " (IVs from the parents)" : "", shiny ? ", shiny!" : "");
     S.eggNat = 0, S.eggSteps = 0;
     ok = true;
-    return r == -1 ? "It hatched! Your party was full, so it went to your PC. Save your game to keep it." : "It hatched and joined your party! Save your game to keep it.";
+    const std::string star = shiny ? " A shiny one!" : "";
+    return r == -1 ? "It hatched!" + star + " Your party was full, so it went to your PC. Save your game to keep it." : "It hatched and joined your party!" + star + " Save your game to keep it.";
   }
   return "That request could not be read.";
 }

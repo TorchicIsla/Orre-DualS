@@ -11,6 +11,7 @@ The version is in `DS_VERSION`. Each push to `dual-screen` builds that version; 
 - **Wailmer gift:** after the Cipher Key Lair, receive it at Gateon Port (Rewards ▸ SPECIAL). **Relicanth** then comes to the Oasis Poké Spot's snacks every time, until you catch one of your own.
 - **Duking's rumors as real P★DA mail** in the game, one letter per legendary when it unlocks (and still on the companion's ✉). New letters for the ten new legendaries; the older four now point to their new places.
 - **Day Care:** leave two Pokémon from the companion (they wait in a hidden box kept with your save). Walk around and, if they get along, an egg comes; it hatches after its species' steps, with HATCH. GBA rules: egg groups, genders, Ditto; no legendaries, babies or Shadow Pokémon. TAKE BACK returns them to your party (or PC).
+- **Day Care extras:** a baby gets three of its six IVs from its parents (each from one of them, at random), and one in 512 is shiny. Nidoran♀'s eggs are Nidoran♂ half the time, Illumise's are Volbeat half the time (as in the GBA games).
 - **Purify page:** all nine sets at a glance (gold when ready); tap one for its ring.
 - **Rewards:** opens on Achievements and what each gives; a SPECIAL tab holds the Mystery Gifts and the legendaries (??? until caught).
 - **Settings ▸ ENHANCED:** switches for the legendaries, Duking's P★DA mail, the Day Care and the GBA visitors.

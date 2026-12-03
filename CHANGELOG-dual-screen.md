@@ -19,6 +19,9 @@ The version is in `DS_VERSION`. Each push to `dual-screen` builds that version; 
 - **Tips:** the ITEMS tag sits on its own line again (it floated over the next tip).
 - **Strategy Memo:** the filter buttons stay on one line with a GBA ROM loaded (EMERALD and TYPE wrapped onto two lines).
 - **Day Care:** the Pokémon there and on the send list use the animated icons, as in the Strategy Memo.
+- **Rewards:** one page again: the category tabs, with ★ SPECIAL last. SPECIAL scrolls through MYSTERY GIFTS (new cards, with the animated icon) and POST GAME (the legendaries, no spoiler line).
+- **Home map:** the Orre world map, zoomed in on where you are (+, − and ◎ to zoom; pinch and drag too). Tap a place to open it on MAP. Room maps are on hold.
+- **Pokémon summary:** the side bar hides while a summary is open, and a ◀ BACK button closes it.
 - **Legend Chaser:** now catch all 14 legendaries at their homes (was the four rumors).
 - **Hero of Orre:** pick one of Chikorita, Cyndaquil or Totodile (Lv 30). The two you don't pick head to the Poké Spots (Chikorita the Oasis, Cyndaquil the Rock, Totodile the Cave), with or without a GBA game in the slot, until you catch them. The claim message and the Tips page say where they went.
 - **Poké Spot visitors:** no visitor from a family XD already has as a Shadow Pokémon (Slugma, Magby, Taillow, Electrike, Ponyta, Bagon, Shuppet, Cubone, Ekans, Tyrogue, Doduo, Bellsprout, Staryu are gone). New: Meditite (Ruby, Rock), Volbeat (Ruby, Cave), Nidoran♂ (FireRed, Rock), Magikarp (LeafGreen, Oasis). The rare Dratini visitor is gone (it's a gift now).
